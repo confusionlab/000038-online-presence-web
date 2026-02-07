@@ -7,6 +7,6 @@
     "dev:web": "pnpm --filter web dev",
     "dev:studio": "pnpm --filter studio dev",
     "build": "pnpm -r --filter web --filter studio build",
-    "lint": "pnpm -r --filter web --filter studio lint --if-present"
+    "lint": "pnpm -r --if-present --filter web --filter studio lint"
   }
 }

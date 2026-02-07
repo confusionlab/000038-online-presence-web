@@ -1,9 +1,45 @@
-# Sanity Clean Content Studio
+# Sanity Studio (`apps/studio`)
 
-Congratulations, you have now installed the Sanity Content Studio, an open-source real-time content editing environment connected to the Sanity backend.
+Sanity Content Studio for managing project content used by the web app.
 
-Now you can do the following things:
+## Prerequisites
 
-- [Read “getting started” in the docs](https://www.sanity.io/docs/introduction/getting-started?utm_source=readme)
-- [Join the Sanity community](https://www.sanity.io/community/join?utm_source=readme)
-- [Extend and build plugins](https://www.sanity.io/docs/content-studio/extending?utm_source=readme)
+- Node.js `>=20.19.0` (recommended by current Sanity packages)
+- pnpm `>=10`
+
+## Setup
+
+From the workspace root:
+
+```bash
+pnpm install
+cp .env.example .env
+```
+
+The Studio expects these values from the root `.env`:
+- `SANITY_STUDIO_PROJECT_ID`
+- `SANITY_STUDIO_DATASET`
+
+## Run
+
+From the workspace root:
+
+```bash
+pnpm dev:studio
+```
+
+Studio runs at `http://localhost:3333` by default.
+
+## Build
+
+From the workspace root:
+
+```bash
+pnpm --filter studio build
+```
+
+## Notes
+
+- Studio config: `sanity.config.ts`
+- CLI/deployment config: `sanity.cli.ts`
+- Schemas: `schemaTypes/`

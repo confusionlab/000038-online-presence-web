@@ -2,6 +2,8 @@ import { PortableText, type SanityDocument } from "next-sanity";
 import imageUrlBuilder, { type SanityImageSource } from "@sanity/image-url";
 import { client } from "@/sanity/client";
 import Link from "next/link";
+import Image from "next/image";
+import { notFound } from "next/navigation";
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]`;
 
@@ -18,7 +20,11 @@ export default async function ProjectPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const project = await client.fetch<SanityDocument>(PROJECT_QUERY, await params, options);
+  const project = await client.fetch<SanityDocument | null>(PROJECT_QUERY, await params, options);
+  if (!project) {
+    notFound();
+  }
+
   const projectImageUrl = project.image
     ? urlFor(project.image)?.width(550).height(310).url()
     : null;
@@ -29,12 +35,12 @@ export default async function ProjectPage({
         ← Back to projects
       </Link>
       {projectImageUrl && (
-        <img
+        <Image
           src={projectImageUrl}
           alt={project.title}
           className="aspect-video rounded-xl"
-          width="550"
-          height="310"
+          width={550}
+          height={310}
         />
       )}
       <h1 className="text-4xl font-bold mb-8">{project.title}</h1>
