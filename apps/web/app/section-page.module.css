@@ -1,0 +1,91 @@
+.page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(35, 62, 42, 0.2), transparent 38%),
+    radial-gradient(circle at 84% 12%, rgba(160, 177, 164, 0.35), transparent 44%),
+    #f6f5ef;
+  color: #1d2b20;
+  padding: 48px 24px;
+}
+
+.frame {
+  margin: 0 auto;
+  max-width: 920px;
+  border: 1px solid rgba(29, 43, 32, 0.16);
+  background: rgba(250, 249, 244, 0.82);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 24px 50px rgba(22, 32, 24, 0.12);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(29, 43, 32, 0.15);
+}
+
+.backLink {
+  text-decoration: none;
+  color: #1d2b20;
+  border: 1px solid rgba(29, 43, 32, 0.28);
+  padding: 10px 14px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.backLink:hover {
+  background: rgba(29, 43, 32, 0.08);
+}
+
+.number {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(29, 43, 32, 0.65);
+}
+
+.body {
+  padding: 40px 24px 44px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(44px, 9vw, 74px);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.description {
+  margin: 18px 0 0;
+  max-width: 620px;
+  font-size: clamp(18px, 3.3vw, 24px);
+  line-height: 1.35;
+  color: rgba(29, 43, 32, 0.8);
+}
+
+.note {
+  margin: 22px 0 0;
+  max-width: 540px;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: rgba(29, 43, 32, 0.72);
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding: 24px 12px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .body {
+    padding: 30px 18px 34px;
+  }
+}

@@ -1,18 +1,16 @@
-import { PortableText, type SanityDocument } from "next-sanity";
-import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
-import { client } from "@/sanity/client";
-import { portableTextComponents } from "@/components/portableTextComponents";
-import Link from "next/link";
-import Image from "next/image";
-import { notFound } from "next/navigation";
+import imageUrlBuilder, { type SanityImageSource } from '@sanity/image-url';
+import Link from 'next/link';
+import Image from 'next/image';
+import { notFound } from 'next/navigation';
+import { PortableText, type SanityDocument } from 'next-sanity';
+
+import { client } from '@/sanity/client';
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]`;
 
 const { projectId, dataset } = client.config();
 const urlFor = (source: SanityImageSource) =>
-  projectId && dataset
-    ? createImageUrlBuilder({ projectId, dataset }).image(source)
-    : null;
+  projectId && dataset ? imageUrlBuilder({ projectId, dataset }).image(source) : null;
 
 const options = { next: { revalidate: 30 } };
 
@@ -22,6 +20,7 @@ export default async function ProjectPage({
   params: Promise<{ slug: string }>;
 }) {
   const project = await client.fetch<SanityDocument | null>(PROJECT_QUERY, await params, options);
+
   if (!project) {
     notFound();
   }
@@ -31,8 +30,8 @@ export default async function ProjectPage({
     : null;
 
   return (
-    <main className="container mx-auto min-h-screen max-w-3xl p-8 flex flex-col gap-4">
-      <Link href="/" className="hover:underline">
+    <main className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-8">
+      <Link href="/projects" className="hover:underline">
         ← Back to projects
       </Link>
       {projectImageUrl && (
@@ -44,12 +43,10 @@ export default async function ProjectPage({
           height={310}
         />
       )}
-      <h1 className="text-4xl font-bold mb-8">{project.title}</h1>
+      <h1 className="mb-8 text-4xl font-bold">{project.title}</h1>
       <div className="prose">
         <p>Published: {new Date(project.publishedAt).toLocaleDateString()}</p>
-        {Array.isArray(project.body) && (
-          <PortableText value={project.body} components={portableTextComponents} />
-        )}
+        {Array.isArray(project.body) && <PortableText value={project.body} />}
       </div>
     </main>
   );

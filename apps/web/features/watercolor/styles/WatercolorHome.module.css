@@ -1,0 +1,252 @@
+@font-face {
+  font-family: 'SpaceMonoCustom';
+  src: url('/watercolor/space-mono-regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'InterModCustom';
+  src: url('/watercolor/inter18pt-medium-mod-8.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+}
+
+.page {
+  position: relative;
+  width: 100vw;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #f8f8f3;
+}
+
+.cursorHidden,
+.cursorHidden * {
+  cursor: none !important;
+}
+
+.canvasLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.paperOverlay {
+  position: absolute;
+  inset: 0;
+  background-image: url('/watercolor/paper-texture-seamless.jpeg');
+  background-repeat: repeat;
+  background-size: contain;
+  pointer-events: none;
+  z-index: 1000;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+.logoWrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 200;
+  pointer-events: auto;
+}
+
+.introVideo {
+  width: min(560px, 56vw);
+  height: auto;
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.clickHint {
+  position: absolute;
+  right: 16%;
+  bottom: 12%;
+  font-family: 'SpaceMonoCustom', monospace;
+  font-size: 10px;
+  color: #2a2a2a;
+  opacity: 0;
+  animation: fadeInHint 0.8s ease forwards;
+}
+
+@keyframes fadeInHint {
+  to {
+    opacity: 1;
+  }
+}
+
+.menuOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.menuFrame {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  pointer-events: none;
+  padding-right: 50vw;
+  padding-bottom: 14vh;
+}
+
+.menuHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10.8px;
+  opacity: 0;
+  transform: translateY(30px);
+  margin-bottom: 6px;
+}
+
+.wordmark {
+  width: min(468px, 54vw);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+  padding-bottom: 15px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.menuContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.menuItem {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.menuButton {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 13px 0;
+  pointer-events: auto;
+}
+
+.menuButton:disabled {
+  pointer-events: none;
+}
+
+.menuRowContent {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.menuNumber {
+  font-family: 'SpaceMonoCustom', monospace;
+  font-size: 8.19px;
+  color: #2a2a2a;
+  letter-spacing: 0.02em;
+  margin-top: 6.3px;
+  opacity: 0.85;
+  transition: color 0.4s ease;
+}
+
+.menuText {
+  font-family: 'InterModCustom', sans-serif;
+  font-size: clamp(27.72px, 3.15vw, 35.28px);
+  color: #2a2a2a;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-weight: 500;
+  transition: color 0.4s ease;
+}
+
+.menuButton:hover .menuNumber,
+.menuButton:hover .menuText {
+  color: #e2eae5;
+}
+
+.divider {
+  width: 100%;
+  height: 3.6px;
+  background-image: url('/watercolor/line.png');
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% 3.6px;
+  opacity: 0.7;
+}
+
+.customCursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background-color: #1c2b1f;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+}
+
+@media (max-width: 1100px) {
+  .menuFrame {
+    padding-right: 36vw;
+    padding-bottom: 10vh;
+  }
+
+  .wordmark {
+    width: min(440px, 62vw);
+  }
+}
+
+@media (max-width: 768px) {
+  .menuFrame {
+    padding-right: 24px;
+    padding-left: 24px;
+    padding-bottom: 7vh;
+  }
+
+  .menuHeader {
+    align-items: flex-start;
+  }
+
+  .menuButton {
+    justify-content: flex-start;
+  }
+
+  .wordmark {
+    width: min(360px, 80vw);
+    filter: none;
+    padding-bottom: 8px;
+  }
+
+  .menuText {
+    font-size: clamp(28px, 8.5vw, 44px);
+  }
+
+  .introVideo {
+    width: min(420px, 80vw);
+  }
+
+  .clickHint {
+    right: 12%;
+    bottom: 14%;
+  }
+}

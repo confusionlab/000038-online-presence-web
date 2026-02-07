@@ -1,0 +1,658 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import {
+  vertexShader,
+  fboShader,
+  inkBrushVertexShader,
+  inkBrushFragmentShader,
+} from './shaders';
+
+interface Stamp {
+  mesh: THREE.Mesh;
+  createdAt: number;
+  duration: number;
+}
+
+interface TrailSphere {
+  mesh: THREE.Mesh;
+  createdAt: number;
+}
+
+export interface WatercolorSketchOptions {
+  container: HTMLElement;
+  stampUrl?: string;
+  mapUrl?: string;
+  inkEnabled?: boolean;
+}
+
+export interface WatercolorSketchApi {
+  placeStamp: (position: THREE.Vector3, size?: number, rotation?: number) => THREE.Mesh | undefined;
+  placeStampAtScreen: (screenX: number, screenY: number, size?: number, rotation?: number) => THREE.Mesh | undefined;
+  placeRectAtScreenBounds: (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    persistent?: boolean,
+    borderRadius?: number
+  ) => THREE.Mesh;
+  removeRect: (rect: THREE.Mesh) => void;
+  enableInk: () => void;
+  disableInk: () => void;
+  setMapInfluence: (value: number) => void;
+  animateMapInfluence: (to: number, duration: number, delay?: number) => void;
+  resize: () => void;
+  dispose: () => void;
+}
+
+export class WatercolorSketch {
+  private container: HTMLElement;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private renderer: THREE.WebGLRenderer;
+
+  private width: number;
+  private height: number;
+  private time = 0;
+  private isPlaying = true;
+  private rafId: number | null = null;
+
+  private sourceTarget: THREE.WebGLRenderTarget;
+  private readTarget: THREE.WebGLRenderTarget;
+  private writeTarget: THREE.WebGLRenderTarget;
+  private whiteTarget: THREE.WebGLRenderTarget;
+
+  private whiteScene: THREE.Scene;
+  private whiteBackground: THREE.Mesh;
+
+  private fboScene: THREE.Scene;
+  private fboCamera: THREE.OrthographicCamera;
+  private fboMaterial: THREE.ShaderMaterial;
+  private fboQuad: THREE.Mesh;
+
+  private finalScene: THREE.Scene;
+  private finalQuadMaterial: THREE.MeshBasicMaterial;
+  private finalQuad: THREE.Mesh;
+
+  private raycaster: THREE.Raycaster;
+  private pointer = new THREE.Vector2();
+  private prevPointer = new THREE.Vector2();
+  private raycastPlane: THREE.Mesh;
+
+  private brushMaterial: THREE.ShaderMaterial;
+  private brushMesh: THREE.Mesh;
+  private mouseSpeed = 0;
+  private smoothedSpeed = 0;
+  private speedSmoothing = 0.3;
+  private speedThresholdHigh = 0.008;
+  private speedThresholdLow = 0.002;
+  private isInking = false;
+  private currentScale = 0;
+  private targetScale = 0;
+  private scaleSpeed = 0.12;
+  private prevBrushPos = new THREE.Vector3();
+  private brushPosInitialized = false;
+
+  private trailSpheres: TrailSphere[] = [];
+  private stamps: Stamp[] = [];
+  private stampTexture: THREE.Texture | null = null;
+  private stampSize = 1.5;
+
+  private inkEnabled = true;
+  private mapInfluence = 0.0;
+  private repelMapTexture: THREE.Texture | null = null;
+
+  constructor(options: WatercolorSketchOptions) {
+    this.container = options.container;
+
+    const { width, height } = this.getContainerSize();
+    this.width = width;
+    this.height = height;
+
+    this.inkEnabled = options.inkEnabled ?? true;
+
+    this.scene = new THREE.Scene();
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(this.width, this.height);
+    this.container.appendChild(this.renderer.domElement);
+
+    this.camera = new THREE.PerspectiveCamera(70, this.width / this.height, 0.01, 1000);
+    this.camera.position.set(0, 0, 2);
+
+    this.sourceTarget = new THREE.WebGLRenderTarget(this.width, this.height);
+    this.readTarget = new THREE.WebGLRenderTarget(this.width, this.height);
+    this.writeTarget = new THREE.WebGLRenderTarget(this.width, this.height);
+    this.whiteTarget = new THREE.WebGLRenderTarget(this.width, this.height);
+
+    this.whiteScene = new THREE.Scene();
+    this.whiteBackground = new THREE.Mesh(
+      new THREE.PlaneGeometry(100, 100),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    this.whiteBackground.position.z = -1;
+    this.whiteScene.add(this.whiteBackground);
+
+    this.fboScene = new THREE.Scene();
+    this.fboCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.fboMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        time: { value: 0 },
+        tDiffuse: { value: null },
+        tPrev: { value: null },
+        tRepelMap: { value: null },
+        repelStrength: { value: 1.0 },
+        edgeStrength: { value: 1.0 },
+        mapInfluence: { value: this.mapInfluence },
+        mapTextureAspectRatio: { value: 1.0 },
+        resolution: { value: new THREE.Vector4(this.width, this.height, 1, 1) },
+      },
+      vertexShader,
+      fragmentShader: fboShader,
+    });
+    this.fboQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.fboMaterial);
+    this.fboScene.add(this.fboQuad);
+
+    this.finalScene = new THREE.Scene();
+    this.finalQuadMaterial = new THREE.MeshBasicMaterial({ map: this.readTarget.texture });
+    this.finalQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalQuadMaterial);
+    this.finalScene.add(this.finalQuad);
+
+    this.raycaster = new THREE.Raycaster();
+    this.raycastPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(100, 100),
+      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+    );
+
+    this.brushMaterial = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 } },
+      vertexShader: inkBrushVertexShader,
+      fragmentShader: inkBrushFragmentShader,
+    });
+    this.brushMesh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 32, 32), this.brushMaterial);
+    this.brushMesh.visible = false;
+    this.scene.add(this.brushMesh);
+
+    this.setupPipeline();
+
+    if (options.stampUrl) {
+      this.loadStamp(options.stampUrl);
+    }
+
+    if (options.mapUrl) {
+      this.loadRepelMap(options.mapUrl);
+    }
+
+    window.addEventListener('mousemove', this.handleMouseMove);
+    window.addEventListener('resize', this.resize);
+
+    this.rafId = requestAnimationFrame(this.render);
+  }
+
+  private getContainerSize(): { width: number; height: number } {
+    const width = Math.max(1, this.container.clientWidth || this.container.offsetWidth || 1);
+    const height = Math.max(1, this.container.clientHeight || this.container.offsetHeight || 1);
+    return { width, height };
+  }
+
+  private setupPipeline(): void {
+    this.renderer.setRenderTarget(this.whiteTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+
+    this.renderer.setRenderTarget(this.readTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+
+    this.renderer.setRenderTarget(this.writeTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+
+    this.renderer.setRenderTarget(null);
+
+    this.repelMapTexture = this.createNeutralRepelMap();
+    this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
+    this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
+  }
+
+  private createNeutralRepelMap(): THREE.DataTexture {
+    const size = 64;
+    const data = new Uint8Array(size * size * 4);
+
+    for (let i = 0; i < size * size; i++) {
+      data[i * 4 + 0] = 128;
+      data[i * 4 + 1] = 128;
+      data[i * 4 + 2] = 128;
+      data[i * 4 + 3] = 255;
+    }
+
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  private loadStamp(url: string): void {
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.load(url, (texture) => {
+      this.stampTexture = texture;
+      this.stampTexture.minFilter = THREE.LinearFilter;
+      this.stampTexture.magFilter = THREE.LinearFilter;
+    });
+  }
+
+  private loadRepelMap(url: string): void {
+    const textureLoader = new THREE.TextureLoader();
+
+    textureLoader.load(url, (texture) => {
+      this.repelMapTexture = texture;
+      this.repelMapTexture.minFilter = THREE.LinearFilter;
+      this.repelMapTexture.magFilter = THREE.LinearFilter;
+      this.repelMapTexture.wrapS = THREE.ClampToEdgeWrapping;
+      this.repelMapTexture.wrapT = THREE.ClampToEdgeWrapping;
+
+      const mapAspectRatio = texture.image ? texture.image.width / texture.image.height : 1.0;
+      this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
+      this.fboMaterial.uniforms.mapTextureAspectRatio.value = mapAspectRatio;
+    });
+  }
+
+  private handleMouseMove = (e: MouseEvent): void => {
+    const rect = this.container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const localX = e.clientX - rect.left;
+    const localY = e.clientY - rect.top;
+
+    if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
+      return;
+    }
+
+    this.pointer.x = (localX / rect.width) * 2 - 1;
+    this.pointer.y = -(localY / rect.height) * 2 + 1;
+
+    if (!this.inkEnabled) {
+      this.prevPointer.copy(this.pointer);
+      return;
+    }
+
+    const dx = this.pointer.x - this.prevPointer.x;
+    const dy = this.pointer.y - this.prevPointer.y;
+    this.mouseSpeed = Math.sqrt(dx * dx + dy * dy);
+
+    this.smoothedSpeed =
+      this.smoothedSpeed * (1 - this.speedSmoothing) + this.mouseSpeed * this.speedSmoothing;
+
+    this.prevPointer.copy(this.pointer);
+
+    if (this.isInking) {
+      if (this.smoothedSpeed < this.speedThresholdLow) {
+        this.isInking = false;
+      }
+    } else if (this.smoothedSpeed > this.speedThresholdHigh) {
+      this.isInking = true;
+    }
+
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const intersects = this.raycaster.intersectObject(this.raycastPlane, false);
+
+    if (intersects.length === 0) {
+      return;
+    }
+
+    const currentPos = intersects[0].point;
+    const dist = this.camera.position.distanceTo(currentPos);
+    const baseScale = dist / 2.0;
+
+    if (this.isInking) {
+      this.targetScale = baseScale * 0.2;
+      this.brushMesh.visible = true;
+
+      if (this.brushPosInitialized) {
+        const moveDistance = this.prevBrushPos.distanceTo(currentPos);
+        const sphereRadius = 0.04 * this.currentScale;
+        const stepSize = sphereRadius * 0.5;
+
+        if (moveDistance > stepSize && stepSize > 0) {
+          const steps = Math.ceil(moveDistance / stepSize);
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const interpPos = this.prevBrushPos.clone().lerp(currentPos, t);
+            this.createTrailSphere(interpPos, this.currentScale);
+          }
+        }
+      }
+    } else {
+      this.targetScale = 0;
+    }
+
+    this.brushMesh.position.copy(currentPos);
+    this.prevBrushPos.copy(currentPos);
+    this.brushPosInitialized = true;
+  };
+
+  private createTrailSphere(position: THREE.Vector3, scale: number): void {
+    const trailSphere = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), this.brushMaterial);
+    trailSphere.position.copy(position);
+    trailSphere.scale.setScalar(scale);
+    this.scene.add(trailSphere);
+
+    this.trailSpheres.push({
+      mesh: trailSphere,
+      createdAt: this.time,
+    });
+  }
+
+  public resize = (): void => {
+    const { width, height } = this.getContainerSize();
+    this.width = width;
+    this.height = height;
+
+    this.renderer.setSize(this.width, this.height);
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+
+    this.sourceTarget.setSize(this.width, this.height);
+    this.readTarget.setSize(this.width, this.height);
+    this.writeTarget.setSize(this.width, this.height);
+    this.whiteTarget.setSize(this.width, this.height);
+
+    this.fboMaterial.uniforms.resolution.value.set(this.width, this.height, 1, 1);
+
+    // Reset simulation buffers to white on resize to avoid stretched feedback state.
+    this.renderer.setRenderTarget(this.whiteTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+
+    this.renderer.setRenderTarget(this.readTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+
+    this.renderer.setRenderTarget(this.writeTarget);
+    this.renderer.render(this.whiteScene, this.camera);
+
+    this.renderer.setRenderTarget(null);
+  };
+
+  private render = (): void => {
+    if (!this.isPlaying) {
+      return;
+    }
+
+    this.rafId = requestAnimationFrame(this.render);
+
+    this.time += 0.05;
+    this.brushMaterial.uniforms.time.value = this.time;
+
+    this.currentScale += (this.targetScale - this.currentScale) * this.scaleSpeed;
+    if (this.currentScale < 0.001) {
+      this.currentScale = 0;
+      this.brushMesh.visible = false;
+    }
+    this.brushMesh.scale.setScalar(this.currentScale);
+
+    this.stamps = this.stamps.filter((stamp) => {
+      const age = this.time - stamp.createdAt;
+      if (age <= stamp.duration) return true;
+
+      this.scene.remove(stamp.mesh);
+      stamp.mesh.geometry.dispose();
+      if (stamp.mesh.material instanceof THREE.Material) {
+        stamp.mesh.material.dispose();
+      }
+      return false;
+    });
+
+    this.trailSpheres = this.trailSpheres.filter((trail) => {
+      const age = this.time - trail.createdAt;
+      if (age <= 0.1) return true;
+
+      this.scene.remove(trail.mesh);
+      trail.mesh.geometry.dispose();
+      return false;
+    });
+
+    this.renderer.setRenderTarget(this.sourceTarget);
+    this.renderer.render(this.scene, this.camera);
+
+    this.fboMaterial.uniforms.tDiffuse.value = this.sourceTarget.texture;
+    this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
+    this.fboMaterial.uniforms.time.value = this.time;
+    this.fboMaterial.uniforms.mapInfluence.value = this.mapInfluence;
+
+    this.renderer.setRenderTarget(this.writeTarget);
+    this.renderer.render(this.fboScene, this.fboCamera);
+
+    this.finalQuadMaterial.map = this.writeTarget.texture;
+    this.finalQuadMaterial.needsUpdate = true;
+
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.finalScene, this.fboCamera);
+
+    const temp = this.readTarget;
+    this.readTarget = this.writeTarget;
+    this.writeTarget = temp;
+  };
+
+  public placeStamp(position: THREE.Vector3, size?: number, rotation = 0): THREE.Mesh | undefined {
+    if (!this.stampTexture) {
+      return;
+    }
+
+    const stampSize = size || this.stampSize;
+
+    const stampMaterial = new THREE.MeshBasicMaterial({
+      map: this.stampTexture,
+      transparent: true,
+    });
+
+    const stampGeometry = new THREE.PlaneGeometry(stampSize, stampSize);
+    const stamp = new THREE.Mesh(stampGeometry, stampMaterial);
+
+    stamp.position.copy(position);
+    stamp.rotation.z = rotation;
+
+    this.stamps.push({
+      mesh: stamp,
+      createdAt: this.time,
+      duration: 0.5,
+    });
+
+    this.scene.add(stamp);
+    return stamp;
+  }
+
+  public placeStampAtScreen(
+    screenX: number,
+    screenY: number,
+    size?: number,
+    rotation?: number
+  ): THREE.Mesh | undefined {
+    const rect = this.container.getBoundingClientRect();
+    const localX = screenX - rect.left;
+    const localY = screenY - rect.top;
+
+    const pointer = new THREE.Vector2(
+      (localX / Math.max(rect.width, 1)) * 2 - 1,
+      -(localY / Math.max(rect.height, 1)) * 2 + 1
+    );
+
+    this.raycaster.setFromCamera(pointer, this.camera);
+    const intersects = this.raycaster.intersectObject(this.raycastPlane, false);
+
+    if (intersects.length === 0) {
+      return;
+    }
+
+    const dist = this.camera.position.distanceTo(intersects[0].point);
+    const scaledSize = (size || this.stampSize) * (dist / 2.0);
+    return this.placeStamp(intersects[0].point, scaledSize, rotation);
+  }
+
+  private createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
+    const shape = new THREE.Shape();
+    const x = -width / 2;
+    const y = -height / 2;
+    const r = Math.min(radius, width / 2, height / 2);
+
+    shape.moveTo(x + r, y);
+    shape.lineTo(x + width - r, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + r);
+    shape.lineTo(x + width, y + height - r);
+    shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    shape.lineTo(x + r, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - r);
+    shape.lineTo(x, y + r);
+    shape.quadraticCurveTo(x, y, x + r, y);
+
+    return shape;
+  }
+
+  public placeRectAtScreenBounds(
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    persistent = false,
+    borderRadius = 0
+  ): THREE.Mesh {
+    const rect = this.container.getBoundingClientRect();
+
+    const localLeft = left - rect.left;
+    const localTop = top - rect.top;
+
+    const fov = (70 * Math.PI) / 180;
+    const distance = 2;
+    const visibleHeight = 2 * Math.tan(fov / 2) * distance;
+    const visibleWidth = visibleHeight * (this.width / this.height);
+
+    const worldWidth = (width / this.width) * visibleWidth;
+    const worldHeight = (height / this.height) * visibleHeight;
+    const worldRadius = (borderRadius / this.height) * visibleHeight;
+
+    const centerX = localLeft + width / 2;
+    const centerY = localTop + height / 2;
+    const worldX = (centerX / this.width - 0.5) * visibleWidth;
+    const worldY = -((centerY / this.height - 0.5) * visibleHeight);
+
+    const rectMaterial = new THREE.MeshBasicMaterial({
+      color: 0xd9d9d9,
+      transparent: false,
+      side: THREE.DoubleSide,
+    });
+
+    let rectGeometry: THREE.BufferGeometry;
+    if (borderRadius > 0) {
+      const shape = this.createRoundedRectShape(worldWidth, worldHeight, worldRadius);
+      rectGeometry = new THREE.ShapeGeometry(shape);
+    } else {
+      rectGeometry = new THREE.PlaneGeometry(worldWidth, worldHeight);
+    }
+
+    const stampRect = new THREE.Mesh(rectGeometry, rectMaterial);
+    stampRect.position.set(worldX, worldY, 0);
+
+    this.scene.add(stampRect);
+
+    if (!persistent) {
+      this.stamps.push({
+        mesh: stampRect,
+        createdAt: this.time,
+        duration: 0.5,
+      });
+    }
+
+    return stampRect;
+  }
+
+  public removeRect(rect: THREE.Mesh): void {
+    this.scene.remove(rect);
+    rect.geometry.dispose();
+
+    if (rect.material instanceof THREE.Material) {
+      rect.material.dispose();
+    }
+  }
+
+  public enableInk(): void {
+    this.inkEnabled = true;
+  }
+
+  public disableInk(): void {
+    this.inkEnabled = false;
+    this.isInking = false;
+    this.targetScale = 0;
+  }
+
+  public setMapInfluence(value: number): void {
+    this.mapInfluence = value;
+  }
+
+  public animateMapInfluence(to: number, duration: number, delay = 0): void {
+    gsap.to(this, {
+      mapInfluence: to,
+      duration,
+      delay,
+      ease: 'power2.inOut',
+    });
+  }
+
+  public dispose(): void {
+    if (!this.isPlaying) {
+      return;
+    }
+
+    this.isPlaying = false;
+
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+
+    window.removeEventListener('mousemove', this.handleMouseMove);
+    window.removeEventListener('resize', this.resize);
+
+    this.renderer.domElement.remove();
+
+    this.stampTexture?.dispose();
+    this.repelMapTexture?.dispose();
+
+    this.sourceTarget.dispose();
+    this.readTarget.dispose();
+    this.writeTarget.dispose();
+    this.whiteTarget.dispose();
+
+    this.scene.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.geometry.dispose();
+        if (object.material instanceof THREE.Material) {
+          object.material.dispose();
+        }
+      }
+    });
+
+    this.whiteBackground.geometry.dispose();
+    (this.whiteBackground.material as THREE.Material).dispose();
+
+    this.fboQuad.geometry.dispose();
+    this.fboMaterial.dispose();
+
+    this.finalQuad.geometry.dispose();
+    this.finalQuadMaterial.dispose();
+
+    this.raycastPlane.geometry.dispose();
+    (this.raycastPlane.material as THREE.Material).dispose();
+
+    this.renderer.dispose();
+  }
+
+  public getApi(): WatercolorSketchApi {
+    return {
+      placeStamp: this.placeStamp.bind(this),
+      placeStampAtScreen: this.placeStampAtScreen.bind(this),
+      placeRectAtScreenBounds: this.placeRectAtScreenBounds.bind(this),
+      removeRect: this.removeRect.bind(this),
+      enableInk: this.enableInk.bind(this),
+      disableInk: this.disableInk.bind(this),
+      setMapInfluence: this.setMapInfluence.bind(this),
+      animateMapInfluence: this.animateMapInfluence.bind(this),
+      resize: this.resize.bind(this),
+      dispose: this.dispose.bind(this),
+    };
+  }
+}
