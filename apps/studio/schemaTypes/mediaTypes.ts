@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {MediaVideoInput} from '../components/MediaVideoInput'
 
 const getExtensionFromAssetRef = (assetRef?: string) => {
   if (!assetRef) return null
@@ -9,19 +10,14 @@ const getExtensionFromAssetRef = (assetRef?: string) => {
 export const mediaImageType = defineType({
   name: 'mediaImage',
   title: 'Media Image',
-  type: 'object',
+  type: 'image',
+  options: {
+    hotspot: true,
+    aiAssist: {
+      imageDescriptionField: 'alt',
+    },
+  },
   fields: [
-    defineField({
-      name: 'image',
-      title: 'Image (WebP)',
-      type: 'image',
-      options: {hotspot: true},
-      validation: (rule) =>
-        rule.required().custom((value) => {
-          const extension = getExtensionFromAssetRef(value?.asset?._ref)
-          return extension === 'webp' ? true : 'Upload a .webp image'
-        }),
-    }),
     defineField({
       name: 'alt',
       type: 'string',
@@ -36,7 +32,7 @@ export const mediaImageType = defineType({
     select: {
       title: 'alt',
       subtitle: 'caption',
-      media: 'image',
+      media: 'asset',
     },
     prepare(selection) {
       return {
@@ -46,24 +42,22 @@ export const mediaImageType = defineType({
       }
     },
   },
+  validation: (rule) =>
+    rule.required().custom((value) => {
+      const extension = getExtensionFromAssetRef(value?.asset?._ref)
+      return extension === 'webp' ? true : 'Upload a .webp image'
+    }),
 })
 
 export const mediaVideoType = defineType({
   name: 'mediaVideo',
   title: 'Media Video',
-  type: 'object',
+  type: 'file',
+  options: {accept: 'video/webm'},
+  components: {
+    input: MediaVideoInput,
+  },
   fields: [
-    defineField({
-      name: 'video',
-      title: 'Video (WebM)',
-      type: 'file',
-      options: {accept: 'video/webm'},
-      validation: (rule) =>
-        rule.required().custom((value) => {
-          const extension = getExtensionFromAssetRef(value?.asset?._ref)
-          return extension === 'webm' ? true : 'Upload a .webm video'
-        }),
-    }),
     defineField({
       name: 'poster',
       title: 'Poster Image (Optional, WebP)',
@@ -80,6 +74,20 @@ export const mediaVideoType = defineType({
       name: 'caption',
       type: 'string',
     }),
+    defineField({
+      name: 'accessibilityText',
+      title: 'Accessibility Text',
+      type: 'text',
+      rows: 3,
+      description: 'AI-generated from poster when available; used as video aria-label fallback.',
+    }),
+    defineField({
+      name: 'needsAccessibilityReview',
+      title: 'Needs Accessibility Review',
+      type: 'boolean',
+      initialValue: false,
+      description: 'Set by backfill when no matching poster is available for AI description.',
+    }),
   ],
   preview: {
     select: {
@@ -94,4 +102,9 @@ export const mediaVideoType = defineType({
       }
     },
   },
+  validation: (rule) =>
+    rule.required().custom((value) => {
+      const extension = getExtensionFromAssetRef(value?.asset?._ref)
+      return extension === 'webm' ? true : 'Upload a .webm video'
+    }),
 })

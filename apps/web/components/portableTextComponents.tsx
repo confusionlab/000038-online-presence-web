@@ -8,17 +8,18 @@ type MediaImage = {
   _type: "mediaImage";
   alt?: string;
   caption?: string;
-  image?: SanityImageSource;
+  asset?: {
+    _ref?: string;
+  };
 };
 
 type MediaVideo = {
   _type: "mediaVideo";
   caption?: string;
+  accessibilityText?: string;
   poster?: SanityImageSource;
-  video?: {
-    asset?: {
-      _ref?: string;
-    };
+  asset?: {
+    _ref?: string;
   };
 };
 
@@ -60,7 +61,7 @@ const GRID_COLUMNS_CLASS: Record<number, string> = {
 
 function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
   if (item._type === "mediaVideo") {
-    const videoUrl = fileUrlForRef(item.video?.asset?._ref);
+    const videoUrl = fileUrlForRef(item.asset?._ref);
     const posterUrl = item.poster ? urlForImage(item.poster)?.width(1400).url() : null;
 
     if (!videoUrl) return null;
@@ -75,6 +76,7 @@ function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
           playsInline
           preload="metadata"
           poster={posterUrl ?? undefined}
+          aria-label={item.accessibilityText || item.caption || "Video content"}
         >
           <source src={videoUrl} type="video/webm" />
         </video>
@@ -83,7 +85,7 @@ function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
     );
   }
 
-  const imageUrl = item.image ? urlForImage(item.image)?.width(1600).height(900).url() : null;
+  const imageUrl = item.asset ? urlForImage(item)?.width(1600).height(900).url() : null;
   if (!imageUrl) return null;
 
   return (
