@@ -47,6 +47,7 @@ export interface WatercolorSketchApi {
 
 export class WatercolorSketch {
   private container: HTMLElement;
+  private containerRect: DOMRect = new DOMRect();
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
@@ -56,11 +57,12 @@ export class WatercolorSketch {
   private time = 0;
   private isPlaying = true;
   private rafId: number | null = null;
+  private resizeRafId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   private sourceTarget: THREE.WebGLRenderTarget;
   private readTarget: THREE.WebGLRenderTarget;
   private writeTarget: THREE.WebGLRenderTarget;
-  private whiteTarget: THREE.WebGLRenderTarget;
 
   private whiteScene: THREE.Scene;
   private whiteBackground: THREE.Mesh;
@@ -75,12 +77,15 @@ export class WatercolorSketch {
   private finalQuad: THREE.Mesh;
 
   private raycaster: THREE.Raycaster;
+  private raycastIntersections: THREE.Intersection[] = [];
   private pointer = new THREE.Vector2();
   private prevPointer = new THREE.Vector2();
+  private screenPointer = new THREE.Vector2();
   private raycastPlane: THREE.Mesh;
 
   private brushMaterial: THREE.ShaderMaterial;
   private brushMesh: THREE.Mesh;
+  private trailSphereGeometry: THREE.SphereGeometry;
   private mouseSpeed = 0;
   private smoothedSpeed = 0;
   private speedSmoothing = 0.3;
@@ -90,6 +95,7 @@ export class WatercolorSketch {
   private currentScale = 0;
   private targetScale = 0;
   private scaleSpeed = 0.12;
+  private lerpVector = new THREE.Vector3();
   private prevBrushPos = new THREE.Vector3();
   private brushPosInitialized = false;
 
@@ -117,6 +123,7 @@ export class WatercolorSketch {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(this.width, this.height);
     this.container.appendChild(this.renderer.domElement);
+    this.updateContainerRect();
 
     this.camera = new THREE.PerspectiveCamera(70, this.width / this.height, 0.01, 1000);
     this.camera.position.set(0, 0, 2);
@@ -124,7 +131,6 @@ export class WatercolorSketch {
     this.sourceTarget = new THREE.WebGLRenderTarget(this.width, this.height);
     this.readTarget = new THREE.WebGLRenderTarget(this.width, this.height);
     this.writeTarget = new THREE.WebGLRenderTarget(this.width, this.height);
-    this.whiteTarget = new THREE.WebGLRenderTarget(this.width, this.height);
 
     this.whiteScene = new THREE.Scene();
     this.whiteBackground = new THREE.Mesh(
@@ -170,6 +176,7 @@ export class WatercolorSketch {
       vertexShader: inkBrushVertexShader,
       fragmentShader: inkBrushFragmentShader,
     });
+    this.trailSphereGeometry = new THREE.SphereGeometry(0.04, 16, 16);
     this.brushMesh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 32, 32), this.brushMaterial);
     this.brushMesh.visible = false;
     this.scene.add(this.brushMesh);
@@ -184,11 +191,39 @@ export class WatercolorSketch {
       this.loadRepelMap(options.mapUrl);
     }
 
-    window.addEventListener('mousemove', this.handleMouseMove);
-    window.addEventListener('resize', this.resize);
+    window.addEventListener('mousemove', this.handleMouseMove, { passive: true });
+    window.addEventListener('resize', this.scheduleResize);
+    window.addEventListener('scroll', this.handleViewportChange, { passive: true });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.updateContainerRect();
+        this.scheduleResize();
+      });
+      this.resizeObserver.observe(this.container);
+    }
 
     this.rafId = requestAnimationFrame(this.render);
   }
+
+  private updateContainerRect = (): void => {
+    this.containerRect = this.container.getBoundingClientRect();
+  };
+
+  private handleViewportChange = (): void => {
+    this.updateContainerRect();
+  };
+
+  private scheduleResize = (): void => {
+    if (this.resizeRafId !== null) {
+      return;
+    }
+
+    this.resizeRafId = requestAnimationFrame(() => {
+      this.resizeRafId = null;
+      this.resize();
+    });
+  };
 
   private getContainerSize(): { width: number; height: number } {
     const width = Math.max(1, this.container.clientWidth || this.container.offsetWidth || 1);
@@ -197,9 +232,6 @@ export class WatercolorSketch {
   }
 
   private setupPipeline(): void {
-    this.renderer.setRenderTarget(this.whiteTarget);
-    this.renderer.render(this.whiteScene, this.camera);
-
     this.renderer.setRenderTarget(this.readTarget);
     this.renderer.render(this.whiteScene, this.camera);
 
@@ -255,7 +287,7 @@ export class WatercolorSketch {
   }
 
   private handleMouseMove = (e: MouseEvent): void => {
-    const rect = this.container.getBoundingClientRect();
+    const rect = this.containerRect;
     if (rect.width <= 0 || rect.height <= 0) return;
 
     const localX = e.clientX - rect.left;
@@ -291,13 +323,14 @@ export class WatercolorSketch {
     }
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const intersects = this.raycaster.intersectObject(this.raycastPlane, false);
+    this.raycastIntersections.length = 0;
+    this.raycaster.intersectObject(this.raycastPlane, false, this.raycastIntersections);
 
-    if (intersects.length === 0) {
+    if (this.raycastIntersections.length === 0) {
       return;
     }
 
-    const currentPos = intersects[0].point;
+    const currentPos = this.raycastIntersections[0].point;
     const dist = this.camera.position.distanceTo(currentPos);
     const baseScale = dist / 2.0;
 
@@ -314,7 +347,7 @@ export class WatercolorSketch {
           const steps = Math.ceil(moveDistance / stepSize);
           for (let i = 1; i < steps; i++) {
             const t = i / steps;
-            const interpPos = this.prevBrushPos.clone().lerp(currentPos, t);
+            const interpPos = this.lerpVector.lerpVectors(this.prevBrushPos, currentPos, t);
             this.createTrailSphere(interpPos, this.currentScale);
           }
         }
@@ -329,7 +362,7 @@ export class WatercolorSketch {
   };
 
   private createTrailSphere(position: THREE.Vector3, scale: number): void {
-    const trailSphere = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), this.brushMaterial);
+    const trailSphere = new THREE.Mesh(this.trailSphereGeometry, this.brushMaterial);
     trailSphere.position.copy(position);
     trailSphere.scale.setScalar(scale);
     this.scene.add(trailSphere);
@@ -341,7 +374,13 @@ export class WatercolorSketch {
   }
 
   public resize = (): void => {
+    this.updateContainerRect();
+
     const { width, height } = this.getContainerSize();
+    if (width === this.width && height === this.height) {
+      return;
+    }
+
     this.width = width;
     this.height = height;
 
@@ -352,14 +391,10 @@ export class WatercolorSketch {
     this.sourceTarget.setSize(this.width, this.height);
     this.readTarget.setSize(this.width, this.height);
     this.writeTarget.setSize(this.width, this.height);
-    this.whiteTarget.setSize(this.width, this.height);
 
     this.fboMaterial.uniforms.resolution.value.set(this.width, this.height, 1, 1);
 
     // Reset simulation buffers to white on resize to avoid stretched feedback state.
-    this.renderer.setRenderTarget(this.whiteTarget);
-    this.renderer.render(this.whiteScene, this.camera);
-
     this.renderer.setRenderTarget(this.readTarget);
     this.renderer.render(this.whiteScene, this.camera);
 
@@ -403,7 +438,6 @@ export class WatercolorSketch {
       if (age <= 0.1) return true;
 
       this.scene.remove(trail.mesh);
-      trail.mesh.geometry.dispose();
       return false;
     });
 
@@ -419,7 +453,6 @@ export class WatercolorSketch {
     this.renderer.render(this.fboScene, this.fboCamera);
 
     this.finalQuadMaterial.map = this.writeTarget.texture;
-    this.finalQuadMaterial.needsUpdate = true;
 
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.finalScene, this.fboCamera);
@@ -463,25 +496,27 @@ export class WatercolorSketch {
     size?: number,
     rotation?: number
   ): THREE.Mesh | undefined {
-    const rect = this.container.getBoundingClientRect();
+    this.updateContainerRect();
+    const rect = this.containerRect;
     const localX = screenX - rect.left;
     const localY = screenY - rect.top;
 
-    const pointer = new THREE.Vector2(
+    this.screenPointer.set(
       (localX / Math.max(rect.width, 1)) * 2 - 1,
       -(localY / Math.max(rect.height, 1)) * 2 + 1
     );
 
-    this.raycaster.setFromCamera(pointer, this.camera);
-    const intersects = this.raycaster.intersectObject(this.raycastPlane, false);
+    this.raycaster.setFromCamera(this.screenPointer, this.camera);
+    this.raycastIntersections.length = 0;
+    this.raycaster.intersectObject(this.raycastPlane, false, this.raycastIntersections);
 
-    if (intersects.length === 0) {
+    if (this.raycastIntersections.length === 0) {
       return;
     }
 
-    const dist = this.camera.position.distanceTo(intersects[0].point);
+    const dist = this.camera.position.distanceTo(this.raycastIntersections[0].point);
     const scaledSize = (size || this.stampSize) * (dist / 2.0);
-    return this.placeStamp(intersects[0].point, scaledSize, rotation);
+    return this.placeStamp(this.raycastIntersections[0].point, scaledSize, rotation);
   }
 
   private createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
@@ -511,7 +546,8 @@ export class WatercolorSketch {
     persistent = false,
     borderRadius = 0
   ): THREE.Mesh {
-    const rect = this.container.getBoundingClientRect();
+    this.updateContainerRect();
+    const rect = this.containerRect;
 
     const localLeft = left - rect.left;
     const localTop = top - rect.top;
@@ -604,10 +640,20 @@ export class WatercolorSketch {
       this.rafId = null;
     }
 
+    if (this.resizeRafId !== null) {
+      cancelAnimationFrame(this.resizeRafId);
+      this.resizeRafId = null;
+    }
+
     window.removeEventListener('mousemove', this.handleMouseMove);
-    window.removeEventListener('resize', this.resize);
+    window.removeEventListener('resize', this.scheduleResize);
+    window.removeEventListener('scroll', this.handleViewportChange);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
 
     this.renderer.domElement.remove();
+
+    gsap.killTweensOf(this);
 
     this.stampTexture?.dispose();
     this.repelMapTexture?.dispose();
@@ -615,16 +661,33 @@ export class WatercolorSketch {
     this.sourceTarget.dispose();
     this.readTarget.dispose();
     this.writeTarget.dispose();
-    this.whiteTarget.dispose();
 
+    const disposedGeometries = new Set<THREE.BufferGeometry>();
+    const disposedMaterials = new Set<THREE.Material>();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
-        object.geometry.dispose();
-        if (object.material instanceof THREE.Material) {
+        if (!disposedGeometries.has(object.geometry)) {
+          object.geometry.dispose();
+          disposedGeometries.add(object.geometry);
+        }
+
+        if (Array.isArray(object.material)) {
+          object.material.forEach((material) => {
+            if (!disposedMaterials.has(material)) {
+              material.dispose();
+              disposedMaterials.add(material);
+            }
+          });
+        } else if (object.material instanceof THREE.Material && !disposedMaterials.has(object.material)) {
           object.material.dispose();
+          disposedMaterials.add(object.material);
         }
       }
     });
+
+    if (!disposedGeometries.has(this.trailSphereGeometry)) {
+      this.trailSphereGeometry.dispose();
+    }
 
     this.whiteBackground.geometry.dispose();
     (this.whiteBackground.material as THREE.Material).dispose();

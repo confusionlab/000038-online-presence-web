@@ -65,16 +65,31 @@ export function WatercolorHome() {
   useEffect(() => {
     if (isCoarsePointer) return;
 
-    const handlePointerMove = (event: PointerEvent) => {
+    let rafId: number | null = null;
+    let pointerX = 0;
+    let pointerY = 0;
+
+    const commitCursorPosition = () => {
+      rafId = null;
       if (!cursorRef.current) return;
-      cursorRef.current.style.left = `${event.clientX}px`;
-      cursorRef.current.style.top = `${event.clientY}px`;
+      cursorRef.current.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(commitCursorPosition);
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
   }, [isCoarsePointer]);
 
