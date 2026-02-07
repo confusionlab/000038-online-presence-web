@@ -7,7 +7,7 @@ const projectId = process.env.SANITY_STUDIO_PROJECT_ID ?? '16iviy0x'
 const dataset = process.env.SANITY_STUDIO_DATASET ?? 'production'
 
 export default defineConfig({
-  name: 'dash-web',
+  name: 'studio',
   title: 'ConFusion Lab',
 
   projectId,

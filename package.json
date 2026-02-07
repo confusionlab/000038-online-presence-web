@@ -1,12 +1,12 @@
 {
-  "name": "dash-web",
+  "name": "web-studio-workspace",
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev": "pnpm -r --parallel --filter @dash/* dev",
-    "dev:web": "pnpm --filter @dash/web dev",
-    "dev:studio": "pnpm --filter @dash/studio dev",
-    "build": "pnpm -r --filter @dash/* build",
-    "lint": "pnpm -r --filter @dash/* lint --if-present"
+    "dev": "pnpm -r --parallel --filter web --filter studio dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:studio": "pnpm --filter studio dev",
+    "build": "pnpm -r --filter web --filter studio build",
+    "lint": "pnpm -r --filter web --filter studio lint --if-present"
   }
 }
