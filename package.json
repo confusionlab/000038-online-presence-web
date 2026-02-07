@@ -1,0 +1,12 @@
+{
+  "name": "dash-web",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @dash/* dev",
+    "dev:web": "pnpm --filter @dash/web dev",
+    "dev:studio": "pnpm --filter @dash/studio dev",
+    "build": "pnpm -r --filter @dash/* build",
+    "lint": "pnpm -r --filter @dash/* lint --if-present"
+  }
+}

@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+.next/
+dist/
+.sanity/
+out/
+build/
+.vercel/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# env
+.env
+.env.*
+!.env.example
+
+# misc
+coverage/
+logs/
+*.log
+*.local
+*.pem
+*.tsbuildinfo
+next-env.d.ts
