@@ -24,14 +24,9 @@ type MediaVideo = {
 
 type MediaItem = MediaImage | MediaVideo;
 
-type MediaCarousel = {
-  _type: "mediaCarousel";
-  title?: string;
-  items?: MediaItem[];
-};
-
-type MediaGrid = {
-  _type: "mediaGrid";
+type MultimediaComponent = {
+  _type: "multimediaComponent";
+  layout?: "carousel" | "grid";
   title?: string;
   columns?: number;
   items?: MediaItem[];
@@ -74,7 +69,9 @@ function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
       <figure className="overflow-hidden rounded-xl border border-black/10 bg-neutral-100">
         <video
           className="h-full w-full object-cover"
-          controls
+          autoPlay
+          loop
+          muted
           playsInline
           preload="metadata"
           poster={posterUrl ?? undefined}
@@ -103,44 +100,50 @@ function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
   );
 }
 
+function renderCarousel(title: string | undefined, items: MediaItem[]) {
+  return (
+    <section className="not-prose my-8">
+      {title && <h2 className="mb-3 text-xl font-semibold">{title}</h2>}
+      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+        {items.map((item, index) => (
+          <div
+            key={`${item._type}-${index}`}
+            className="min-w-[82%] snap-start md:min-w-[64%] lg:min-w-[48%]"
+          >
+            <MediaItemCard item={item} index={index} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function renderGrid(title: string | undefined, items: MediaItem[], columns: number | undefined) {
+  const safeColumns = columns && GRID_COLUMNS_CLASS[columns] ? columns : 3;
+
+  return (
+    <section className="not-prose my-8">
+      {title && <h2 className="mb-3 text-xl font-semibold">{title}</h2>}
+      <div className={`grid grid-cols-1 gap-4 ${GRID_COLUMNS_CLASS[safeColumns]}`}>
+        {items.map((item, index) => (
+          <MediaItemCard key={`${item._type}-${index}`} item={item} index={index} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export const portableTextComponents: PortableTextComponents = {
   types: {
-    mediaCarousel: ({value}: {value: MediaCarousel}) => {
+    multimediaComponent: ({value}: {value: MultimediaComponent}) => {
       const items = Array.isArray(value?.items) ? value.items : [];
       if (!items.length) return null;
 
-      return (
-        <section className="not-prose my-8">
-          {value.title && <h2 className="mb-3 text-xl font-semibold">{value.title}</h2>}
-          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-            {items.map((item, index) => (
-              <div
-                key={`${item._type}-${index}`}
-                className="min-w-[82%] snap-start md:min-w-[64%] lg:min-w-[48%]"
-              >
-                <MediaItemCard item={item} index={index} />
-              </div>
-            ))}
-          </div>
-        </section>
-      );
-    },
-    mediaGrid: ({value}: {value: MediaGrid}) => {
-      const items = Array.isArray(value?.items) ? value.items : [];
-      if (!items.length) return null;
+      if (value.layout === "grid") {
+        return renderGrid(value.title, items, value.columns);
+      }
 
-      const columns = value.columns && GRID_COLUMNS_CLASS[value.columns] ? value.columns : 3;
-
-      return (
-        <section className="not-prose my-8">
-          {value.title && <h2 className="mb-3 text-xl font-semibold">{value.title}</h2>}
-          <div className={`grid grid-cols-1 gap-4 ${GRID_COLUMNS_CLASS[columns]}`}>
-            {items.map((item, index) => (
-              <MediaItemCard key={`${item._type}-${index}`} item={item} index={index} />
-            ))}
-          </div>
-        </section>
-      );
+      return renderCarousel(value.title, items);
     },
   },
 };

@@ -29,7 +29,7 @@ export const projectType = defineType({
     defineField({
       name: 'body',
       type: 'array',
-      of: [{type: 'block'}, {type: 'mediaCarousel'}, {type: 'mediaGrid'}],
+      of: [{type: 'block'}, {type: 'multimediaComponent', title: 'Multimedia'}],
     }),
   ],
 })

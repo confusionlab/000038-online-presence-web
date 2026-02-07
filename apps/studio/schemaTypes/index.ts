@@ -1,6 +1,5 @@
-import {mediaCarouselType} from './mediaCarouselType'
-import {mediaGridType} from './mediaGridType'
 import {mediaImageType, mediaVideoType} from './mediaTypes'
+import {multimediaComponentType} from './multimediaComponentType'
 import {projectType} from './projectType'
 
-export const schemaTypes = [projectType, mediaImageType, mediaVideoType, mediaCarouselType, mediaGridType]
+export const schemaTypes = [projectType, mediaImageType, mediaVideoType, multimediaComponentType]

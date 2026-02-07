@@ -1,16 +1,17 @@
-import imageUrlBuilder, { type SanityImageSource } from '@sanity/image-url';
+import { createImageUrlBuilder, type SanityImageSource } from '@sanity/image-url';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { PortableText, type SanityDocument } from 'next-sanity';
 
 import { client } from '@/sanity/client';
+import { portableTextComponents } from '@/components/portableTextComponents';
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]`;
 
 const { projectId, dataset } = client.config();
 const urlFor = (source: SanityImageSource) =>
-  projectId && dataset ? imageUrlBuilder({ projectId, dataset }).image(source) : null;
+  projectId && dataset ? createImageUrlBuilder({ projectId, dataset }).image(source) : null;
 
 const options = { next: { revalidate: 30 } };
 
@@ -46,7 +47,9 @@ export default async function ProjectPage({
       <h1 className="mb-8 text-4xl font-bold">{project.title}</h1>
       <div className="prose">
         <p>Published: {new Date(project.publishedAt).toLocaleDateString()}</p>
-        {Array.isArray(project.body) && <PortableText value={project.body} />}
+        {Array.isArray(project.body) && (
+          <PortableText value={project.body} components={portableTextComponents} />
+        )}
       </div>
     </main>
   );
