@@ -20,20 +20,20 @@ export function MediaCollection(props: MediaCollectionProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const uiRef = useRef<HTMLDivElement>(null);
+  const marqueeScrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<number, HTMLElement>>(new Map());
+  const activeCardRef = useRef<HTMLElement | null>(null);
   const isAnimating = useRef(false);
   const shouldAnimateOpen = useRef(false);
-  const lightboxIndexRef = useRef<number | null>(null);
-
-  lightboxIndexRef.current = lightboxIndex;
 
   const setCardRef = useCallback((index: number, el: HTMLElement | null) => {
     if (el) cardRefs.current.set(index, el);
     else cardRefs.current.delete(index);
   }, []);
 
-  const open = useCallback((index: number) => {
+  const open = useCallback((index: number, sourceEl?: HTMLElement) => {
     if (isAnimating.current) return;
+    activeCardRef.current = sourceEl ?? cardRefs.current.get(index) ?? null;
     shouldAnimateOpen.current = true;
     setLightboxIndex(index);
     dialogRef.current?.showModal();
@@ -44,8 +44,8 @@ export function MediaCollection(props: MediaCollectionProps) {
     const dialog = dialogRef.current;
     const content = contentRef.current;
     const ui = uiRef.current;
-    const currentIndex = lightboxIndexRef.current;
-    const card = currentIndex !== null ? cardRefs.current.get(currentIndex) : null;
+    const currentIndex = lightboxIndex;
+    const card = currentIndex !== null ? cardRefs.current.get(currentIndex) ?? activeCardRef.current : activeCardRef.current;
 
     if (!dialog || !content || !card) {
       dialog?.close();
@@ -66,6 +66,7 @@ export function MediaCollection(props: MediaCollectionProps) {
       onComplete: () => {
         dialog.close();
         setLightboxIndex(null);
+        activeCardRef.current = null;
         gsap.set([content, dialog], {clearProps: "all"});
         if (ui) gsap.set(ui, {clearProps: "all"});
         isAnimating.current = false;
@@ -78,7 +79,7 @@ export function MediaCollection(props: MediaCollectionProps) {
       x: deltaX, y: deltaY, scaleX, scaleY,
       duration: 0.2, ease: "power2.inOut",
     }, 0);
-  }, []);
+  }, [lightboxIndex]);
 
   const prev = useCallback(() => {
     setLightboxIndex((i) => (i === null ? null : (i - 1 + items.length) % items.length));
@@ -96,7 +97,7 @@ export function MediaCollection(props: MediaCollectionProps) {
     const content = contentRef.current;
     const dialog = dialogRef.current;
     const ui = uiRef.current;
-    const card = cardRefs.current.get(lightboxIndex);
+    const card = activeCardRef.current ?? cardRefs.current.get(lightboxIndex);
 
     if (!content || !dialog || !card) return;
 
@@ -146,7 +147,10 @@ export function MediaCollection(props: MediaCollectionProps) {
       if (!isAnimating.current) close();
     };
 
-    const handleClose = () => setLightboxIndex(null);
+    const handleClose = () => {
+      setLightboxIndex(null);
+      activeCardRef.current = null;
+    };
 
     dialog.addEventListener("keydown", handleKeyDown);
     dialog.addEventListener("cancel", handleCancel);
@@ -158,7 +162,102 @@ export function MediaCollection(props: MediaCollectionProps) {
     };
   }, [prev, next, close]);
 
+  useEffect(() => {
+    if (props.layout !== "carousel") return;
+
+    const scroller = marqueeScrollerRef.current;
+    if (!scroller || items.length < 2) return;
+
+    const pxPerSecond = 30;
+    let period = 0;
+    let rafId = 0;
+    let lastTs = 0;
+    let isHovered = false;
+    let isPointerDown = false;
+    let pauseUntilTs = 0;
+    let ignoreScrollEventUntilTs = 0;
+
+    const recalculatePeriod = () => {
+      const style = getComputedStyle(scroller);
+      const gapPx = Number.parseFloat(style.columnGap || style.gap || "0") || 0;
+      period = (scroller.scrollWidth + gapPx) / 2;
+
+      if (period > 0 && scroller.scrollLeft >= period) {
+        scroller.scrollLeft %= period;
+      }
+    };
+
+    const onMouseEnter = () => {
+      isHovered = true;
+    };
+
+    const onMouseLeave = () => {
+      isHovered = false;
+    };
+
+    const onPointerDown = () => {
+      isPointerDown = true;
+      pauseUntilTs = performance.now() + 1200;
+    };
+
+    const onPointerUp = () => {
+      isPointerDown = false;
+      pauseUntilTs = performance.now() + 1200;
+    };
+
+    const onManualScroll = () => {
+      if (performance.now() <= ignoreScrollEventUntilTs) return;
+      pauseUntilTs = performance.now() + 1200;
+    };
+
+    const tick = (ts: number) => {
+      if (!lastTs) {
+        lastTs = ts;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      const deltaSeconds = (ts - lastTs) / 1000;
+      lastTs = ts;
+
+      const shouldAutoplay = !isHovered && !isPointerDown && ts > pauseUntilTs && lightboxIndex === null && period > 0;
+
+      if (shouldAutoplay) {
+        ignoreScrollEventUntilTs = ts + 80;
+        scroller.scrollLeft += deltaSeconds * pxPerSecond;
+
+        if (scroller.scrollLeft >= period) {
+          scroller.scrollLeft -= period;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    recalculatePeriod();
+    scroller.addEventListener("mouseenter", onMouseEnter);
+    scroller.addEventListener("mouseleave", onMouseLeave);
+    scroller.addEventListener("pointerdown", onPointerDown);
+    scroller.addEventListener("scroll", onManualScroll, {passive: true});
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("resize", recalculatePeriod);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      scroller.removeEventListener("mouseenter", onMouseEnter);
+      scroller.removeEventListener("mouseleave", onMouseLeave);
+      scroller.removeEventListener("pointerdown", onPointerDown);
+      scroller.removeEventListener("scroll", onManualScroll);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("resize", recalculatePeriod);
+    };
+  }, [items.length, props.layout, lightboxIndex]);
+
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
+  const carouselItems = props.layout === "carousel" && items.length > 1 ? [...items, ...items] : items;
 
   return (
     <>
@@ -166,21 +265,30 @@ export function MediaCollection(props: MediaCollectionProps) {
         <div className={`grid grid-cols-1 gap-4 ${GRID_COLUMNS_CLASS[props.columns]}`}>
           {items.map((item, index) => (
             <div key={`${item._type}-${index}`} ref={(el) => setCardRef(index, el)}>
-              <MediaItemCard item={item} index={index} onClick={() => open(index)} />
+              <MediaItemCard item={item} index={index} onClick={(sourceEl) => open(index, sourceEl)} />
             </div>
           ))}
         </div>
       ) : (
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {items.map((item, index) => (
-            <div
-              key={`${item._type}-${index}`}
-              ref={(el) => setCardRef(index, el)}
-              className="min-w-[82%] snap-start md:min-w-[64%] lg:min-w-[48%]"
-            >
-              <MediaItemCard item={item} index={index} onClick={() => open(index)} />
-            </div>
-          ))}
+        <div
+          ref={marqueeScrollerRef}
+          className="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {carouselItems.map((item, index) => {
+            const baseIndex = index % items.length;
+
+            return (
+              <div
+                key={`${item._type}-${index}`}
+                ref={(el) => {
+                  if (index < items.length) setCardRef(baseIndex, el);
+                }}
+                className="min-w-[82%] shrink-0 md:min-w-[64%] lg:min-w-[48%]"
+              >
+                <MediaItemCard item={item} index={baseIndex} onClick={(sourceEl) => open(baseIndex, sourceEl)} />
+              </div>
+            );
+          })}
         </div>
       )}
 

@@ -5,18 +5,20 @@ import {type MediaItem, urlForImage, fileUrlForRef} from "./types";
 type MediaItemCardProps = {
   item: MediaItem;
   index: number;
-  onClick?: () => void;
+  onClick?: (sourceEl: HTMLElement) => void;
 };
 
 export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
   const interactive = !!onClick;
   const interactiveProps = interactive
     ? {
-        onClick,
+        onClick: (e: React.MouseEvent<HTMLElement>) => {
+          onClick?.(e.currentTarget as HTMLElement);
+        },
         onKeyDown: (e: React.KeyboardEvent) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            onClick();
+            onClick?.(e.currentTarget as HTMLElement);
           }
         },
         role: "button" as const,
