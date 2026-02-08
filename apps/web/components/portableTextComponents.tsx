@@ -1,140 +1,42 @@
-import {createImageUrlBuilder, type SanityImageSource} from "@sanity/image-url";
-import Image from "next/image";
 import {type PortableTextComponents} from "next-sanity";
 
-import {client} from "@/sanity/client";
+import {SectionInfo} from "@/components/SectionInfo";
+import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/components/media/types";
+import {MediaCollection} from "@/components/media/MediaCollection";
 
-type MediaImage = {
-  _type: "mediaImage";
-  alt?: string;
-  caption?: string;
-  demoSrc?: string;
-  asset?: {
-    _ref?: string;
-  };
-};
-
-type MediaVideo = {
-  _type: "mediaVideo";
-  caption?: string;
-  accessibilityText?: string;
-  demoSrc?: string;
-  demoPosterSrc?: string;
-  mimeType?: string;
-  poster?: SanityImageSource;
-  asset?: {
-    _ref?: string;
-  };
-};
-
-type MediaItem = MediaImage | MediaVideo;
-
-type MultimediaComponent = {
-  _type: "multimediaComponent";
-  layout?: "carousel" | "grid";
-  title?: string;
-  columns?: number;
-  items?: MediaItem[];
-};
-
-const {projectId, dataset} = client.config();
-
-const imageBuilder = projectId && dataset ? createImageUrlBuilder({projectId, dataset}) : null;
-
-const urlForImage = (source?: SanityImageSource) =>
-  imageBuilder && source ? imageBuilder.image(source) : null;
-
-const fileUrlForRef = (assetRef?: string) => {
-  if (!assetRef || !projectId || !dataset) return null;
-
-  const parts = assetRef.split("-");
-  if (parts.length < 3 || parts[0] !== "file") return null;
-
-  const extension = parts[parts.length - 1];
-  const id = parts.slice(1, -1).join("-");
-
-  if (!extension || !id) return null;
-  return `https://cdn.sanity.io/files/${projectId}/${dataset}/${id}.${extension}`;
-};
-
-const GRID_COLUMNS_CLASS: Record<number, string> = {
-  2: "md:grid-cols-2",
-  3: "md:grid-cols-3",
-  4: "md:grid-cols-4",
-};
-
-function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
-  if (item._type === "mediaVideo") {
-    const videoUrl = item.demoSrc ?? fileUrlForRef(item.asset?._ref);
-    const posterUrl = item.demoPosterSrc ?? (item.poster ? urlForImage(item.poster)?.width(1400).url() : null);
-    const mimeType = item.mimeType ?? "video/webm";
-
-    if (!videoUrl) return null;
-
-    return (
-      <figure className="overflow-hidden rounded-xl border border-black/10 bg-neutral-100">
-        <video
-          className="h-full w-full object-cover"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          poster={posterUrl ?? undefined}
-          aria-label={item.accessibilityText || item.caption || "Video content"}
-        >
-          <source src={videoUrl} type={mimeType} />
-        </video>
-        {item.caption && <figcaption className="px-3 py-2 text-sm text-neutral-700">{item.caption}</figcaption>}
-      </figure>
-    );
-  }
-
-  const imageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1600).height(900).url() : null);
-  if (!imageUrl) return null;
-
-  return (
-    <figure className="overflow-hidden rounded-xl border border-black/10 bg-neutral-100">
-      <Image
-        src={imageUrl}
-        alt={item.alt ?? `Media item ${index + 1}`}
-        width={1600}
-        height={900}
-        className="h-full w-full object-cover"
-      />
-      {item.caption && <figcaption className="px-3 py-2 text-sm text-neutral-700">{item.caption}</figcaption>}
-    </figure>
-  );
-}
-
-function renderCarousel(title: string | undefined, items: MediaItem[]) {
+function renderCarousel(items: MediaItem[]) {
   return (
     <section className="not-prose my-8">
-      {title && <h2 className="mb-3 text-xl font-semibold">{title}</h2>}
-      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-        {items.map((item, index) => (
-          <div
-            key={`${item._type}-${index}`}
-            className="min-w-[82%] snap-start md:min-w-[64%] lg:min-w-[48%]"
-          >
-            <MediaItemCard item={item} index={index} />
-          </div>
-        ))}
-      </div>
+      <MediaCollection items={items} layout="carousel" />
     </section>
   );
 }
 
-function renderGrid(title: string | undefined, items: MediaItem[], columns: number | undefined) {
+function renderGrid(items: MediaItem[], columns: number | undefined) {
   const safeColumns = columns && GRID_COLUMNS_CLASS[columns] ? columns : 3;
 
   return (
     <section className="not-prose my-8">
-      {title && <h2 className="mb-3 text-xl font-semibold">{title}</h2>}
-      <div className={`grid grid-cols-1 gap-4 ${GRID_COLUMNS_CLASS[safeColumns]}`}>
-        {items.map((item, index) => (
-          <MediaItemCard key={`${item._type}-${index}`} item={item} index={index} />
-        ))}
+      <MediaCollection items={items} layout="grid" columns={safeColumns} />
+    </section>
+  );
+}
+
+function renderGridWithSectionInfo(
+  items: MediaItem[],
+  columns: number | undefined,
+  sectionInfo: NonNullable<MultimediaComponent["sectionInfo"]>,
+) {
+  const safeColumns = columns && GRID_COLUMNS_CLASS[columns] ? columns : 3;
+  const isRight = sectionInfo.position === "right";
+
+  return (
+    <section className="not-prose my-8">
+      <div className="flex flex-col lg:flex-row items-stretch gap-8">
+        <SectionInfo heading={sectionInfo.heading ?? ""} tag={sectionInfo.tag ?? ""} body={sectionInfo.body ?? ""} className={isRight ? "lg:order-2" : "lg:order-1"} />
+        <div className={`grow min-w-0 ${isRight ? "lg:order-1" : "lg:order-2"}`}>
+          <MediaCollection items={items} layout="grid" columns={safeColumns} />
+        </div>
       </div>
     </section>
   );
@@ -145,12 +47,30 @@ export const portableTextComponents: PortableTextComponents = {
     multimediaComponent: ({value}: {value: MultimediaComponent}) => {
       const items = Array.isArray(value?.items) ? value.items : [];
       if (!items.length) return null;
+      const sectionInfo = value.sectionInfo;
+      const hasSectionInfo =
+        value.layout === "grid"
+        && typeof sectionInfo?.heading === "string"
+        && sectionInfo.heading.trim().length > 0
+        && typeof sectionInfo?.tag === "string"
+        && sectionInfo.tag.trim().length > 0
+        && typeof sectionInfo?.body === "string"
+        && sectionInfo.body.trim().length > 0;
 
       if (value.layout === "grid") {
-        return renderGrid(value.title, items, value.columns);
+        if (hasSectionInfo) {
+          return renderGridWithSectionInfo(items, value.columns, {
+            heading: sectionInfo?.heading,
+            tag: sectionInfo?.tag,
+            body: sectionInfo?.body,
+            position: sectionInfo?.position,
+          });
+        }
+
+        return renderGrid(items, value.columns);
       }
 
-      return renderCarousel(value.title, items);
+      return renderCarousel(items);
     },
   },
 };
