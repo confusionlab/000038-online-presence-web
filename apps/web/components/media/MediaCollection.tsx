@@ -72,11 +72,11 @@ export function MediaCollection(props: MediaCollectionProps) {
       },
     });
 
-    if (ui) tl.to(ui, {opacity: 0, duration: 0.2}, 0);
-    tl.to(dialog, {backgroundColor: "rgba(0,0,0,0)", duration: 0.35}, 0);
+    if (ui) tl.to(ui, {opacity: 0, duration: 0.1}, 0);
+    tl.to(dialog, {backgroundColor: "rgba(0,0,0,0)", duration: 0.2}, 0);
     tl.to(content, {
       x: deltaX, y: deltaY, scaleX, scaleY,
-      duration: 0.4, ease: "power3.in",
+      duration: 0.2, ease: "power2.inOut",
     }, 0);
   }, []);
 
@@ -119,10 +119,10 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     tl.to(content, {
       x: 0, y: 0, scaleX: 1, scaleY: 1,
-      duration: 0.45, ease: "power3.out",
+      duration: 0.2, ease: "power2.inOut",
     }, 0);
-    tl.to(dialog, {backgroundColor: "rgba(0,0,0,0.9)", duration: 0.4}, 0);
-    if (ui) tl.to(ui, {opacity: 1, duration: 0.3}, 0.15);
+    tl.to(dialog, {backgroundColor: "rgba(0,0,0,0.9)", duration: 0.2}, 0);
+    if (ui) tl.to(ui, {opacity: 1, duration: 0.15}, 0.05);
   }, [lightboxIndex]);
 
   // Keyboard, cancel, and close event handlers

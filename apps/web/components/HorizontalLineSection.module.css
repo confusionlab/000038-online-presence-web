@@ -1,0 +1,47 @@
+.root {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  overflow: visible;
+}
+
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background-image: var(--ui-line-h-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: center;
+  filter: brightness(0);
+}
+
+.top {
+  top: 2px;
+}
+
+.bottom {
+  bottom: 2px;
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0 clamp(6px, 0.8vw, 12px) 0 clamp(18px, 2.4vw, 36px);
+  font-family: var(--font-confusion-sans, 'ConfusionSansCustom', sans-serif);
+  font-size: clamp(42px, 6.2vw, 116px);
+  line-height: 0.84;
+  letter-spacing: -0.018em;
+  font-weight: 700;
+  color: #050505;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .title {
+    font-size: clamp(28px, 9.2vw, 58px);
+  }
+}

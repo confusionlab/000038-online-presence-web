@@ -27,9 +27,19 @@ export const projectType = defineType({
       type: 'image',
     }),
     defineField({
+      name: 'fusionA',
+      title: 'Fusion A',
+      type: 'string',
+    }),
+    defineField({
+      name: 'fusionB',
+      title: 'Fusion B',
+      type: 'string',
+    }),
+    defineField({
       name: 'body',
       type: 'array',
-      of: [{type: 'block'}, {type: 'multimediaComponent', title: 'Multimedia'}],
+      of: [{type: 'sectionText', title: 'Section Text'}],
     }),
   ],
 })

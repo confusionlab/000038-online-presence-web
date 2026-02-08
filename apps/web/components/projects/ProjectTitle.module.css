@@ -1,0 +1,84 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: 'EBGaramondItalicCustom', 'EB Garamond', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(34px, 5.2vw, 86px);
+  line-height: 0.92;
+  letter-spacing: -0.014em;
+  color: #34393a;
+  max-width: clamp(260px, 55vw, 760px);
+  text-wrap: pretty;
+  transform: translateY(-5px);
+}
+
+.fusionWrap {
+  --fusion-height: clamp(58px, 7vw, 104px);
+
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 20px);
+  flex: 0 0 auto;
+  height: var(--fusion-height);
+  overflow: visible;
+}
+
+.arrow {
+  width: clamp(74px, 8.5vw, 122px);
+  height: var(--fusion-height);
+  display: block;
+  overflow: visible;
+}
+
+.labels {
+  height: calc(100% + 24px);
+  min-height: calc(100% + 24px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.fusionText {
+  margin: 0;
+  font-family: 'TypewriterCustom', 'Courier New', monospace;
+  font-size: clamp(16.5px, 2.025vw, 36px);
+  line-height: 1;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+  color: #111;
+}
+
+@media (max-width: 720px) {
+  .root {
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+    width: 100%;
+  }
+
+  .title {
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .fusionWrap {
+    --fusion-height: clamp(52px, 16vw, 84px);
+  }
+
+  .arrow {
+    width: clamp(64px, 22vw, 100px);
+  }
+
+  .fusionText {
+    font-size: clamp(15px, 5.7vw, 25.5px);
+  }
+}

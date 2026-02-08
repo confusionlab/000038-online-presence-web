@@ -1,11 +1,11 @@
 import { createImageUrlBuilder, type SanityImageSource } from '@sanity/image-url';
-import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { PortableText, type SanityDocument } from 'next-sanity';
 
 import { client } from '@/sanity/client';
 import { portableTextComponents } from '@/components/portableTextComponents';
+import { ProjectTitle } from '@/components/projects/ProjectTitle';
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]`;
 
@@ -32,9 +32,6 @@ export default async function ProjectPage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-4 py-8">
-      <Link href="/projects" className="hover:underline">
-        ← Back to projects
-      </Link>
       {projectImageUrl && (
         <Image
           src={projectImageUrl}
@@ -44,9 +41,16 @@ export default async function ProjectPage({
           height={310}
         />
       )}
-      <h1 className="mb-8 text-4xl font-bold">{project.title}</h1>
+      <div className="relative left-1/2 min-h-screen w-screen -translate-x-1/2 px-4">
+        <div className="mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center">
+          <ProjectTitle
+            title={String(project.title ?? '')}
+            fusionA={typeof project.fusionA === 'string' ? project.fusionA : null}
+            fusionB={typeof project.fusionB === 'string' ? project.fusionB : null}
+          />
+        </div>
+      </div>
       <div className="prose [&>*+*]:mt-24">
-        <p>Published: {new Date(project.publishedAt).toLocaleDateString()}</p>
         {Array.isArray(project.body) && (
           <PortableText value={project.body} components={portableTextComponents} />
         )}

@@ -50,6 +50,53 @@ export const multimediaComponentType = defineType({
         }),
     }),
     defineField({
+      name: 'sectionInfo',
+      title: 'Section Info (Optional)',
+      type: 'object',
+      hidden: ({parent}) => !isGridLayout(parent as {layout?: string} | undefined),
+      fields: [
+        defineField({
+          name: 'heading',
+          type: 'string',
+        }),
+        defineField({
+          name: 'tag',
+          type: 'string',
+        }),
+        defineField({
+          name: 'body',
+          type: 'text',
+          rows: 4,
+        }),
+        defineField({
+          name: 'position',
+          type: 'string',
+          initialValue: 'left',
+          options: {
+            layout: 'radio',
+            list: [
+              {title: 'Left of grid', value: 'left'},
+              {title: 'Right of grid', value: 'right'},
+            ],
+          },
+        }),
+      ],
+      validation: (rule) =>
+        rule.custom((value, context) => {
+          if (!isGridLayout(context.parent as {layout?: string} | undefined)) return true
+          if (!value) return true
+
+          const hasHeading = typeof value.heading === 'string' && value.heading.trim().length > 0
+          const hasTag = typeof value.tag === 'string' && value.tag.trim().length > 0
+          const hasBody = typeof value.body === 'string' && value.body.trim().length > 0
+
+          if (!hasHeading && !hasTag && !hasBody) return true
+          return hasHeading && hasTag && hasBody
+            ? true
+            : 'Section info requires heading, tag, and body when used'
+        }),
+    }),
+    defineField({
       name: 'items',
       type: 'array',
       of: [{type: 'mediaImage'}, {type: 'mediaVideo'}],

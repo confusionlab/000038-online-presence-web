@@ -31,7 +31,7 @@
   color: #1d2b20;
   border: 1px solid rgba(29, 43, 32, 0.28);
   padding: 10px 14px;
-  font-size: 12px;
+  font-size: 6px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -41,7 +41,7 @@
 }
 
 .number {
-  font-size: 12px;
+  font-size: 6px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(29, 43, 32, 0.65);
@@ -53,7 +53,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(44px, 9vw, 74px);
+  font-size: clamp(22px, 4.5vw, 37px);
   letter-spacing: -0.03em;
   line-height: 0.95;
 }
@@ -61,7 +61,7 @@
 .description {
   margin: 18px 0 0;
   max-width: 620px;
-  font-size: clamp(18px, 3.3vw, 24px);
+  font-size: clamp(9px, 1.65vw, 12px);
   line-height: 1.35;
   color: rgba(29, 43, 32, 0.8);
 }
@@ -69,7 +69,7 @@
 .note {
   margin: 22px 0 0;
   max-width: 540px;
-  font-size: 14px;
+  font-size: 7px;
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: rgba(29, 43, 32, 0.72);

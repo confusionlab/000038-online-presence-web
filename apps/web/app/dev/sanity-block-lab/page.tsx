@@ -2,6 +2,7 @@ import {headers} from "next/headers";
 import {notFound} from "next/navigation";
 import {PortableText} from "next-sanity";
 
+import {HorizontalLineSection} from "@/components/HorizontalLineSection";
 import {portableTextComponents} from "@/components/portableTextComponents";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +64,12 @@ const portableTextDemoBody = [
     layout: "grid",
     columns: 2,
     title: "Grid Layout (2 Columns)",
+    sectionInfo: {
+      heading: "World\nBuilding",
+      tag: "B.1)",
+      body: "Some think confusion means being lost. That's just ignorance.",
+      position: "left",
+    },
     items: [
       {
         _type: "mediaImage",
@@ -85,6 +92,12 @@ const portableTextDemoBody = [
     layout: "grid",
     columns: 3,
     title: "Grid Layout (3 Columns)",
+    sectionInfo: {
+      heading: "Right\nSide Info",
+      tag: "C.2)",
+      body: "Same optional block rendered to the right of media grid.",
+      position: "right",
+    },
     items: [
       {
         _type: "mediaImage",
@@ -141,6 +154,20 @@ const portableTextDemoBody = [
       },
     ],
   },
+  {
+    _type: "sectionText",
+    _key: "section-text-two-lines",
+    headingLines: ["Guiding", "Question"],
+    body:
+      "What if a collage of photographs started to move? How would the individual pieces of photographs interact with each other? Would they be an independent being or just a fragment of a whole?",
+  },
+  {
+    _type: "sectionText",
+    _key: "section-text-three-lines",
+    headingLines: ["Apothecary", "Grid", "System"],
+    body:
+      "A guiding structure can hold contradiction and precision at once. How can a visual system stay coherent while still letting each fragment remain distinct?",
+  },
 ];
 
 const normalizeHost = (rawHost: string | null): string | null => {
@@ -165,9 +192,12 @@ export default async function SanityBlockLabPage() {
 
   return (
     <main className="container mx-auto min-h-screen max-w-5xl px-6 py-10">
-      <div className="prose max-w-none">
+      <div className="prose max-w-none [&>*+*]:mt-28 md:[&>*+*]:mt-36">
         <PortableText value={portableTextDemoBody} components={portableTextComponents} />
       </div>
+      <section className="not-prose mt-20">
+        <HorizontalLineSection title="Single Line" />
+      </section>
     </main>
   );
 }

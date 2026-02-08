@@ -1,5 +1,6 @@
 import {type PortableTextComponents} from "next-sanity";
 
+import {HorizontalLineSectionInfo} from "@/components/HorizontalLineSectionInfo";
 import {SectionInfo} from "@/components/SectionInfo";
 import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/components/media/types";
 import {MediaCollection} from "@/components/media/MediaCollection";
@@ -42,8 +43,27 @@ function renderGridWithSectionInfo(
   );
 }
 
+type SectionTextBlock = {
+  headingLines?: unknown;
+  body?: unknown;
+};
+
 export const portableTextComponents: PortableTextComponents = {
   types: {
+    sectionText: ({value}: {value: SectionTextBlock}) => {
+      const headingLines = Array.isArray(value?.headingLines)
+        ? value.headingLines.filter((line): line is string => typeof line === "string" && line.trim().length > 0).slice(0, 3)
+        : [];
+      const body = typeof value?.body === "string" ? value.body : "";
+
+      if (!headingLines.length || !body.trim().length) return null;
+
+      return (
+        <section className="not-prose my-8">
+          <HorizontalLineSectionInfo headingLines={headingLines} body={body} />
+        </section>
+      );
+    },
     multimediaComponent: ({value}: {value: MultimediaComponent}) => {
       const items = Array.isArray(value?.items) ? value.items : [];
       if (!items.length) return null;

@@ -14,12 +14,35 @@
   font-style: normal;
 }
 
+@font-face {
+  font-family: 'EBGaramondItalicCustom';
+  src: url('/fonts/EBGaramond-Italic-VariableFont_wght.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'EBGaramondCustom';
+  src: url('/fonts/EBGaramond-VariableFont_wght.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'TypewriterCustom';
+  src: url('/fonts/typewriter.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
 :root {
   --background: #F5F5EE;
   --foreground: #171717;
   --font-confusion-sans: 'ConfusionSansCustom', sans-serif;
   --font-space-mono: 'SpaceMonoCustom', monospace;
-  --ui-line-image: url('/images/ui/line.png');
+  --ui-line-h-image: url('/images/ui/line-h.png');
+  --ui-line-v-image: url('/images/ui/line-v.png');
+  --ui-line-image: var(--ui-line-h-image);
 }
 
 @theme inline {

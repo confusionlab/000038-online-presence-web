@@ -1,17 +1,3 @@
-@font-face {
-  font-family: 'SpaceMonoCustom';
-  src: url('/fonts/space-mono-regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'ConfusionSansCustom';
-  src: url('/fonts/confusion-sans.otf') format('opentype');
-  font-weight: 500;
-  font-style: normal;
-}
-
 .page {
   position: relative;
   width: 100vw;
@@ -66,7 +52,7 @@
   position: absolute;
   right: 16%;
   bottom: 12%;
-  font-family: 'SpaceMonoCustom', monospace;
+  font-family: var(--font-space-mono, 'SpaceMonoCustom', monospace);
   font-size: 10px;
   color: #2a2a2a;
   opacity: 0;
@@ -158,7 +144,7 @@
 }
 
 .menuNumber {
-  font-family: 'SpaceMonoCustom', monospace;
+  font-family: var(--font-space-mono, 'SpaceMonoCustom', monospace);
   font-size: 8.19px;
   color: #2a2a2a;
   letter-spacing: 0.02em;
@@ -168,7 +154,7 @@
 }
 
 .menuText {
-  font-family: 'ConfusionSansCustom', sans-serif;
+  font-family: var(--font-confusion-sans, 'ConfusionSansCustom', sans-serif);
   font-size: clamp(27.72px, 3.15vw, 35.28px);
   color: #2a2a2a;
   letter-spacing: -0.02em;
@@ -185,7 +171,7 @@
 .divider {
   width: 100%;
   height: 3.6px;
-  background-image: url('/images/ui/line.png');
+  background-image: var(--ui-line-image, url('/images/ui/line.png'));
   background-repeat: no-repeat;
   background-position: left center;
   background-size: 100% 3.6px;
