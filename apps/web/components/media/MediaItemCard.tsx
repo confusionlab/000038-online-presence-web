@@ -33,7 +33,7 @@ export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
 
     return (
       <figure
-        className={`overflow-hidden bg-neutral-100 outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.96]" : ""}`}
+        className={`overflow-hidden bg-neutral-100 outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}`}
         {...interactiveProps}
       >
         <video
@@ -57,7 +57,7 @@ export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
 
   return (
     <figure
-      className={`overflow-hidden bg-neutral-100 outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.96]" : ""}`}
+      className={`overflow-hidden bg-neutral-100 outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}`}
       {...interactiveProps}
     >
       <Image

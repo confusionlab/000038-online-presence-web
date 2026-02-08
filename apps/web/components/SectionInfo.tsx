@@ -1,4 +1,5 @@
 import { Line } from './Line';
+import { TaggedBody } from './TaggedBody';
 
 type SectionInfoProps = {
   heading: string;
@@ -20,14 +21,7 @@ export function SectionInfo({heading, tag, body, className}: SectionInfoProps) {
 
       <Line className="mb-4" />
 
-      <div className="grow grid grid-cols-[auto_1fr] items-start gap-x-3 px-4 pb-4 max-[560px]:grid-cols-1 max-[560px]:gap-y-2.5 max-[560px]:px-0 max-[560px]:pb-3.5">
-        <p className="text-xs leading-none tracking-[0.01em] whitespace-nowrap pt-[3px] [font-family:var(--font-space-mono)]">
-          {tag}
-        </p>
-        <p className="text-sm leading-[1.1] tracking-[0.005em] whitespace-pre-line [font-family:var(--font-space-mono)]">
-          {body}
-        </p>
-      </div>
+      <TaggedBody tag={tag} body={body} className="grow px-4 pb-4 max-[560px]:px-0 max-[560px]:pb-3.5" />
 
       <Line className="mt-auto" />
     </section>

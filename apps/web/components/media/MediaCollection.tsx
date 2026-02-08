@@ -171,7 +171,7 @@ export function MediaCollection(props: MediaCollectionProps) {
           ))}
         </div>
       ) : (
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {items.map((item, index) => (
             <div
               key={`${item._type}-${index}`}

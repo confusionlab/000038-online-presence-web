@@ -7,7 +7,7 @@ import {MediaCollection} from "@/components/media/MediaCollection";
 
 function renderCarousel(items: MediaItem[]) {
   return (
-    <section className="not-prose my-8">
+    <section className="not-prose relative left-1/2 my-8 w-screen -translate-x-1/2">
       <MediaCollection items={items} layout="carousel" />
     </section>
   );
