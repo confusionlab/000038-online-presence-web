@@ -29,7 +29,7 @@ export type MediaItem = MediaImage | MediaVideo;
 
 export type MultimediaComponent = {
   _type: "multimediaComponent";
-  layout?: "carousel" | "grid";
+  layout?: "carousel" | "grid" | "stickyScroll";
   title?: string;
   columns?: number;
   sectionInfo?: {
@@ -37,6 +37,12 @@ export type MultimediaComponent = {
     tag?: string;
     body?: string;
     position?: "left" | "right";
+  };
+  stickyInfo?: {
+    title?: string;
+    tocItems?: string[];
+    tag?: string;
+    body?: string;
   };
   items?: MediaItem[];
 };

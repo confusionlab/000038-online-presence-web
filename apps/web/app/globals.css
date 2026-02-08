@@ -38,6 +38,7 @@
 :root {
   --background: #F5F5EE;
   --foreground: #171717;
+  color-scheme: light;
   --font-confusion-sans: 'ConfusionSansCustom', sans-serif;
   --font-space-mono: 'SpaceMonoCustom', monospace;
   --ui-line-h-image: url('/images/ui/line-h.png');
@@ -67,13 +68,6 @@
     background-size: 100% 100%;
     background-position: center;
     filter: brightness(0);
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
   }
 }
 

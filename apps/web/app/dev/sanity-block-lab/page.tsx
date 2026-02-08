@@ -155,6 +155,44 @@ const portableTextDemoBody = [
     ],
   },
   {
+    _type: "multimediaComponent",
+    _key: "sticky-scroll",
+    layout: "stickyScroll",
+    stickyInfo: {
+      title: "World Building",
+      tocItems: ["Dot", "Blob", "Fusion", "Gooyness"],
+      tag: "B.1)",
+      body: "Some think confusion means being lost. That's just ignorance. True confusion begins after inertia, when every known formula is exhausted, and you're forced to plunge into the unknown.",
+    },
+    items: [
+      {
+        _type: "mediaImage",
+        demoSrc: "/watercolor/map.png",
+        alt: "Map texture detail",
+        caption: "Dot",
+      },
+      {
+        _type: "mediaVideo",
+        demoSrc: "/watercolor/intro.webm",
+        demoPosterSrc: "/watercolor/map.png",
+        caption: "Blob",
+        accessibilityText: "A watercolor animation on paper texture",
+      },
+      {
+        _type: "mediaImage",
+        demoSrc: "/watercolor/confusion-lab-text-logo.png",
+        alt: "Confusion Lab logo",
+        caption: "Fusion",
+      },
+      {
+        _type: "mediaImage",
+        demoSrc: "/watercolor/stamp.png",
+        alt: "Watercolor stamp texture",
+        caption: "Gooyness",
+      },
+    ],
+  },
+  {
     _type: "sectionText",
     _key: "section-text-two-lines",
     headingLines: ["Guiding", "Question"],

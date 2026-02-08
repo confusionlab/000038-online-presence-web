@@ -4,6 +4,7 @@ import {HorizontalLineSectionInfo} from "@/components/HorizontalLineSectionInfo"
 import {SectionInfo} from "@/components/SectionInfo";
 import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/components/media/types";
 import {MediaCollection} from "@/components/media/MediaCollection";
+import {StickyScrollMultimedia} from "@/components/media/StickyScrollMultimedia";
 
 function renderCarousel(items: MediaItem[]) {
   return (
@@ -43,6 +44,23 @@ function renderGridWithSectionInfo(
   );
 }
 
+function renderStickyScroll(
+  items: MediaItem[],
+  stickyInfo: MultimediaComponent["stickyInfo"],
+) {
+  return (
+    <section className="not-prose my-8">
+      <StickyScrollMultimedia
+        title={stickyInfo?.title}
+        items={items}
+        tocItems={stickyInfo?.tocItems}
+        tag={stickyInfo?.tag}
+        body={stickyInfo?.body}
+      />
+    </section>
+  );
+}
+
 type SectionTextBlock = {
   headingLines?: unknown;
   body?: unknown;
@@ -68,6 +86,7 @@ export const portableTextComponents: PortableTextComponents = {
       const items = Array.isArray(value?.items) ? value.items : [];
       if (!items.length) return null;
       const sectionInfo = value.sectionInfo;
+      const stickyInfo = value.stickyInfo;
       const hasSectionInfo =
         value.layout === "grid"
         && typeof sectionInfo?.heading === "string"
@@ -76,6 +95,10 @@ export const portableTextComponents: PortableTextComponents = {
         && sectionInfo.tag.trim().length > 0
         && typeof sectionInfo?.body === "string"
         && sectionInfo.body.trim().length > 0;
+
+      if (value.layout === "stickyScroll") {
+        return renderStickyScroll(items, stickyInfo);
+      }
 
       if (value.layout === "grid") {
         if (hasSectionInfo) {

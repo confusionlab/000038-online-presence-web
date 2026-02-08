@@ -2,6 +2,7 @@ import {defineField, defineType} from 'sanity'
 import {MultimediaComponentInput} from '../components/MultimediaComponentInput'
 
 const isGridLayout = (value: {layout?: string} | undefined) => value?.layout === 'grid'
+const isStickyScrollLayout = (value: {layout?: string} | undefined) => value?.layout === 'stickyScroll'
 
 export const multimediaComponentType = defineType({
   name: 'multimediaComponent',
@@ -21,13 +22,16 @@ export const multimediaComponentType = defineType({
         list: [
           {title: 'Carousel', value: 'carousel'},
           {title: 'Grid', value: 'grid'},
+          {title: 'Sticky Scroll', value: 'stickyScroll'},
         ],
       },
       validation: (rule) => rule.required(),
     }),
     defineField({
       name: 'title',
+      title: 'Title (Ref Only)',
       type: 'string',
+      hidden: ({parent}) => isStickyScrollLayout(parent as {layout?: string} | undefined),
     }),
     defineField({
       name: 'columns',
@@ -97,6 +101,48 @@ export const multimediaComponentType = defineType({
         }),
     }),
     defineField({
+      name: 'stickyInfo',
+      title: 'Sticky Scroll Info',
+      type: 'object',
+      hidden: ({parent}) => !isStickyScrollLayout(parent as {layout?: string} | undefined),
+      fields: [
+        defineField({
+          name: 'title',
+          title: 'Title',
+          type: 'string',
+        }),
+        defineField({
+          name: 'tocItems',
+          title: 'Table Of Contents Items',
+          type: 'array',
+          of: [{type: 'string'}],
+        }),
+        defineField({
+          name: 'tag',
+          title: 'Tag',
+          type: 'string',
+        }),
+        defineField({
+          name: 'body',
+          title: 'Body',
+          type: 'text',
+          rows: 4,
+        }),
+      ],
+      validation: (rule) =>
+        rule.custom((value, context) => {
+          if (!isStickyScrollLayout(context.parent as {layout?: string} | undefined)) return true
+          if (!value) return 'Sticky scroll requires title, tag, and body'
+
+          const hasTitle = typeof value.title === 'string' && value.title.trim().length > 0
+          const hasTag = typeof value.tag === 'string' && value.tag.trim().length > 0
+          const hasBody = typeof value.body === 'string' && value.body.trim().length > 0
+          return hasTitle && hasTag && hasBody
+            ? true
+            : 'Sticky scroll requires title, tag, and body'
+        }),
+    }),
+    defineField({
       name: 'items',
       type: 'array',
       of: [{type: 'mediaImage'}, {type: 'mediaVideo'}],
@@ -104,8 +150,10 @@ export const multimediaComponentType = defineType({
         rule.required().custom((value, context) => {
           const count = Array.isArray(value) ? value.length : 0
           const parent = context.parent as {layout?: string} | undefined
-          if (parent?.layout === 'carousel') {
-            return count >= 2 ? true : 'Carousel layout requires at least 2 items'
+          if (parent?.layout === 'carousel' || parent?.layout === 'stickyScroll') {
+            return count >= 2
+              ? true
+              : `${parent.layout === 'carousel' ? 'Carousel' : 'Sticky scroll'} layout requires at least 2 items`
           }
           return count >= 1 ? true : 'Grid layout requires at least 1 item'
         }),
@@ -115,14 +163,24 @@ export const multimediaComponentType = defineType({
     select: {
       layout: 'layout',
       title: 'title',
+      stickyTitle: 'stickyInfo.title',
       columns: 'columns',
       items: 'items',
     },
     prepare(selection) {
       const count = Array.isArray(selection.items) ? selection.items.length : 0
-      const label = selection.layout === 'grid' ? 'Grid' : 'Carousel'
+      const label =
+        selection.layout === 'grid'
+          ? 'Grid'
+          : selection.layout === 'stickyScroll'
+            ? 'Sticky Scroll'
+            : 'Carousel'
+      const resolvedTitle =
+        selection.layout === 'stickyScroll'
+          ? selection.stickyTitle || selection.title
+          : selection.title
       return {
-        title: selection.title ? `${label}: ${selection.title}` : `Multimedia (${label})`,
+        title: resolvedTitle ? `${label}: ${resolvedTitle}` : `Multimedia (${label})`,
         subtitle:
           selection.layout === 'grid'
             ? `${selection.columns || 3} columns, ${count} item${count === 1 ? '' : 's'}`
