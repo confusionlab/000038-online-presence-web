@@ -1,7 +1,10 @@
 import {headers} from "next/headers";
+import Image from "next/image";
 import {notFound} from "next/navigation";
 import {PortableText} from "next-sanity";
 
+import {ApothecarySlot} from "@/components/ApothecarySlot";
+import {ApothecaryTaggedText} from "@/components/ApothecaryTaggedText";
 import {HorizontalLineSection} from "@/components/HorizontalLineSection";
 import {portableTextComponents} from "@/components/portableTextComponents";
 
@@ -235,6 +238,107 @@ export default async function SanityBlockLabPage() {
       </div>
       <section className="not-prose mt-20">
         <HorizontalLineSection title="Single Line" />
+      </section>
+      <section className="not-prose mt-16 space-y-8">
+        <h2 className="text-2xl [font-family:var(--font-confusion-sans)]">Apothecary Component Lab</h2>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <ApothecarySlot direction="row" height={168} className="bg-[#f6f4ef]">
+            <ApothecarySlot direction="col" width="36%" className="items-center justify-center">
+              <span className="text-sm uppercase tracking-[0.08em] [font-family:Inter,var(--font-geist-sans),sans-serif]">
+                col slot
+              </span>
+            </ApothecarySlot>
+            <ApothecarySlot direction="col" width="flex" className="items-center justify-center">
+              <span className="text-sm uppercase tracking-[0.08em] [font-family:Inter,var(--font-geist-sans),sans-serif]">
+                flex slot
+              </span>
+            </ApothecarySlot>
+          </ApothecarySlot>
+
+          <ApothecarySlot direction="col" height={168} className="bg-[#f6f4ef] justify-center">
+            <ApothecaryTaggedText
+              tag="Sample Tag"
+              body={"This is ApothecaryTaggedText\nwith typewriter body."}
+              className="py-4"
+              bodyClassName="text-[1.9rem]"
+            />
+          </ApothecarySlot>
+        </div>
+
+        <ApothecarySlot
+          direction="col"
+          lineVisibility={{left: false, right: false}}
+          className="w-full overflow-hidden bg-[#f2f0ea] shadow-[0_4px_20px_rgba(0,0,0,0.08)]"
+        >
+          <ApothecarySlot direction="row" height={118}>
+            <ApothecarySlot direction="col" width="24%" className="justify-center">
+              <ApothecaryTaggedText
+                tag="Kind"
+                body={"Motion\nPicture"}
+                className="py-4"
+                bodyClassName="text-[clamp(1.7rem,2vw,2.3rem)]"
+              />
+            </ApothecarySlot>
+            <ApothecarySlot direction="col" width="flex" className="items-center justify-center px-8">
+              <h3 className="text-center text-[clamp(2.4rem,5.1vw,5rem)] leading-[0.95] [font-family:var(--font-confusion-sans)]">
+                Double Exposure
+              </h3>
+            </ApothecarySlot>
+          </ApothecarySlot>
+
+          <ApothecarySlot direction="row">
+            <ApothecarySlot direction="col" width="24%" className="justify-start">
+              <ApothecaryTaggedText
+                tag="Tags"
+                body={"Double Exposure,\nTheseus' Paradox,\nUnspoken Waves"}
+                className="pt-6"
+                bodyClassName="text-[clamp(1.6rem,1.8vw,2.2rem)]"
+              />
+            </ApothecarySlot>
+
+            <ApothecarySlot direction="col" width="flex">
+              <ApothecarySlot direction="row" height={452}>
+                <ApothecarySlot direction="col" width="52%" className="p-2">
+                  <div className="relative h-full w-full overflow-hidden bg-[#d8d1bf]">
+                    <Image
+                      src="/watercolor/map.png"
+                      alt="Blurry watercolor artwork in apothecary slot"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover opacity-85 saturate-60"
+                    />
+                  </div>
+                </ApothecarySlot>
+
+                <ApothecarySlot direction="col" width="48%">
+                  <ApothecarySlot direction="row" height="36%">
+                    <ApothecaryTaggedText tag="Date" body="October 8, 2025" className="pt-6" bodyClassName="text-[2.45rem]" />
+                  </ApothecarySlot>
+                  <ApothecarySlot direction="row" height="64%">
+                    <ApothecaryTaggedText
+                      tag="Abstract"
+                      body={"We love to build.\nBut we also love to\nthink... A lot."}
+                      className="pt-6"
+                      bodyClassName="text-[clamp(1.8rem,2.2vw,2.9rem)]"
+                    />
+                  </ApothecarySlot>
+                </ApothecarySlot>
+              </ApothecarySlot>
+
+              <ApothecarySlot direction="row" height={330}>
+                <ApothecaryTaggedText
+                  tag="Description"
+                  body={
+                    "We collaborate with poets and engineers,\nexecutives and pirates.\n\nWe also p5js with poets and engineers,\nexecutives and pirates."
+                  }
+                  className="pt-5"
+                  bodyClassName="text-[clamp(1.6rem,2.1vw,3rem)]"
+                />
+              </ApothecarySlot>
+            </ApothecarySlot>
+          </ApothecarySlot>
+        </ApothecarySlot>
       </section>
     </main>
   );
