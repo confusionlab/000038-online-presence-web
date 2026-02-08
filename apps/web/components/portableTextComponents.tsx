@@ -32,7 +32,7 @@ function renderGridWithSectionInfo(
 
   return (
     <section className="not-prose my-8">
-      <div className="flex flex-col lg:flex-row items-stretch gap-8">
+      <div className="flex flex-col lg:flex-row items-start gap-8">
         <SectionInfo heading={sectionInfo.heading ?? ""} tag={sectionInfo.tag ?? ""} body={sectionInfo.body ?? ""} className={isRight ? "lg:order-2" : "lg:order-1"} />
         <div className={`grow min-w-0 ${isRight ? "lg:order-1" : "lg:order-2"}`}>
           <MediaCollection items={items} layout="grid" columns={safeColumns} />

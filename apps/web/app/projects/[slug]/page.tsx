@@ -31,7 +31,7 @@ export default async function ProjectPage({
     : null;
 
   return (
-    <main className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-8">
+    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-4 py-8">
       <Link href="/projects" className="hover:underline">
         ← Back to projects
       </Link>
@@ -45,7 +45,7 @@ export default async function ProjectPage({
         />
       )}
       <h1 className="mb-8 text-4xl font-bold">{project.title}</h1>
-      <div className="prose">
+      <div className="prose [&>*+*]:mt-24">
         <p>Published: {new Date(project.publishedAt).toLocaleDateString()}</p>
         {Array.isArray(project.body) && (
           <PortableText value={project.body} components={portableTextComponents} />

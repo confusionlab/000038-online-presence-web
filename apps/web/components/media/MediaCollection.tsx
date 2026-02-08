@@ -90,7 +90,7 @@ export function MediaCollection(props: MediaCollectionProps) {
 
       <dialog
         ref={dialogRef}
-        className="fixed inset-0 m-0 h-dvh max-h-dvh w-dvw max-w-dvw border-none bg-black/90 p-0 backdrop:bg-transparent"
+        className="fixed inset-0 m-0 h-dvh max-h-dvh w-dvw max-w-dvw select-none border-none bg-black/90 p-0 backdrop:bg-transparent"
         onClick={(e) => {
           if (e.target === dialogRef.current) close();
         }}
@@ -184,6 +184,7 @@ function LightboxMedia({item, index}: {item: MediaItem; index: number}) {
       width={2400}
       height={1350}
       className="max-h-[85vh] max-w-[90vw] object-contain"
+      draggable={false}
     />
   );
 }
