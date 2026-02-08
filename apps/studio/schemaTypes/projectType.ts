@@ -39,7 +39,11 @@ export const projectType = defineType({
     defineField({
       name: 'body',
       type: 'array',
-      of: [{type: 'sectionText', title: 'Section Text'}],
+      of: [
+        {type: 'block'},
+        {type: 'sectionText', title: 'Section Text'},
+        {type: 'multimediaComponent', title: 'Multimedia'},
+      ],
     }),
   ],
 })

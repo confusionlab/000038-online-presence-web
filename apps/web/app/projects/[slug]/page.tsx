@@ -50,7 +50,7 @@ export default async function ProjectPage({
           />
         </div>
       </div>
-      <div className="prose [&>*+*]:mt-24">
+      <div className="prose [&>*+*]:mt-40 md:[&>*+*]:mt-52">
         {Array.isArray(project.body) && (
           <PortableText value={project.body} components={portableTextComponents} />
         )}
