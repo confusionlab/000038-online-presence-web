@@ -11,7 +11,7 @@ export function Line({
 }: LineProps) {
   return (
     <div className={className} aria-hidden="true">
-      <div className="ui-line relative h-[2.5px] w-full">
+      <div className="ui-line-h relative h-[2.5px] w-full">
         {rectangle && (
           <span
             className={`absolute top-0 w-[50px] h-2 bg-[#2f3334] ${

@@ -53,16 +53,16 @@
 }
 
 @layer utilities {
-  .font-confusion {
-    font-family: var(--font-confusion-sans);
+  .ui-line-h {
+    background-image: var(--ui-line-h-image);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-position: center;
+    filter: brightness(0);
   }
 
-  .font-space {
-    font-family: var(--font-space-mono);
-  }
-
-  .ui-line {
-    background-image: var(--ui-line-image);
+  .ui-line-v {
+    background-image: var(--ui-line-v-image);
     background-repeat: no-repeat;
     background-size: 100% 100%;
     background-position: center;

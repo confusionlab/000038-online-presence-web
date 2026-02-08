@@ -1,9 +1,0 @@
-.heading {
-  font-family: var(--font-confusion-sans, 'ConfusionSansCustom', sans-serif);
-  font-size: 64px;
-  line-height: 0.88;
-  letter-spacing: -0.025em;
-  font-weight: 500;
-  margin: 0;
-  white-space: pre-line;
-}
