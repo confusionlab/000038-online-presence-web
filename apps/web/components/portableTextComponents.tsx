@@ -8,6 +8,7 @@ type MediaImage = {
   _type: "mediaImage";
   alt?: string;
   caption?: string;
+  demoSrc?: string;
   asset?: {
     _ref?: string;
   };
@@ -17,6 +18,9 @@ type MediaVideo = {
   _type: "mediaVideo";
   caption?: string;
   accessibilityText?: string;
+  demoSrc?: string;
+  demoPosterSrc?: string;
+  mimeType?: string;
   poster?: SanityImageSource;
   asset?: {
     _ref?: string;
@@ -61,8 +65,9 @@ const GRID_COLUMNS_CLASS: Record<number, string> = {
 
 function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
   if (item._type === "mediaVideo") {
-    const videoUrl = fileUrlForRef(item.asset?._ref);
-    const posterUrl = item.poster ? urlForImage(item.poster)?.width(1400).url() : null;
+    const videoUrl = item.demoSrc ?? fileUrlForRef(item.asset?._ref);
+    const posterUrl = item.demoPosterSrc ?? (item.poster ? urlForImage(item.poster)?.width(1400).url() : null);
+    const mimeType = item.mimeType ?? "video/webm";
 
     if (!videoUrl) return null;
 
@@ -78,14 +83,14 @@ function MediaItemCard({item, index}: {item: MediaItem; index: number}) {
           poster={posterUrl ?? undefined}
           aria-label={item.accessibilityText || item.caption || "Video content"}
         >
-          <source src={videoUrl} type="video/webm" />
+          <source src={videoUrl} type={mimeType} />
         </video>
         {item.caption && <figcaption className="px-3 py-2 text-sm text-neutral-700">{item.caption}</figcaption>}
       </figure>
     );
   }
 
-  const imageUrl = item.asset ? urlForImage(item)?.width(1600).height(900).url() : null;
+  const imageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1600).height(900).url() : null);
   if (!imageUrl) return null;
 
   return (

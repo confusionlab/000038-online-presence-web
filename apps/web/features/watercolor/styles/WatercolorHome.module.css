@@ -1,13 +1,13 @@
 @font-face {
   font-family: 'SpaceMonoCustom';
-  src: url('/watercolor/space-mono-regular.ttf') format('truetype');
+  src: url('/fonts/space-mono-regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
 }
 
 @font-face {
-  font-family: 'InterModCustom';
-  src: url('/watercolor/inter18pt-medium-mod-8.otf') format('opentype');
+  font-family: 'ConfusionSansCustom';
+  src: url('/fonts/confusion-sans.otf') format('opentype');
   font-weight: 500;
   font-style: normal;
 }
@@ -34,7 +34,7 @@
 .paperOverlay {
   position: absolute;
   inset: 0;
-  background-image: url('/watercolor/paper-texture-seamless.jpeg');
+  background-image: url('/images/ui/paper-texture-seamless.jpeg');
   background-repeat: repeat;
   background-size: contain;
   pointer-events: none;
@@ -168,7 +168,7 @@
 }
 
 .menuText {
-  font-family: 'InterModCustom', sans-serif;
+  font-family: 'ConfusionSansCustom', sans-serif;
   font-size: clamp(27.72px, 3.15vw, 35.28px);
   color: #2a2a2a;
   letter-spacing: -0.02em;
@@ -185,7 +185,7 @@
 .divider {
   width: 100%;
   height: 3.6px;
-  background-image: url('/watercolor/line.png');
+  background-image: url('/images/ui/line.png');
   background-repeat: no-repeat;
   background-position: left center;
   background-size: 100% 3.6px;

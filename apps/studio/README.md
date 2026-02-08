@@ -55,6 +55,7 @@ The Studio is configured to use Sanity AI Assist for image alt text on `mediaIma
 - `mediaVideo.poster`: auto-matched in Studio on upload and in bulk backfill from uploaded assets by filename.
 - `mediaVideo.accessibilityText`: AI-generated from `poster` when missing.
 - `mediaVideo.needsAccessibilityReview`: set to `true` when no poster can be resolved.
+- In the `items` field AI menu (sparkle), use `Backfill Missing Media Accessibility` to run a custom bulk backfill instruction for that multimedia block.
 - If a matching `*_poster.webp` is dropped into `items` as its own `mediaImage`, Studio auto-links it to the matching `mediaVideo.poster` and removes that duplicate poster item when it has no `alt`/`caption`.
 
 ### Poster Naming Convention

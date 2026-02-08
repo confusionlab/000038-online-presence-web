@@ -141,7 +141,7 @@ function pathToJsonMatch(path: PathSegment[]): string {
       return `[_key==\"${escapedKey}\"]`
     })
     .join('.')
-    .replace('.[', '[')
+    .replace(/\.\[/g, '[')
 }
 
 function normalizePosterNameFromVideo(videoFilename?: string): string | null {

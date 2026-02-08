@@ -21,7 +21,7 @@ export const mediaImageType = defineType({
     defineField({
       name: 'alt',
       type: 'string',
-      validation: (rule) => rule.required().max(140),
+      validation: (rule) => rule.max(140),
     }),
     defineField({
       name: 'caption',
