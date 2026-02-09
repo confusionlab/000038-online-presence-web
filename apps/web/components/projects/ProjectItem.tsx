@@ -105,7 +105,7 @@ export function ProjectItem({
       <Link
         ref={rowRef}
         href={href}
-        className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 py-3 max-[640px]:gap-2"
+        className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 py-3 max-[640px]:gap-1"
         aria-label={`${leftText} ${rightText}`}
       >
         <p

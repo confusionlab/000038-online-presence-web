@@ -40,7 +40,7 @@ export default async function ProjectsPage() {
   });
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-8 py-12 max-[640px]:px-4">
+    <main className="flex h-screen w-screen justify-end overflow-hidden px-8 py-8 max-[900px]:px-4 max-[900px]:py-4">
       <ProjectsList projects={listItems} />
     </main>
   );
