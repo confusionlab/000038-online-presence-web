@@ -82,16 +82,18 @@ export class WatercolorSketch {
   private finalQuadMaterial: THREE.MeshBasicMaterial;
   private finalQuad: THREE.Mesh;
 
-  private raycaster: THREE.Raycaster;
-  private raycastIntersections: THREE.Intersection[] = [];
   private pointer = new THREE.Vector2();
   private prevPointer = new THREE.Vector2();
   private screenPointer = new THREE.Vector2();
-  private raycastPlane: THREE.Mesh;
+  private pointerWorld = new THREE.Vector3();
+  private pointerRay = new THREE.Vector3();
+  private projectionPoint = new THREE.Vector3();
 
   private brushMaterial: THREE.ShaderMaterial;
   private brushMesh: THREE.Mesh;
   private trailSphereGeometry: THREE.SphereGeometry;
+  private trailPool: THREE.Mesh[] = [];
+  private readonly maxTrailPoolSize = 96;
   private mouseSpeed = 0;
   private smoothedSpeed = 0;
   private speedSmoothing = 0.3;
@@ -122,8 +124,8 @@ export class WatercolorSketch {
     const hardwareConcurrency = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? 8 : 8;
     const lowPowerMode = isCoarsePointer || hardwareConcurrency <= 4;
 
-    this.maxPixelRatio = lowPowerMode ? 1 : 1.35;
-    this.renderScale = lowPowerMode ? 0.75 : 0.9;
+    this.maxPixelRatio = lowPowerMode ? 1 : 1.5;
+    this.renderScale = lowPowerMode ? 0.85 : 1;
     this.width = width;
     this.height = height;
     this.renderWidth = Math.max(1, Math.round(this.width * this.renderScale));
@@ -179,12 +181,6 @@ export class WatercolorSketch {
     this.finalQuadMaterial = new THREE.MeshBasicMaterial({ map: this.readTarget.texture });
     this.finalQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalQuadMaterial);
     this.finalScene.add(this.finalQuad);
-
-    this.raycaster = new THREE.Raycaster();
-    this.raycastPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 100),
-      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
-    );
 
     this.brushMaterial = new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 } },
@@ -252,6 +248,23 @@ export class WatercolorSketch {
       magFilter: THREE.LinearFilter,
       generateMipmaps: false,
     });
+  }
+
+  private projectPointerToWorld(pointer: THREE.Vector2, out: THREE.Vector3): boolean {
+    this.projectionPoint.set(pointer.x, pointer.y, 0.5).unproject(this.camera);
+    this.pointerRay.copy(this.projectionPoint).sub(this.camera.position);
+    const dz = this.pointerRay.z;
+    if (Math.abs(dz) < 1e-6) {
+      return false;
+    }
+
+    const t = -this.camera.position.z / dz;
+    if (t <= 0) {
+      return false;
+    }
+
+    out.copy(this.camera.position).addScaledVector(this.pointerRay, t);
+    return true;
   }
 
   private scheduleResize = (): void => {
@@ -362,15 +375,11 @@ export class WatercolorSketch {
       this.isInking = true;
     }
 
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    this.raycastIntersections.length = 0;
-    this.raycaster.intersectObject(this.raycastPlane, false, this.raycastIntersections);
-
-    if (this.raycastIntersections.length === 0) {
+    if (!this.projectPointerToWorld(this.pointer, this.pointerWorld)) {
       return;
     }
 
-    const currentPos = this.raycastIntersections[0].point;
+    const currentPos = this.pointerWorld;
     const dist = this.camera.position.distanceTo(currentPos);
     const baseScale = dist / 2.0;
 
@@ -384,7 +393,7 @@ export class WatercolorSketch {
         const stepSize = Math.max(sphereRadius * 0.3, 0.001);
 
         if (moveDistance > stepSize && stepSize > 0) {
-          const steps = Math.min(36, Math.ceil(moveDistance / stepSize));
+          const steps = Math.min(28, Math.ceil(moveDistance / stepSize));
           for (let i = 1; i < steps; i++) {
             const t = i / steps;
             const interpPos = this.lerpVector.lerpVectors(this.prevBrushPos, currentPos, t);
@@ -401,11 +410,32 @@ export class WatercolorSketch {
     this.brushPosInitialized = true;
   };
 
+  private acquireTrailSphere(): THREE.Mesh {
+    const pooled = this.trailPool.pop();
+    if (pooled) {
+      pooled.visible = true;
+      return pooled;
+    }
+
+    const mesh = new THREE.Mesh(this.trailSphereGeometry, this.brushMaterial);
+    this.scene.add(mesh);
+    return mesh;
+  }
+
+  private releaseTrailSphere(mesh: THREE.Mesh): void {
+    if (this.trailPool.length >= this.maxTrailPoolSize) {
+      this.scene.remove(mesh);
+      return;
+    }
+
+    mesh.visible = false;
+    this.trailPool.push(mesh);
+  }
+
   private createTrailSphere(position: THREE.Vector3, scale: number): void {
-    const trailSphere = new THREE.Mesh(this.trailSphereGeometry, this.brushMaterial);
+    const trailSphere = this.acquireTrailSphere();
     trailSphere.position.copy(position);
     trailSphere.scale.setScalar(scale);
-    this.scene.add(trailSphere);
 
     this.trailSpheres.push({
       mesh: trailSphere,
@@ -492,7 +522,7 @@ export class WatercolorSketch {
         continue;
       }
 
-      this.scene.remove(trail.mesh);
+      this.releaseTrailSphere(trail.mesh);
       this.trailSpheres.splice(i, 1);
     }
 
@@ -561,17 +591,13 @@ export class WatercolorSketch {
       -(localY / Math.max(rect.height, 1)) * 2 + 1
     );
 
-    this.raycaster.setFromCamera(this.screenPointer, this.camera);
-    this.raycastIntersections.length = 0;
-    this.raycaster.intersectObject(this.raycastPlane, false, this.raycastIntersections);
-
-    if (this.raycastIntersections.length === 0) {
+    if (!this.projectPointerToWorld(this.screenPointer, this.pointerWorld)) {
       return;
     }
 
-    const dist = this.camera.position.distanceTo(this.raycastIntersections[0].point);
+    const dist = this.camera.position.distanceTo(this.pointerWorld);
     const scaledSize = (size || this.stampSize) * (dist / 2.0);
-    return this.placeStamp(this.raycastIntersections[0].point, scaledSize, rotation);
+    return this.placeStamp(this.pointerWorld, scaledSize, rotation);
   }
 
   private createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
@@ -752,9 +778,6 @@ export class WatercolorSketch {
 
     this.finalQuad.geometry.dispose();
     this.finalQuadMaterial.dispose();
-
-    this.raycastPlane.geometry.dispose();
-    (this.raycastPlane.material as THREE.Material).dispose();
 
     this.renderer.dispose();
   }
