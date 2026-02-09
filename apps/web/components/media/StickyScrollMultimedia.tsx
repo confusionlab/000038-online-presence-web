@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useRef, useState} from "react";
+import {type CSSProperties, useEffect, useMemo, useRef, useState} from "react";
 import Image from "next/image";
 
 import {Line} from "@/components/Line";
@@ -90,11 +90,17 @@ export function StickyScrollMultimedia({
   const imageUrl = activeItem._type === "mediaImage"
     ? activeItem.demoSrc ?? (activeItem.asset ? urlForImage(activeItem)?.width(2200).height(1400).url() : null)
     : null;
-  const stickyTextureStyle = {
+  const stickyTextureStyle: CSSProperties = {
     backgroundImage: "url('/images/ui/paper-texture-seamless.jpeg')",
     backgroundRepeat: "repeat",
     backgroundSize: "680px 680px",
-    backgroundAttachment: "fixed" as const,
+    backgroundAttachment: "fixed",
+    WebkitMaskImage: "linear-gradient(to bottom, transparent 0, black 10vh, black calc(100% - 10vh), transparent 100%)",
+    maskImage: "linear-gradient(to bottom, transparent 0, black 10vh, black calc(100% - 10vh), transparent 100%)",
+    WebkitMaskRepeat: "no-repeat",
+    maskRepeat: "no-repeat",
+    WebkitMaskSize: "100% 100%",
+    maskSize: "100% 100%",
   };
 
   return (
@@ -104,10 +110,10 @@ export function StickyScrollMultimedia({
       style={{height: `${rangeVh}vh`}}
       aria-label="Sticky scroll multimedia"
     >
-      <div className="sticky top-0 flex min-h-screen items-center">
+      <div className="sticky top-0 relative flex min-h-screen items-center">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 min-h-screen w-screen -translate-x-1/2"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[120vh] w-screen -translate-x-1/2 -translate-y-1/2"
           style={stickyTextureStyle}
         />
         <div className="relative z-10 grid w-full items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
