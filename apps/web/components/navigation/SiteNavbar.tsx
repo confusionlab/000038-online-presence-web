@@ -211,7 +211,7 @@ export function SiteNavbar() {
         >
           <div
             ref={bgRef}
-            className="pointer-events-none absolute -bottom-[276px] -left-[347px] inset-0 z-[-1]"
+            className="pointer-events-none absolute -bottom-[276px] -left-[347px] inset-0 z-[-1] opacity-0"
             style={{
               backgroundImage: "url('/images/navbar/paper-mask.png')",
               backgroundPosition: '0 0',
@@ -260,6 +260,11 @@ export function SiteNavbar() {
               {NAV_ITEMS.map((item, index) => {
                 const isHovered = hoveredIndex === index;
                 const shouldDim = hoveredIndex !== null && !isHovered;
+                const linkOpacityClass = !isOpen
+                  ? 'opacity-0'
+                  : shouldDim
+                    ? 'opacity-40'
+                    : 'opacity-100';
 
                 return (
                   <Link
@@ -268,9 +273,7 @@ export function SiteNavbar() {
                       linkRefs.current[index] = element;
                     }}
                     href={item.href}
-                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center pt-[6px] pb-[6px] text-[14px] leading-[1] opacity-0 transition-opacity duration-200 ${
-                      shouldDim ? 'opacity-40' : 'opacity-100'
-                    }`}
+                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center pt-[6px] pb-[6px] text-[14px] leading-[1] transition-opacity duration-200 ${linkOpacityClass}`}
                     onMouseEnter={() => setHoveredIndex(index)}
                     onMouseLeave={() => setHoveredIndex(null)}
                     style={{ fontFamily: 'var(--font-space-mono)' }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Line } from "@/components/Line";
 import { ProjectItem } from "@/components/projects/ProjectItem";
@@ -33,6 +33,7 @@ export function ProjectsList({
   showHeader = true,
 }: ProjectsListProps) {
   const [internalHoveredId, setInternalHoveredId] = useState<string | null>(null);
+  const clearHoverTimeoutRef = useRef<number | null>(null);
 
   const activeHoveredId = useMemo(
     () => (hoveredId === undefined ? internalHoveredId : hoveredId),
@@ -40,6 +41,34 @@ export function ProjectsList({
   );
 
   const setHoveredId = onHoveredIdChange ?? setInternalHoveredId;
+
+  useEffect(() => {
+    return () => {
+      if (clearHoverTimeoutRef.current !== null) {
+        window.clearTimeout(clearHoverTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const setHoveredIdSmoothly = (id: string | null) => {
+    if (id !== null) {
+      if (clearHoverTimeoutRef.current !== null) {
+        window.clearTimeout(clearHoverTimeoutRef.current);
+        clearHoverTimeoutRef.current = null;
+      }
+      setHoveredId(id);
+      return;
+    }
+
+    if (clearHoverTimeoutRef.current !== null) {
+      window.clearTimeout(clearHoverTimeoutRef.current);
+    }
+
+    clearHoverTimeoutRef.current = window.setTimeout(() => {
+      setHoveredId(null);
+      clearHoverTimeoutRef.current = null;
+    }, 70);
+  };
 
   return (
     <section className="flex h-full w-full min-h-0 flex-col overflow-hidden">
@@ -77,7 +106,7 @@ export function ProjectsList({
               leftText={project.fusionA}
               rightText={project.fusionB}
               isDimmed={activeHoveredId !== null && activeHoveredId !== project._id}
-              onHoverChange={(hovered) => setHoveredId(hovered ? project._id : null)}
+              onHoverChange={(hovered) => setHoveredIdSmoothly(hovered ? project._id : null)}
             />
           ))}
         </ul>
