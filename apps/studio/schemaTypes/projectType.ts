@@ -37,6 +37,11 @@ export const projectType = defineType({
       type: 'string',
     }),
     defineField({
+      name: 'guidingQuestions',
+      title: 'Guiding Questions',
+      type: 'string',
+    }),
+    defineField({
       name: 'body',
       type: 'array',
       of: [

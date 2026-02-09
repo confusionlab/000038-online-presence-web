@@ -6,6 +6,7 @@ import { PortableText, type SanityDocument } from 'next-sanity';
 import { client } from '@/sanity/client';
 import { portableTextComponents } from '@/components/portableTextComponents';
 import { ProjectTitle } from '@/components/projects/ProjectTitle';
+import { HorizontalLineSectionInfo } from '@/components/HorizontalLineSectionInfo';
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]`;
 
@@ -29,6 +30,8 @@ export default async function ProjectPage({
   const projectImageUrl = project.image
     ? urlFor(project.image)?.width(550).height(310).url()
     : null;
+  const guidingQuestions =
+    typeof project.guidingQuestions === 'string' ? project.guidingQuestions.trim() : '';
 
   return (
     <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-4 py-8">
@@ -50,6 +53,12 @@ export default async function ProjectPage({
           />
         </div>
       </div>
+      {guidingQuestions && (
+        <HorizontalLineSectionInfo
+          headingLines={['Guiding Questions']}
+          body={guidingQuestions}
+        />
+      )}
       <div className="prose [&>*+*]:mt-40 md:[&>*+*]:mt-52">
         {Array.isArray(project.body) && (
           <PortableText value={project.body} components={portableTextComponents} />
