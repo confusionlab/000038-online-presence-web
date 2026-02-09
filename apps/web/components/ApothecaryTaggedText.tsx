@@ -1,7 +1,7 @@
 import {Inter} from "next/font/google";
 import type {ReactNode} from "react";
 
-const inter = Inter({subsets: ["latin"], weight: ["500", "600"]});
+const inter = Inter({subsets: ["latin"], weight: ["500", "800"]});
 
 type ApothecaryTaggedTextProps = {
   tag: string;
@@ -19,9 +19,9 @@ export function ApothecaryTaggedText({
   bodyClassName,
 }: ApothecaryTaggedTextProps) {
   return (
-    <div className={`px-6 py-5${className ? ` ${className}` : ""}`}>
+    <div className={`px-5 py-4${className ? ` ${className}` : ""}`}>
       <p
-        className={`${inter.className} mb-3 text-[0.72rem] leading-none font-semibold uppercase tracking-[0.08em]${
+        className={`${inter.className} mb-1.5 text-[0.72rem] leading-none font-[800] uppercase tracking-[0.08em]${
           tagClassName ? ` ${tagClassName}` : ""
         }`}
       >

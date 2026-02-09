@@ -73,20 +73,28 @@ export function ApothecarySlot({
   applySizeValue(slotStyle, "height", height);
 
   const lines = {
-    top: direction === "row",
-    right: direction === "col",
-    bottom: direction === "row",
-    left: direction === "col",
+    top: false,
+    right: false,
+    bottom: false,
+    left: false,
   };
 
-  // Prevent doubled dividers at shared edges between sibling slots.
+  // New default: draw only shared dividers between siblings, not outer edges.
   if (!disableAutoCollapse && parent) {
     if (direction === "col" && parent.direction === "row" && parent.index > 0) {
-      lines.left = false;
+      lines.left = true;
     }
     if (direction === "row" && parent.direction === "col" && parent.index > 0) {
-      lines.top = false;
+      lines.top = true;
     }
+  }
+
+  // Optional legacy behavior when auto-collapse is disabled.
+  if (disableAutoCollapse) {
+    lines.top = direction === "row";
+    lines.bottom = direction === "row";
+    lines.left = direction === "col";
+    lines.right = direction === "col";
   }
 
   if (lineVisibility) {
