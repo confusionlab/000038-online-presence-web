@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { WatercolorSketch, WatercolorSketchApi } from '../three/WatercolorSketch';
-import styles from '../styles/WatercolorCanvas.module.css';
 
 export interface WatercolorCanvasProps {
   stampUrl?: string;
@@ -45,6 +44,6 @@ export function WatercolorCanvas({
   ]);
 
   return (
-    <div ref={containerRef} className={styles.container} />
+    <div ref={containerRef} className="absolute inset-0 h-full w-full" />
   );
 }

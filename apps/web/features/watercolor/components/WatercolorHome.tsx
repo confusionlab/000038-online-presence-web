@@ -7,7 +7,6 @@ import gsap from 'gsap';
 import type { Mesh } from 'three';
 import { WatercolorCanvas } from './WatercolorCanvas';
 import type { WatercolorSketchApi } from '../three/WatercolorSketch';
-import styles from '../styles/WatercolorHome.module.css';
 
 interface MenuItem {
   index: string;
@@ -205,8 +204,10 @@ export function WatercolorHome() {
   );
 
   return (
-    <main className={`${styles.page} ${!isCoarsePointer ? styles.cursorHidden : ''}`}>
-      <div className={styles.canvasLayer}>
+    <main
+      className={`relative min-h-dvh w-screen overflow-hidden bg-[#f8f8f3] ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+    >
+      <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
           stampUrl="/watercolor/stamp.png"
           mapUrl="/watercolor/map.png"
@@ -215,12 +216,15 @@ export function WatercolorHome() {
         />
       </div>
 
-      <div className={styles.paperOverlay} aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-contain bg-repeat opacity-50 mix-blend-multiply"
+        aria-hidden="true"
+      />
 
       {!activated && (
-        <div className={styles.logoWrap}>
+        <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
           <video
-            className={styles.introVideo}
+            className="block h-auto w-[min(560px,56vw)] select-none object-contain mix-blend-multiply max-[768px]:w-[min(420px,80vw)]"
             src="/watercolor/intro.webm"
             muted
             playsInline
@@ -230,56 +234,79 @@ export function WatercolorHome() {
             aria-label={videoFinished ? 'Activate homepage experience' : 'Intro video'}
           />
           {showClickHint && (
-            <span className={styles.clickHint}>{isCoarsePointer ? 'tap' : 'click'}</span>
+            <span
+              className="absolute right-[16%] bottom-[12%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-[var(--font-space-mono)] text-[10px] text-[#2a2a2a] max-[768px]:right-[12%] max-[768px]:bottom-[14%]"
+            >
+              {isCoarsePointer ? 'tap' : 'click'}
+            </span>
           )}
         </div>
       )}
 
-      <div className={styles.menuOverlay}>
-        <div className={styles.menuFrame}>
-          <div ref={headerRef} className={styles.menuHeader}>
+      <div className="pointer-events-none absolute inset-0 z-[50] flex flex-col items-center justify-end">
+        <div className="pointer-events-none flex w-full flex-col items-stretch pr-[50vw] pb-[14vh] max-[1100px]:pr-[36vw] max-[1100px]:pb-[10vh] max-[768px]:px-6 max-[768px]:pb-[7vh]">
+          <div
+            ref={headerRef}
+            className="mb-[6px] flex translate-y-[30px] flex-col items-end gap-[10.8px] opacity-0 max-[768px]:items-start"
+          >
             <Image
               src="/watercolor/confusion-lab-text-logo.png"
               alt="ConFusion Lab"
-              className={styles.wordmark}
+              className="block h-auto w-[min(468px,54vw)] select-none pb-[15px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-[1100px]:w-[min(440px,62vw)] max-[768px]:w-[min(360px,80vw)] max-[768px]:pb-2 max-[768px]:drop-shadow-none"
               width={468}
               height={120}
               priority
             />
-            <div className={styles.divider} aria-hidden="true" />
+            <div
+              className="h-[3.6px] w-full bg-[image:var(--ui-line-image)] bg-[length:100%_3.6px] bg-left bg-no-repeat opacity-70"
+              aria-hidden="true"
+            />
           </div>
 
-          <div className={styles.menuContainer}>
+          <div className="flex w-full flex-col items-stretch">
             {MENU_ITEMS.map((item, itemIndex) => (
               <div
                 key={item.href}
                 ref={(element) => {
                   itemRefs.current[itemIndex] = element;
                 }}
-                className={styles.menuItem}
+                className="flex w-full translate-y-[30px] flex-col opacity-0"
               >
                 <button
                   type="button"
-                  className={styles.menuButton}
+                  className="group pointer-events-auto flex w-full items-start justify-end border-0 bg-transparent px-0 py-[13px] text-inherit disabled:pointer-events-none max-[768px]:justify-start"
                   onMouseEnter={(event) => handleMenuEnter(itemIndex, event)}
                   onMouseLeave={() => handleMenuLeave(itemIndex)}
                   onClick={() => handleMenuClick(item.href)}
                   disabled={!activated}
                   aria-label={item.label}
                 >
-                  <span className={styles.menuRowContent} data-menu-content="true">
-                    <span className={styles.menuNumber}>{item.index}</span>
-                    <span className={styles.menuText}>{item.label}</span>
+                  <span className="inline-flex items-start gap-3" data-menu-content="true">
+                    <span className="mt-[6.3px] font-[var(--font-space-mono)] text-[8.19px] tracking-[0.02em] text-[#2a2a2a] opacity-85 transition-colors duration-[400ms] group-hover:text-[#e2eae5]">
+                      {item.index}
+                    </span>
+                    <span className="font-[var(--font-confusion-sans)] text-[clamp(27.72px,3.15vw,35.28px)] leading-none -tracking-[0.02em] font-medium text-[#2a2a2a] transition-colors duration-[400ms] group-hover:text-[#e2eae5] max-[768px]:text-[clamp(28px,8.5vw,44px)]">
+                      {item.label}
+                    </span>
                   </span>
                 </button>
-                <div className={styles.divider} aria-hidden="true" />
+                <div
+                  className="h-[3.6px] w-full bg-[image:var(--ui-line-image)] bg-[length:100%_3.6px] bg-left bg-no-repeat opacity-70"
+                  aria-hidden="true"
+                />
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {!isCoarsePointer && <div ref={cursorRef} className={styles.customCursor} aria-hidden="true" />}
+      {!isCoarsePointer && (
+        <div
+          ref={cursorRef}
+          className="pointer-events-none fixed top-0 left-0 z-[9999] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1c2b1f] will-change-transform"
+          aria-hidden="true"
+        />
+      )}
     </main>
   );
 }
