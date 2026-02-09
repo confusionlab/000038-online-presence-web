@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
-import { animateLineDraw, primeLineDraw } from "@/components/animations/lineDraw";
+import { appendLineDraw, primeLineDraw } from "@/components/animations/lineDraw";
 import { ApothecaryTaggedText } from "@/components/ApothecaryTaggedText";
 import { Line } from "@/components/Line";
 import { ProjectsList, type ProjectsListItem } from "@/components/projects/ProjectsList";
@@ -79,7 +79,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         },
         "axb"
       );
-      timeline.add(animateLineDraw(introLines, { duration: 0.68, stagger: 0 }), "axb");
+      appendLineDraw(timeline, introLines, { duration: 0.68, stagger: 0 }, "axb");
 
       timeline.to(
         itemTargets,

@@ -21,17 +21,14 @@ const getAnchor = (element: HTMLElement): LineDrawAnchor =>
 
 const getHiddenClipPath = (axis: LineDrawAxis, anchor: LineDrawAnchor) => {
   if (axis === 'horizontal') {
-    return anchor === 'end'
-      ? 'polygon(100% 0, 100% 0, 100% 100%, 100% 100%)'
-      : 'polygon(0 0, 0 0, 0 100%, 0 100%)';
+    return anchor === 'end' ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)';
   }
 
-  return anchor === 'end'
-    ? 'polygon(0 100%, 100% 100%, 100% 100%, 0 100%)'
-    : 'polygon(0 0, 100% 0, 100% 0, 0 0)';
+  return anchor === 'end' ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)';
 };
 
-const FULL_CLIP_PATH = 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
+const FULL_CLIP_PATH = 'inset(0% 0% 0% 0%)';
+let lineDrawGroupCount = 0;
 
 export const getLineDrawTargets = (scope?: Element | Document | null) => {
   const targetRoot = scope ?? document;
@@ -57,6 +54,9 @@ export const animateLineDraw = (
   { duration = 0.7, ease = 'power2.out', stagger = 0.06 }: LineDrawConfig = {}
 ) => {
   const timeline = gsap.timeline();
+  const groupLabel = `line-draw-group-${lineDrawGroupCount++}`;
+  timeline.addLabel(groupLabel, 0);
+
   targets.forEach((target, index) => {
     const axis = getAxis(target);
     const anchor = getAnchor(target);
@@ -66,17 +66,50 @@ export const animateLineDraw = (
       target,
       {
         clipPath: hiddenClipPath,
-        webkitClipPath: hiddenClipPath,
+        WebkitClipPath: hiddenClipPath,
       },
       {
         clipPath: FULL_CLIP_PATH,
         WebkitClipPath: FULL_CLIP_PATH,
         duration,
         ease,
+        immediateRender: false,
       },
-      index * stagger
+      `${groupLabel}+=${index * stagger}`
     );
   });
 
   return timeline;
+};
+
+export const appendLineDraw = (
+  timeline: gsap.core.Timeline,
+  targets: HTMLElement[],
+  { duration = 0.7, ease = 'power2.out', stagger = 0.06 }: LineDrawConfig = {},
+  position: gsap.Position = '>'
+) => {
+  const groupLabel = `line-draw-group-${lineDrawGroupCount++}`;
+  timeline.addLabel(groupLabel, position);
+
+  targets.forEach((target, index) => {
+    const axis = getAxis(target);
+    const anchor = getAnchor(target);
+    const hiddenClipPath = getHiddenClipPath(axis, anchor);
+
+    timeline.fromTo(
+      target,
+      {
+        clipPath: hiddenClipPath,
+        WebkitClipPath: hiddenClipPath,
+      },
+      {
+        clipPath: FULL_CLIP_PATH,
+        WebkitClipPath: FULL_CLIP_PATH,
+        duration,
+        ease,
+        immediateRender: false,
+      },
+      `${groupLabel}+=${index * stagger}`
+    );
+  });
 };

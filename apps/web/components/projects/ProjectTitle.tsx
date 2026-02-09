@@ -1,9 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { useLayoutEffect, useRef } from "react";
-
-import { animateLineDraw, getLineDrawTargets, primeLineDraw } from "@/components/animations/lineDraw";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
 type ProjectTitleProps = {
   title: string;
@@ -19,29 +17,54 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
     if (!root) return;
 
     const context = gsap.context(() => {
-      const lineTargets = getLineDrawTargets(root);
-      const arrowHeadTargets = gsap.utils.toArray<HTMLElement>("[data-fusion-arrow-head]");
+      const lineTargets = Array.from(root.querySelectorAll<HTMLElement>("[data-line-draw]"));
+      const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
 
-      primeLineDraw(lineTargets);
-      gsap.set(arrowHeadTargets, { autoAlpha: 0, scaleX: 0, transformOrigin: "0% 50%" });
+      lineTargets.forEach((target, index) => {
+        const axis = target.getAttribute("data-line-draw") === "vertical" ? "vertical" : "horizontal";
+        const anchor = target.getAttribute("data-line-anchor") === "end" ? "end" : "start";
+        const isHorizontal = axis === "horizontal";
 
-      const timeline = gsap.timeline();
-      timeline.add(animateLineDraw(lineTargets, { duration: 0.72, stagger: 0.05 }), 0);
-      timeline.to(
-        arrowHeadTargets,
-        {
-          autoAlpha: 1,
-          scaleX: 1,
-          duration: 0.28,
-          ease: "power2.out",
-          stagger: 0.04,
-        },
-        0.16
-      );
+        const transformOrigin = isHorizontal
+          ? anchor === "end"
+            ? "100% 50%"
+            : "0% 50%"
+          : anchor === "end"
+            ? "50% 100%"
+            : "50% 0%";
+
+        gsap.set(target, {
+          clipPath: "inset(0% 0% 0% 0%)",
+          WebkitClipPath: "inset(0% 0% 0% 0%)",
+          transformOrigin,
+          scaleX: isHorizontal ? 0 : 1,
+          scaleY: isHorizontal ? 1 : 0,
+        });
+
+        timeline.to(
+          target,
+          {
+            scaleX: 1,
+            scaleY: 1,
+            duration: 0.68,
+          },
+          index * 0.08
+        );
+      });
     }, root);
 
     return () => context.revert();
   }, []);
+
+  const hiddenLineStyle = (axis: "horizontal" | "vertical", anchor: "start" | "end"): CSSProperties => {
+    if (axis === "horizontal") {
+      const clipPath = anchor === "end" ? "inset(0% 0% 0% 100%)" : "inset(0% 100% 0% 0%)";
+      return { clipPath, WebkitClipPath: clipPath };
+    }
+
+    const clipPath = anchor === "end" ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)";
+    return { clipPath, WebkitClipPath: clipPath };
+  };
 
   return (
     <section
@@ -59,33 +82,47 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
             className="ui-line-h absolute left-0 top-1/2 h-[2.5px] w-full -translate-y-1/2"
             data-line-draw="horizontal"
             data-line-anchor="end"
+            style={hiddenLineStyle("horizontal", "end")}
             aria-hidden="true"
           />
           <span
-            data-fusion-arrow-head
-            className="ui-line-h absolute left-0 top-1/2 block h-[2.5px] w-[clamp(9px,1.15vw,14px)] -translate-y-1/2 origin-left -rotate-[35deg]"
+            className="ui-line-v absolute left-0 top-1/2 block h-[clamp(9px,1.15vw,14px)] w-[2.5px] -translate-y-full origin-bottom rotate-[45deg]"
+            data-line-draw="vertical"
+            data-line-anchor="end"
+            style={hiddenLineStyle("vertical", "end")}
             aria-hidden="true"
           />
           <span
-            data-fusion-arrow-head
-            className="ui-line-h absolute left-0 top-1/2 block h-[2.5px] w-[clamp(9px,1.15vw,14px)] -translate-y-1/2 origin-left rotate-[35deg]"
+            className="ui-line-v absolute left-0 top-1/2 block h-[clamp(9px,1.15vw,14px)] w-[2.5px] origin-top -rotate-[45deg]"
+            data-line-draw="vertical"
+            data-line-anchor="start"
+            style={hiddenLineStyle("vertical", "start")}
             aria-hidden="true"
           />
         </div>
 
         <div className="flex h-full items-stretch">
-          <span
-            className="ui-line-v block h-full w-[2.5px]"
-            data-line-draw="vertical"
-            data-line-anchor="start"
-            aria-hidden="true"
-          />
+          <div className="relative w-[2.5px]" aria-hidden="true">
+            <span
+              className="ui-line-v absolute left-0 top-0 block h-1/2 w-[2.5px]"
+              data-line-draw="vertical"
+              data-line-anchor="start"
+              style={hiddenLineStyle("vertical", "start")}
+            />
+            <span
+              className="ui-line-v absolute bottom-0 left-0 block h-1/2 w-[2.5px]"
+              data-line-draw="vertical"
+              data-line-anchor="end"
+              style={hiddenLineStyle("vertical", "end")}
+            />
+          </div>
           <div className="flex h-full flex-col justify-between">
             <div className="flex items-start gap-[clamp(8px,1vw,12px)]">
               <span
                 className="ui-line-h block h-[2.5px] w-[clamp(18px,2.25vw,30px)]"
                 data-line-draw="horizontal"
-                data-line-anchor="start"
+                data-line-anchor="end"
+                style={hiddenLineStyle("horizontal", "end")}
                 aria-hidden="true"
               />
               <p className="m-0 whitespace-nowrap text-[clamp(16.5px,2.025vw,36px)] leading-[1] tracking-[0.09em] text-[#111] [font-family:'TypewriterCustom','Courier_New',monospace] max-[720px]:text-[clamp(15px,5.7vw,25.5px)]">
@@ -97,7 +134,8 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
               <span
                 className="ui-line-h block h-[2.5px] w-[clamp(18px,2.25vw,30px)]"
                 data-line-draw="horizontal"
-                data-line-anchor="start"
+                data-line-anchor="end"
+                style={hiddenLineStyle("horizontal", "end")}
                 aria-hidden="true"
               />
               <p className="m-0 whitespace-nowrap text-[clamp(16.5px,2.025vw,36px)] leading-[1] tracking-[0.09em] text-[#111] [font-family:'TypewriterCustom','Courier_New',monospace] max-[720px]:text-[clamp(15px,5.7vw,25.5px)]">
