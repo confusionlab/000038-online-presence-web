@@ -44,7 +44,7 @@ export function SiteNavbar() {
 
   useEffect(() => {
     const targets = [headerRef.current, ...linkRefs.current].filter(
-      (item): item is HTMLElement => Boolean(item)
+      (item): item is HTMLDivElement | HTMLAnchorElement => Boolean(item)
     );
 
     if (targets.length === 0) return;
@@ -55,7 +55,7 @@ export function SiteNavbar() {
 
   useEffect(() => {
     const targets = [headerRef.current, ...linkRefs.current].filter(
-      (item): item is HTMLElement => Boolean(item)
+      (item): item is HTMLDivElement | HTMLAnchorElement => Boolean(item)
     );
 
     if (targets.length === 0) return;
@@ -148,7 +148,11 @@ export function SiteNavbar() {
           }
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="absolute right-5 top-5 z-[101] cursor-pointer select-none"
+          className={`absolute right-8 top-8 z-[101] select-none transition-opacity duration-[400ms] ${
+            isOpen
+              ? 'pointer-events-none opacity-0 delay-0'
+              : 'cursor-pointer opacity-100 delay-[300ms]'
+          }`}
         >
           <Image
             src="/images/navbar/toggle-logo.png"
@@ -162,6 +166,11 @@ export function SiteNavbar() {
 
         <div
           className={`relative pb-5 pl-5 ${isOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+          onClick={() => {
+            if (isOpen) {
+              setIsOpen(false);
+            }
+          }}
           onMouseLeave={() => setIsOpen(false)}
         >
           <div

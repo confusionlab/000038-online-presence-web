@@ -138,16 +138,18 @@ export function StickyScrollMultimedia({
 
           <aside className="w-full max-w-[320px] justify-self-end">
             <Line className="mb-4" />
-            <ol className="mb-4 grid gap-y-2">
+            <ol className="mb-4 grid w-full gap-y-2">
               {tocLabels.map((label, index) => {
                 const isActive = index === safeActiveIndex;
                 return (
                   <li
                     key={`${label}-${index}`}
-                    className={`grid grid-cols-[32px_1fr] items-center text-[clamp(18px,1.2vw,22px)] leading-none tracking-[0.01em] [font-family:'TypewriterCustom','Courier_New',monospace] ${isActive ? "text-[#111]" : "text-[#8a8a8a]"}`}
+                    className={`w-full text-[clamp(18px,1.2vw,22px)] leading-none tracking-[0.01em] [font-family:'TypewriterCustom','Courier_New',monospace] ${isActive ? "text-[#111]" : "text-[#8a8a8a]"}`}
                   >
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <span>{label}</span>
+                    <div className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center">
+                      <span className="block w-full">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="block w-full">{label}</span>
+                    </div>
                   </li>
                 );
               })}
