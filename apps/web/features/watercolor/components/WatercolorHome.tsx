@@ -226,9 +226,7 @@ export function WatercolorHome() {
       {!activated && (
         <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
           <video
-            className={`block h-auto w-[min(560px,56vw)] select-none object-contain max-[768px]:w-[min(420px,80vw)] ${
-              isCoarsePointer ? 'mix-blend-normal' : 'mix-blend-multiply'
-            }`}
+            className="block h-auto w-[min(560px,56vw)] select-none object-contain mix-blend-multiply max-[768px]:w-[min(420px,80vw)]"
             src="/watercolor/intro.webm"
             muted
             playsInline
