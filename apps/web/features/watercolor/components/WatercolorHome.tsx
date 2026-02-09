@@ -217,14 +217,18 @@ export function WatercolorHome() {
       </div>
 
       <div
-        className="pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-contain bg-repeat opacity-50 mix-blend-multiply"
+        className={`pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-contain bg-repeat ${
+          isCoarsePointer ? 'opacity-30 mix-blend-normal' : 'opacity-50 mix-blend-multiply'
+        }`}
         aria-hidden="true"
       />
 
       {!activated && (
         <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
           <video
-            className="block h-auto w-[min(560px,56vw)] select-none object-contain mix-blend-multiply max-[768px]:w-[min(420px,80vw)]"
+            className={`block h-auto w-[min(560px,56vw)] select-none object-contain max-[768px]:w-[min(420px,80vw)] ${
+              isCoarsePointer ? 'mix-blend-normal' : 'mix-blend-multiply'
+            }`}
             src="/watercolor/intro.webm"
             muted
             playsInline

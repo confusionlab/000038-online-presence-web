@@ -67,6 +67,14 @@ float fbm(vec2 x, int numOctaves) {
     return v;
 }
 
+float intensityFromColor(vec4 c) {
+    return 1.0 - (c.r + c.g + c.b) / 3.0;
+}
+
+float sampleIntensity(sampler2D tex, vec2 uv) {
+    return intensityFromColor(texture2D(tex, uv));
+}
+
 float blendDarken(float base, float blend) {
     return min(blend, base);
 }
@@ -153,10 +161,10 @@ void main() {
     float baseDisp = 0.008;
     float secondDisp = 0.005;
     
-    vec2 disp = fbm(vUv * 18.0 + time * 0.012, 4) * aspect * baseDisp;
+    vec2 disp = fbm(vUv * 18.0 + time * 0.012, 3) * aspect * baseDisp;
     disp += vec2(
-        fbm(vUv * 28.0 + vec2(time * 0.018, 0.0), 3),
-        fbm(vUv * 28.0 + vec2(0.0, time * 0.018), 3)
+        fbm(vUv * 28.0 + vec2(time * 0.018, 0.0), 2),
+        fbm(vUv * 28.0 + vec2(0.0, time * 0.018), 2)
     ) * aspect * secondDisp;
     
     float screenAspect = resolution.x / resolution.y;
@@ -172,32 +180,29 @@ void main() {
     
     float turbulenceAmt = 0.015;
     float turbulenceSpeed = 0.06;
-    mapUV.x += (fbm(vUv * 1.8 + time * turbulenceSpeed, 3) - 0.5) * turbulenceAmt;
-    mapUV.y += (fbm(vUv * 1.8 + time * turbulenceSpeed * 0.8 + 100.0, 3) - 0.5) * turbulenceAmt;
+    mapUV.x += (fbm(vUv * 1.8 + time * turbulenceSpeed, 2) - 0.5) * turbulenceAmt;
+    mapUV.y += (fbm(vUv * 1.8 + time * turbulenceSpeed * 0.8 + 100.0, 2) - 0.5) * turbulenceAmt;
     mapUV.x += sin(vUv.y * 4.0 + time * 0.04) * 0.008;
     mapUV.y += sin(vUv.x * 4.0 + time * 0.05) * 0.008;
     
     float repelHere = texture2D(tRepelMap, mapUV).r;
     
-    float edgeFactor = 0.0;
-    
-    float n1 = fbm(vUv * 45.0 + time * 0.035, 2);
-    float n2 = fbm(vUv * 52.0 - time * 0.028, 2);
-    float n3 = fbm(vUv * 38.0 + time * 0.042, 2);
-    float n4 = fbm(vUv * 61.0 - time * 0.032, 2);
+    float n1 = fbm(vUv * 45.0 + time * 0.035, 1);
+    float n2 = fbm(vUv * 52.0 - time * 0.028, 1);
+    float n3 = fbm(vUv * 38.0 + time * 0.042, 1);
+    float n4 = fbm(vUv * 61.0 - time * 0.032, 1);
     
     vec2 dispR = disp * (0.8 + n1 * 0.5);
     vec2 dispL = disp * (0.8 + n2 * 0.5);
     vec2 dispU = disp * (0.8 + n3 * 0.5);
     vec2 dispD = disp * (0.8 + n4 * 0.5);
 
-    #define GET_INTENSITY(c) (1.0 - (c.r + c.g + c.b) / 3.0)
-    
-    float i0 = GET_INTENSITY(texture2D(tPrev, vUv));
-    float i1 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(dispR.x, 0.0)));
-    float i2 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(-dispL.x, 0.0)));
-    float i3 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(0.0, dispU.y)));
-    float i4 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(0.0, -dispD.y)));
+    float prevIntensity = intensityFromColor(prev);
+    float i0 = prevIntensity;
+    float i1 = sampleIntensity(tPrev, vUv + vec2(dispR.x, 0.0));
+    float i2 = sampleIntensity(tPrev, vUv + vec2(-dispL.x, 0.0));
+    float i3 = sampleIntensity(tPrev, vUv + vec2(0.0, dispU.y));
+    float i4 = sampleIntensity(tPrev, vUv + vec2(0.0, -dispD.y));
     
     float diagScale = 0.707;
     vec2 dispDiag1 = disp * diagScale * (0.7 + n1 * 0.6);
@@ -205,14 +210,12 @@ void main() {
     vec2 dispDiag3 = disp * diagScale * (0.7 + n3 * 0.6);
     vec2 dispDiag4 = disp * diagScale * (0.7 + n4 * 0.6);
     
-    float i5 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(dispDiag1.x, dispDiag1.y)));
-    float i6 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(-dispDiag2.x, dispDiag2.y)));
-    float i7 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(dispDiag3.x, -dispDiag3.y)));
-    float i8 = GET_INTENSITY(texture2D(tPrev, vUv + vec2(-dispDiag4.x, -dispDiag4.y)));
+    float i5 = sampleIntensity(tPrev, vUv + vec2(dispDiag1.x, dispDiag1.y));
+    float i6 = sampleIntensity(tPrev, vUv + vec2(-dispDiag2.x, dispDiag2.y));
+    float i7 = sampleIntensity(tPrev, vUv + vec2(dispDiag3.x, -dispDiag3.y));
+    float i8 = sampleIntensity(tPrev, vUv + vec2(-dispDiag4.x, -dispDiag4.y));
     
     float floodIntensity = max(max(max(i0, i1), max(i2, i3)), max(max(i4, i5), max(max(i6, i7), i8)));
-    
-    float prevIntensity = GET_INTENSITY(prev);
     
     float decayMultiplierRaw = 15.0 * exp(-4.3 * repelHere);
     float decayMultiplier = mix(1.0, decayMultiplierRaw, mapInfluence);
@@ -239,12 +242,11 @@ void main() {
     float tintAmount = 0.7;
     finalColor = mix(finalColor, normalizedTint, tintAmount * newIntensity);
 
-    float inkHere = 1.0 - (prev.r + prev.g + prev.b) / 3.0;
     vec2 gradStep = aspect * 0.008;
-    float inkLeft = 1.0 - (texture2D(tPrev, vUv - vec2(gradStep.x, 0.0)).r + texture2D(tPrev, vUv - vec2(gradStep.x, 0.0)).g + texture2D(tPrev, vUv - vec2(gradStep.x, 0.0)).b) / 3.0;
-    float inkRight = 1.0 - (texture2D(tPrev, vUv + vec2(gradStep.x, 0.0)).r + texture2D(tPrev, vUv + vec2(gradStep.x, 0.0)).g + texture2D(tPrev, vUv + vec2(gradStep.x, 0.0)).b) / 3.0;
-    float inkDown = 1.0 - (texture2D(tPrev, vUv - vec2(0.0, gradStep.y)).r + texture2D(tPrev, vUv - vec2(0.0, gradStep.y)).g + texture2D(tPrev, vUv - vec2(0.0, gradStep.y)).b) / 3.0;
-    float inkUp = 1.0 - (texture2D(tPrev, vUv + vec2(0.0, gradStep.y)).r + texture2D(tPrev, vUv + vec2(0.0, gradStep.y)).g + texture2D(tPrev, vUv + vec2(0.0, gradStep.y)).b) / 3.0;
+    float inkLeft = sampleIntensity(tPrev, vUv - vec2(gradStep.x, 0.0));
+    float inkRight = sampleIntensity(tPrev, vUv + vec2(gradStep.x, 0.0));
+    float inkDown = sampleIntensity(tPrev, vUv - vec2(0.0, gradStep.y));
+    float inkUp = sampleIntensity(tPrev, vUv + vec2(0.0, gradStep.y));
     
     vec2 inkGradient = vec2(inkRight - inkLeft, inkUp - inkDown);
     
@@ -252,8 +254,8 @@ void main() {
     
     vec2 noiseUV = vUv * 40.0 + noiseDistort;
     noiseUV += vec2(time * 0.015, time * 0.012);
-    float inkNoise = fbm(noiseUV + sin(time * 0.02) * 0.5, 5);
-    float inkNoise2 = fbm(noiseUV * 1.1 + cos(time * 0.018) * 0.4 + vec2(50.0), 4);
+    float inkNoise = fbm(noiseUV + sin(time * 0.02) * 0.5, 3);
+    float inkNoise2 = fbm(noiseUV * 1.1 + cos(time * 0.018) * 0.4 + vec2(50.0), 2);
     inkNoise = mix(inkNoise, inkNoise2, 0.5 + 0.5 * sin(time * 0.025));
     inkNoise = clamp((inkNoise - 0.5) * 1.8 + 0.5, 0.0, 1.0);
     float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
@@ -300,4 +302,3 @@ void main() {
   gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
 }
 `;
-
