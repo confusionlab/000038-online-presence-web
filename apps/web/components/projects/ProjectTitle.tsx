@@ -3,6 +3,8 @@
 import gsap from "gsap";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
+import { appendLineDraw, getLineDrawTargets, primeLineDraw } from "@/components/animations/lineDraw";
+
 type ProjectTitleProps = {
   title: string;
   fusionA?: string | null;
@@ -17,40 +19,11 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
     if (!root) return;
 
     const context = gsap.context(() => {
-      const lineTargets = Array.from(root.querySelectorAll<HTMLElement>("[data-line-draw]"));
-      const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
+      const lineTargets = getLineDrawTargets(root);
+      primeLineDraw(lineTargets);
 
-      lineTargets.forEach((target, index) => {
-        const axis = target.getAttribute("data-line-draw") === "vertical" ? "vertical" : "horizontal";
-        const anchor = target.getAttribute("data-line-anchor") === "end" ? "end" : "start";
-        const isHorizontal = axis === "horizontal";
-
-        const transformOrigin = isHorizontal
-          ? anchor === "end"
-            ? "100% 50%"
-            : "0% 50%"
-          : anchor === "end"
-            ? "50% 100%"
-            : "50% 0%";
-
-        gsap.set(target, {
-          clipPath: "inset(0% 0% 0% 0%)",
-          WebkitClipPath: "inset(0% 0% 0% 0%)",
-          transformOrigin,
-          scaleX: isHorizontal ? 0 : 1,
-          scaleY: isHorizontal ? 1 : 0,
-        });
-
-        timeline.to(
-          target,
-          {
-            scaleX: 1,
-            scaleY: 1,
-            duration: 0.68,
-          },
-          index * 0.08
-        );
-      });
+      const timeline = gsap.timeline({ delay: 0.28 });
+      appendLineDraw(timeline, lineTargets, { duration: 0.72, ease: "power2.out", stagger: 0.07 }, 0);
     }, root);
 
     return () => context.revert();
