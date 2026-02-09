@@ -64,31 +64,15 @@ export function WatercolorHome() {
   useEffect(() => {
     if (isCoarsePointer) return;
 
-    let rafId: number | null = null;
-    let pointerX = 0;
-    let pointerY = 0;
-
-    const commitCursorPosition = () => {
-      rafId = null;
+    const handleMouseMove = (event: MouseEvent) => {
       if (!cursorRef.current) return;
-      cursorRef.current.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+      cursorRef.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%)`;
     };
 
-    const handlePointerMove = (event: PointerEvent) => {
-      pointerX = event.clientX;
-      pointerY = event.clientY;
-
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(commitCursorPosition);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
+      window.removeEventListener('mousemove', handleMouseMove);
     };
   }, [isCoarsePointer]);
 
@@ -284,10 +268,16 @@ export function WatercolorHome() {
                   aria-label={item.label}
                 >
                   <span className="inline-flex items-start gap-3" data-menu-content="true">
-                    <span className="mt-[6.3px] font-[var(--font-space-mono)] text-[8.19px] tracking-[0.02em] text-[#2a2a2a] opacity-85 transition-colors duration-[400ms] group-hover:text-[#e2eae5]">
+                    <span
+                      className="mt-[6.3px] font-[var(--font-space-mono)] text-[8.19px] tracking-[0.02em] text-[#2a2a2a] opacity-85 transition-colors duration-[400ms] group-hover:text-[#e2eae5]"
+                      style={{ fontFamily: 'var(--font-space-mono)' }}
+                    >
                       {item.index}
                     </span>
-                    <span className="font-[var(--font-confusion-sans)] text-[clamp(27.72px,3.15vw,35.28px)] leading-none -tracking-[0.02em] font-medium text-[#2a2a2a] transition-colors duration-[400ms] group-hover:text-[#e2eae5] max-[768px]:text-[clamp(28px,8.5vw,44px)]">
+                    <span
+                      className="font-[var(--font-confusion-sans)] text-[clamp(27.72px,3.15vw,35.28px)] leading-none -tracking-[0.02em] font-medium text-[#2a2a2a] transition-colors duration-[400ms] group-hover:text-[#e2eae5] max-[768px]:text-[clamp(28px,8.5vw,44px)]"
+                      style={{ fontFamily: 'var(--font-confusion-sans)' }}
+                    >
                       {item.label}
                     </span>
                   </span>
