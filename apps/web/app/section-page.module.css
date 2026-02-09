@@ -1,9 +1,9 @@
 .page {
   min-height: 100dvh;
-  background:
-    radial-gradient(circle at 18% 20%, rgba(35, 62, 42, 0.2), transparent 38%),
-    radial-gradient(circle at 84% 12%, rgba(160, 177, 164, 0.35), transparent 44%),
-    #f6f5ef;
+  background-color: #f6f5ef;
+  background-image: url('/images/ui/paper-texture-seamless.jpeg');
+  background-repeat: repeat;
+  background-size: 680px 680px;
   color: #1d2b20;
   padding: 48px 24px;
 }

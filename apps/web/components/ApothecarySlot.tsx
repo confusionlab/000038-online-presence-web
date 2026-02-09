@@ -108,10 +108,38 @@ export function ApothecarySlot({
 
   return (
     <div className={className} style={slotStyle}>
-      {lines.top ? <span className="ui-line-h pointer-events-none absolute inset-x-0 top-0 z-20 h-[2.5px]" aria-hidden="true" /> : null}
-      {lines.bottom ? <span className="ui-line-h pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px]" aria-hidden="true" /> : null}
-      {lines.left ? <span className="ui-line-v pointer-events-none absolute inset-y-0 left-0 z-20 w-[2.5px]" aria-hidden="true" /> : null}
-      {lines.right ? <span className="ui-line-v pointer-events-none absolute inset-y-0 right-0 z-20 w-[2.5px]" aria-hidden="true" /> : null}
+      {lines.top ? (
+        <span
+          className="ui-line-h pointer-events-none absolute inset-x-0 top-0 z-20 h-[2.5px]"
+          data-line-draw="horizontal"
+          data-line-anchor="start"
+          aria-hidden="true"
+        />
+      ) : null}
+      {lines.bottom ? (
+        <span
+          className="ui-line-h pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px]"
+          data-line-draw="horizontal"
+          data-line-anchor="start"
+          aria-hidden="true"
+        />
+      ) : null}
+      {lines.left ? (
+        <span
+          className="ui-line-v pointer-events-none absolute inset-y-0 left-0 z-20 w-[2.5px]"
+          data-line-draw="vertical"
+          data-line-anchor="start"
+          aria-hidden="true"
+        />
+      ) : null}
+      {lines.right ? (
+        <span
+          className="ui-line-v pointer-events-none absolute inset-y-0 right-0 z-20 w-[2.5px]"
+          data-line-draw="vertical"
+          data-line-anchor="start"
+          aria-hidden="true"
+        />
+      ) : null}
       {childArray.map((child, index) => (
         <ParentContext.Provider key={index} value={{direction, index}}>
           {child}

@@ -1,9 +1,11 @@
 "use client";
 
+import gsap from "gsap";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
+import { animateLineDraw, primeLineDraw } from "@/components/animations/lineDraw";
 import { ApothecaryTaggedText } from "@/components/ApothecaryTaggedText";
 import { Line } from "@/components/Line";
 import { ProjectsList, type ProjectsListItem } from "@/components/projects/ProjectsList";
@@ -27,35 +29,184 @@ const formatPublishedDate = (rawDate: string | null) => {
 
 export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [previewProject, setPreviewProject] = useState<ProjectsListItem | null>(null);
+  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const previewClearTimeoutRef = useRef<number | null>(null);
+  const previewFadeRaf1Ref = useRef<number | null>(null);
+  const previewFadeRaf2Ref = useRef<number | null>(null);
 
   const hoveredProject = useMemo(
     () => projects.find((project) => project._id === hoveredId) ?? null,
     [hoveredId, projects],
   );
+  const projectsTitle = "Projects";
+
+  useLayoutEffect(() => {
+    const root = viewportRef.current;
+    if (!root) return;
+
+    const context = gsap.context(() => {
+      const titleChars = gsap.utils.toArray<HTMLElement>("[data-projects-title-char]");
+      const axbTargets = gsap.utils.toArray<HTMLElement>("[data-projects-axb]");
+      const itemTargets = gsap.utils.toArray<HTMLElement>("[data-project-item]");
+      const introLines = Array.from(
+        root.querySelectorAll<HTMLElement>('[data-line-group="projects-intro"]')
+      );
+
+      gsap.set(titleChars, { autoAlpha: 0, yPercent: 24 });
+      gsap.set(axbTargets, { autoAlpha: 0, y: 10 });
+      gsap.set(itemTargets, { autoAlpha: 0, y: 18 });
+      primeLineDraw(introLines);
+
+      const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
+
+      timeline.to(titleChars, {
+        autoAlpha: 1,
+        yPercent: 0,
+        duration: 0.72,
+        stagger: 0.045,
+      });
+
+      timeline.addLabel("axb", 0.3);
+      timeline.to(
+        axbTargets,
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.04,
+        },
+        "axb"
+      );
+      timeline.add(animateLineDraw(introLines, { duration: 0.68, stagger: 0 }), "axb");
+
+      timeline.to(
+        itemTargets,
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.44,
+          stagger: 0.04,
+          clearProps: "opacity,visibility,transform",
+        },
+        "axb+=0.12"
+      );
+
+      timeline.eventCallback("onComplete", () => {
+        root.classList.remove("projects-intro-pending");
+      });
+    }, root);
+
+    return () => {
+      root.classList.remove("projects-intro-pending");
+      context.revert();
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewClearTimeoutRef.current !== null) {
+        window.clearTimeout(previewClearTimeoutRef.current);
+      }
+      if (previewFadeRaf1Ref.current !== null) {
+        window.cancelAnimationFrame(previewFadeRaf1Ref.current);
+      }
+      if (previewFadeRaf2Ref.current !== null) {
+        window.cancelAnimationFrame(previewFadeRaf2Ref.current);
+      }
+    };
+  }, []);
+
+  const handleHoveredIdChange = (nextHoveredId: string | null) => {
+    setHoveredId(nextHoveredId);
+
+    if (previewClearTimeoutRef.current !== null) {
+      window.clearTimeout(previewClearTimeoutRef.current);
+      previewClearTimeoutRef.current = null;
+    }
+    if (previewFadeRaf1Ref.current !== null) {
+      window.cancelAnimationFrame(previewFadeRaf1Ref.current);
+      previewFadeRaf1Ref.current = null;
+    }
+    if (previewFadeRaf2Ref.current !== null) {
+      window.cancelAnimationFrame(previewFadeRaf2Ref.current);
+      previewFadeRaf2Ref.current = null;
+    }
+
+    if (nextHoveredId) {
+      const nextProject = projects.find((project) => project._id === nextHoveredId) ?? null;
+      if (!nextProject) return;
+
+      setPreviewProject(nextProject);
+      if (isPreviewVisible) {
+        setIsPreviewVisible(true);
+        return;
+      }
+
+      setIsPreviewVisible(false);
+      previewFadeRaf1Ref.current = window.requestAnimationFrame(() => {
+        previewFadeRaf2Ref.current = window.requestAnimationFrame(() => {
+          setIsPreviewVisible(true);
+          previewFadeRaf1Ref.current = null;
+          previewFadeRaf2Ref.current = null;
+        });
+      });
+      return;
+    }
+
+    setIsPreviewVisible(false);
+    previewClearTimeoutRef.current = window.setTimeout(() => {
+      setPreviewProject(null);
+      previewClearTimeoutRef.current = null;
+    }, 300);
+  };
 
   return (
     <main className="h-screen w-screen overflow-hidden">
-      <div className="grid h-full w-full grid-rows-[200px_minmax(0,1fr)] px-8">
+      <div
+        ref={viewportRef}
+        className="projects-intro-pending grid h-full w-full grid-rows-[200px_minmax(0,1fr)] px-8"
+      >
         <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
           <div className="flex min-h-0 items-end justify-start">
             <div className="w-full">
-              <h1 className="m-0 text-[clamp(30px,5.2vw,72px)] leading-[0.92] text-[#34393a] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]">
-                Projects
+              <h1
+                aria-label={projectsTitle}
+                className="m-0 text-[clamp(30px,5.2vw,72px)] leading-[0.92] text-[#34393a] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
+              >
+                {Array.from(projectsTitle).map((character, index) => (
+                  <span key={`${character}-${index}`} data-projects-title-char className="inline-block">
+                    {character}
+                  </span>
+                ))}
               </h1>
-              <Line className={`mt-6 ${hoveredProject ? "opacity-100" : "opacity-0"}`} />
+              <Line
+                className={`mt-6 transition-opacity duration-300 ${hoveredProject ? "opacity-100" : "opacity-0"}`}
+              />
             </div>
           </div>
 
           <header className="flex min-h-0 items-end">
             <div className="relative w-full pt-6">
-              <Line />
-              <span className="absolute left-6 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]">
+              <Line drawGroup="projects-intro" />
+              <span
+                data-projects-axb
+                className="absolute left-6 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]"
+              >
                 A
               </span>
-              <span className="absolute right-6 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]">
+              <span
+                data-projects-axb
+                className="absolute right-6 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]"
+              >
                 B
               </span>
-              <span className="absolute left-1/2 top-0 -translate-x-1/2" aria-hidden="true">
+              <span
+                data-projects-axb
+                className="absolute left-1/2 top-0 -translate-x-1/2"
+                aria-hidden="true"
+              >
                 <svg
                   width="12.8"
                   height="12.8"
@@ -73,13 +224,18 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
 
         <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
           <div className="min-h-0 overflow-hidden pr-6">
-            {hoveredProject ? (
-              <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
+            {previewProject ? (
+              <ApothecarySlot
+                direction="row"
+                className={`h-full w-full overflow-hidden transition-opacity duration-300 ${
+                  isPreviewVisible ? "opacity-100" : "opacity-0"
+                }`}
+              >
                 <ApothecarySlot direction="col" width="24%" className="overflow-hidden">
                   <ApothecarySlot direction="row" height="30%" className="overflow-hidden">
                     <ApothecaryTaggedText
                       tag="Kind"
-                      body={hoveredProject.kind}
+                      body={previewProject.kind}
                       className="pt-5"
                       bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                     />
@@ -87,7 +243,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   <ApothecarySlot direction="row" height="70%" className="overflow-hidden">
                     <ApothecaryTaggedText
                       tag="Tags"
-                      body={hoveredProject.tags}
+                      body={previewProject.tags}
                       className="pt-5"
                       bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                     />
@@ -97,17 +253,17 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                 <ApothecarySlot direction="col" width="flex" className="overflow-hidden">
                   <ApothecarySlot direction="row" className="shrink-0 items-center justify-center px-6 py-3">
                     <h2 className="m-0 text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
-                      {hoveredProject.title}
+                      {previewProject.title}
                     </h2>
                   </ApothecarySlot>
 
                   <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                     <ApothecarySlot direction="col" width="56%">
                       <div className="relative h-full w-full overflow-hidden bg-[#d8d1bf]">
-                        {hoveredProject.imageUrl ? (
+                        {previewProject.imageUrl ? (
                           <Image
-                            src={hoveredProject.imageUrl}
-                            alt={hoveredProject.title}
+                            src={previewProject.imageUrl}
+                            alt={previewProject.title}
                             fill
                             sizes="(max-width: 900px) 100vw, 45vw"
                             className="object-cover"
@@ -124,7 +280,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       <ApothecarySlot direction="row" height="38%" className="overflow-hidden">
                         <ApothecaryTaggedText
                           tag="Date"
-                          body={formatPublishedDate(hoveredProject.publishedAt)}
+                          body={formatPublishedDate(previewProject.publishedAt)}
                           className="pt-5"
                           bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                         />
@@ -132,7 +288,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
                         <ApothecaryTaggedText
                           tag="Abstract"
-                          body={hoveredProject.notes}
+                          body={previewProject.notes}
                           className="pt-5"
                           bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                         />
@@ -143,7 +299,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                     <ApothecaryTaggedText
                       tag="Guiding Questions"
-                      body={hoveredProject.guidingQuestions}
+                      body={previewProject.guidingQuestions}
                       className="pt-5"
                       bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                     />
@@ -157,15 +313,17 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
 
           <section className="relative min-h-0 px-6">
             <span
-              className={`ui-line-v pointer-events-none absolute inset-y-0 left-0 w-[2.5px] max-[900px]:hidden ${
+              className={`ui-line-v pointer-events-none absolute inset-y-0 left-0 w-[2.5px] transition-opacity duration-300 max-[900px]:hidden ${
                 hoveredProject ? "opacity-100" : "opacity-0"
               }`}
+              data-line-draw="vertical"
+              data-line-anchor="start"
               aria-hidden="true"
             />
             <ProjectsList
               projects={projects}
               hoveredId={hoveredId}
-              onHoveredIdChange={setHoveredId}
+              onHoveredIdChange={handleHoveredIdChange}
               showHeader={false}
             />
           </section>

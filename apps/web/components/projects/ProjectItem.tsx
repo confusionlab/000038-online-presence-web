@@ -94,6 +94,7 @@ export function ProjectItem({
 
   return (
     <li
+      data-project-item
       className={[
         "w-full transition-opacity duration-500 ease-in-out",
         isDimmed ? "opacity-40" : "opacity-100",
