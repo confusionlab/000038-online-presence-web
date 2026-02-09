@@ -80,6 +80,10 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+body:has(.manifesto-page) {
+  background-image: none;
+}
+
 .projects-intro-pending [data-project-item] {
   opacity: 0;
   visibility: hidden;
