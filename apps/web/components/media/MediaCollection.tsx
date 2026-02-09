@@ -168,7 +168,7 @@ export function MediaCollection(props: MediaCollectionProps) {
     const scroller = marqueeScrollerRef.current;
     if (!scroller || items.length < 2) return;
 
-    const pxPerSecond = 30;
+    const pxPerSecond = 45;
     let period = 0;
     let rafId = 0;
     let lastTs = 0;

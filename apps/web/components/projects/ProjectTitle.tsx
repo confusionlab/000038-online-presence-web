@@ -39,10 +39,10 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
         {
           autoAlpha: 1,
           x: 0,
-          duration: 0.7,
+          duration: 0.91,
           stagger: { each: 0.028, from: "start" },
         },
-        0
+        0.1
       );
 
       timeline.to(
@@ -50,10 +50,10 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
         {
           autoAlpha: 1,
           x: 0,
-          duration: 0.7,
+          duration: 0.91,
           stagger: { each: 0.028, from: "start" },
         },
-        0.15
+        0.25
       );
 
       appendLineDraw(timeline, dashTargets, { duration: 0.24, ease: "power2.in", stagger: 0 }, 0.4);

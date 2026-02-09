@@ -16,6 +16,10 @@ type StickyScrollMultimediaProps = {
   body?: string;
 };
 
+const BASE_SEGMENT_VH = 70;
+const STICKY_OFFSET_VH = 50;
+const EDGE_SEGMENT_MULTIPLIER = 1.5;
+
 function getTocLabels(items: MediaItem[], tocItems: string[] | undefined): string[] {
   const cleanToc = Array.isArray(tocItems)
     ? tocItems.filter((item) => typeof item === "string" && item.trim().length > 0)
@@ -40,9 +44,29 @@ export function StickyScrollMultimedia({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const tocLabels = useMemo(() => getTocLabels(items, tocItems), [items, tocItems]);
+  const sectionWeights = useMemo(
+    () =>
+      items.map((_, index) => {
+        const isEdge = index === 0 || index === items.length - 1;
+        return isEdge ? EDGE_SEGMENT_MULTIPLIER : 1;
+      }),
+    [items]
+  );
+  const totalSectionWeight = useMemo(
+    () => sectionWeights.reduce((sum, weight) => sum + weight, 0),
+    [sectionWeights]
+  );
+  const normalizedBoundaries = useMemo(() => {
+    const safeTotalWeight = Math.max(totalSectionWeight, 1);
+    return sectionWeights.reduce<number[]>((boundaries, weight, index) => {
+      const previousBoundary = index > 0 ? boundaries[index - 1] : 0;
+      const cumulativeWeight = previousBoundary * safeTotalWeight + weight;
+      return [...boundaries, cumulativeWeight / safeTotalWeight];
+    }, []);
+  }, [sectionWeights, totalSectionWeight]);
   const safeActiveIndex = Math.min(activeIndex, Math.max(items.length - 1, 0));
   const activeItem = items[safeActiveIndex] ?? items[0];
-  const rangeVh = 120 + Math.max(items.length - 1, 0) * 70;
+  const rangeVh = STICKY_OFFSET_VH + totalSectionWeight * BASE_SEGMENT_VH;
 
   useEffect(() => {
     if (!sectionRef.current || items.length <= 1) return;
@@ -56,7 +80,8 @@ export function StickyScrollMultimedia({
       const scrollRange = Math.max(rect.height - window.innerHeight, 1);
       const rawProgress = (-rect.top) / scrollRange;
       const progress = Math.min(1, Math.max(0, rawProgress));
-      const nextIndex = Math.min(items.length - 1, Math.floor(progress * items.length));
+      const thresholdIndex = normalizedBoundaries.findIndex((boundary) => progress < boundary);
+      const nextIndex = thresholdIndex === -1 ? items.length - 1 : thresholdIndex;
 
       setActiveIndex((prev) => (prev === nextIndex ? prev : nextIndex));
     };
@@ -75,7 +100,7 @@ export function StickyScrollMultimedia({
       window.removeEventListener("resize", scheduleUpdate);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [items.length]);
+  }, [items.length, normalizedBoundaries]);
 
   if (!items.length || !activeItem) return null;
 
