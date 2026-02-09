@@ -40,8 +40,20 @@ export default async function ProjectsPage() {
   });
 
   return (
-    <main className="flex h-screen w-screen justify-end overflow-hidden px-8 py-8 max-[900px]:px-4 max-[900px]:py-4">
-      <ProjectsList projects={listItems} />
+    <main className="h-screen w-screen overflow-hidden">
+      <div className="grid h-full w-full grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-8 px-8 py-8 max-[900px]:grid-cols-1 max-[900px]:gap-4 max-[900px]:px-4 max-[900px]:py-4">
+        <section className="flex min-h-0 flex-col">
+          <div className="flex h-[200px] shrink-0 items-end justify-start pb-6">
+            <h1 className="m-0 text-[clamp(40px,7vw,112px)] leading-[0.92] text-[#34393a] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]">
+              Projects
+            </h1>
+          </div>
+          <div className="min-h-0 flex-1" />
+        </section>
+        <section className="min-h-0">
+          <ProjectsList projects={listItems} />
+        </section>
+      </div>
     </main>
   );
 }

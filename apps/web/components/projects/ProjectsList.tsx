@@ -20,9 +20,9 @@ export function ProjectsList({ projects }: ProjectsListProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   return (
-    <section className="flex h-full w-[40vw] min-w-[460px] max-w-full flex-col max-[900px]:w-full max-[900px]:min-w-0">
-      <header className="pb-6">
-        <div className="relative pt-6">
+    <section className="flex h-full w-full min-h-0 flex-col overflow-hidden">
+      <header className="flex h-[200px] shrink-0 items-end pb-6">
+        <div className="relative w-full pt-6">
           <Line />
           <span className="absolute left-0 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]">
             A
