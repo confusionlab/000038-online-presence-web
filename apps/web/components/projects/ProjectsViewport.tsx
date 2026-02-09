@@ -88,18 +88,17 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
           y: 0,
           duration: 0.44,
           stagger: 0.04,
-          clearProps: "opacity,visibility,transform",
         },
         "axb+=0.12"
       );
 
       timeline.eventCallback("onComplete", () => {
         root.classList.remove("projects-intro-pending");
+        gsap.set(itemTargets, { clearProps: "opacity,visibility,transform" });
       });
     }, root);
 
     return () => {
-      root.classList.remove("projects-intro-pending");
       context.revert();
     };
   }, []);

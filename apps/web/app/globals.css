@@ -82,5 +82,6 @@ body {
 
 .projects-intro-pending [data-project-item] {
   opacity: 0;
-  transform: translateY(18px);
+  visibility: hidden;
+  transition: none !important;
 }
