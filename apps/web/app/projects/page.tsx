@@ -1,59 +1,94 @@
-import { ProjectsList } from "@/components/projects/ProjectsList";
+import { ProjectsViewport } from "@/components/projects/ProjectsViewport";
 
 import { client } from "@/sanity/client";
 
 const PROJECTS_QUERY = `*[
   _type == "project"
   && defined(slug.current)
-]|order(publishedAt desc)[0...12]{_id, slug, fusionA, fusionB}`;
+]|order(publishedAt desc)[0...12]{
+  _id,
+  slug,
+  title,
+  fusionA,
+  fusionB,
+  publishedAt,
+  guidingQuestions,
+  kind,
+  tags,
+  notes,
+  "imageUrl": image.asset->url
+}`;
 
 const options = { next: { revalidate: 30 } };
 
+type RawProject = {
+  _id: string;
+  slug?: { current?: string };
+  title?: string | null;
+  fusionA?: string | null;
+  fusionB?: string | null;
+  publishedAt?: string | null;
+  guidingQuestions?: string | null;
+  kind?: string | null;
+  tags?: string | string[] | null;
+  notes?: string | null;
+  imageUrl?: string | null;
+};
+
+const normalizeText = (value: unknown, fallback = "") => {
+  if (typeof value !== "string") return fallback;
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : fallback;
+};
+
+const normalizeTags = (value: unknown, fallback: string) => {
+  if (Array.isArray(value)) {
+    const tagValues = value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+
+    if (tagValues.length > 0) return tagValues.join(",\n");
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+
+  return fallback;
+};
+
 export default async function ProjectsPage() {
-  const projects = await client.fetch<
-    Array<{
-      _id: string;
-      slug?: { current?: string };
-      fusionA?: string | null;
-      fusionB?: string | null;
-    }>
-  >(PROJECTS_QUERY, {}, options);
+  const projects = await client.fetch<RawProject[]>(PROJECTS_QUERY, {}, options);
 
   const listItems = projects.flatMap((project) => {
     const slug = project.slug?.current;
     if (typeof slug !== "string" || slug.length === 0) return [];
 
+    const fusionA = normalizeText(project.fusionA, "FusionA");
+    const fusionB = normalizeText(project.fusionB, "FusionB");
+    const title = normalizeText(project.title, slug);
+    const kind = normalizeText(project.kind, fusionA);
+    const tags = normalizeTags(project.tags, `${fusionA},\n${fusionB}`);
+
     return [
       {
         _id: project._id,
         slug,
-        fusionA:
-          typeof project.fusionA === "string" && project.fusionA.length > 0
-            ? project.fusionA
-            : "FusionA",
-        fusionB:
-          typeof project.fusionB === "string" && project.fusionB.length > 0
-            ? project.fusionB
-            : "FusionB",
+        fusionA,
+        fusionB,
+        title,
+        kind,
+        tags,
+        publishedAt: typeof project.publishedAt === "string" ? project.publishedAt : null,
+        guidingQuestions: normalizeText(project.guidingQuestions, "No guiding questions yet."),
+        notes: normalizeText(project.notes, "No notes yet."),
+        imageUrl: normalizeText(project.imageUrl, "") || null,
       },
     ];
   });
 
-  return (
-    <main className="h-screen w-screen overflow-hidden">
-      <div className="grid h-full w-full grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-8 px-8 py-8 max-[900px]:grid-cols-1 max-[900px]:gap-4 max-[900px]:px-4 max-[900px]:py-4">
-        <section className="flex min-h-0 flex-col">
-          <div className="flex h-[200px] shrink-0 items-end justify-start pb-6">
-            <h1 className="m-0 text-[clamp(40px,7vw,112px)] leading-[0.92] text-[#34393a] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]">
-              Projects
-            </h1>
-          </div>
-          <div className="min-h-0 flex-1" />
-        </section>
-        <section className="min-h-0">
-          <ProjectsList projects={listItems} />
-        </section>
-      </div>
-    </main>
-  );
+  return <ProjectsViewport projects={listItems} />;
 }
