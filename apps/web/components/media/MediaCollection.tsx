@@ -176,6 +176,7 @@ export function MediaCollection(props: MediaCollectionProps) {
     let isPointerDown = false;
     let pauseUntilTs = 0;
     let ignoreScrollEventUntilTs = 0;
+    let targetScrollLeft = 0;
 
     const recalculatePeriod = () => {
       const style = getComputedStyle(scroller);
@@ -185,6 +186,8 @@ export function MediaCollection(props: MediaCollectionProps) {
       if (period > 0 && scroller.scrollLeft >= period) {
         scroller.scrollLeft %= period;
       }
+
+      targetScrollLeft = scroller.scrollLeft;
     };
 
     const onMouseEnter = () => {
@@ -207,6 +210,7 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     const onManualScroll = () => {
       if (performance.now() <= ignoreScrollEventUntilTs) return;
+      targetScrollLeft = scroller.scrollLeft;
       pauseUntilTs = performance.now() + 1200;
     };
 
@@ -223,12 +227,14 @@ export function MediaCollection(props: MediaCollectionProps) {
       const shouldAutoplay = !isHovered && !isPointerDown && ts > pauseUntilTs && lightboxIndex === null && period > 0;
 
       if (shouldAutoplay) {
-        ignoreScrollEventUntilTs = ts + 80;
-        scroller.scrollLeft += deltaSeconds * pxPerSecond;
-
-        if (scroller.scrollLeft >= period) {
-          scroller.scrollLeft -= period;
+        // Safari can quantize scrollLeft writes; keep an internal float position.
+        targetScrollLeft += deltaSeconds * pxPerSecond;
+        if (targetScrollLeft >= period) {
+          targetScrollLeft -= period;
         }
+
+        ignoreScrollEventUntilTs = ts + 220;
+        scroller.scrollLeft = targetScrollLeft;
       }
 
       rafId = requestAnimationFrame(tick);

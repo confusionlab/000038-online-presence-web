@@ -38,39 +38,61 @@ export function SiteNavbar() {
   const bgRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const labelRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const numberRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const showVideoLogo = isOpen && !videoPlaybackFailed;
 
   useEffect(() => {
-    const targets = [headerRef.current, ...linkRefs.current].filter(
-      (item): item is HTMLDivElement | HTMLAnchorElement => Boolean(item)
+    const linkTargets = linkRefs.current.filter(
+      (item): item is HTMLAnchorElement => Boolean(item)
+    );
+    const textTargets = [headerRef.current, ...labelRefs.current, ...numberRefs.current].filter(
+      (item): item is HTMLDivElement | HTMLSpanElement => Boolean(item)
     );
 
-    if (targets.length === 0) return;
+    if (linkTargets.length === 0 || textTargets.length === 0) return;
 
-    gsap.set(targets, { autoAlpha: 0, x: 100 });
+    gsap.set(linkTargets, { x: 50 });
+    gsap.set(textTargets, { autoAlpha: 0 });
     gsap.set(bgRef.current, { autoAlpha: 0 });
   }, []);
 
   useEffect(() => {
-    const targets = [headerRef.current, ...linkRefs.current].filter(
-      (item): item is HTMLDivElement | HTMLAnchorElement => Boolean(item)
+    const linkTargets = linkRefs.current.filter(
+      (item): item is HTMLAnchorElement => Boolean(item)
+    );
+    const textTargets = [headerRef.current, ...labelRefs.current, ...numberRefs.current].filter(
+      (item): item is HTMLDivElement | HTMLSpanElement => Boolean(item)
     );
 
-    if (targets.length === 0) return;
+    if (linkTargets.length === 0 || textTargets.length === 0) return;
 
     if (isOpen) {
       const tl = gsap.timeline();
-      tl.to(bgRef.current, { autoAlpha: 1, duration: 0.22, ease: 'power2.out' });
+      tl.to(bgRef.current, { autoAlpha: 1, duration: 0.32, ease: 'power1.out' });
       tl.to(
-        targets,
+        linkTargets,
+        {
+          x: 0,
+          duration: 0.5,
+          stagger: {
+            amount: 0.1,
+          },
+          ease: 'power1.out',
+        },
+        0
+      );
+      tl.to(
+        textTargets,
         {
           autoAlpha: 1,
-          x: 0,
-          duration: 0.34,
-          stagger: 0.08,
-          ease: 'power3.out',
+          duration: 0.5,
+          stagger: {
+            amount: 0.1,
+          },
+          ease: 'power1.out',
         },
         0
       );
@@ -80,17 +102,31 @@ export function SiteNavbar() {
     }
 
     const closeTl = gsap.timeline();
-    closeTl.to(targets, {
-      autoAlpha: 0,
-      x: 100,
-      duration: 0.2,
-      stagger: {
-        each: 0.04,
-        from: 'end',
+    closeTl.to(
+      textTargets,
+      {
+        autoAlpha: 0,
+        duration: 0.4,
+        stagger: {
+          amount: 0.05,
+        },
+        ease: 'power1.in',
       },
-      ease: 'power2.in',
-    });
-    closeTl.to(bgRef.current, { autoAlpha: 0, duration: 0.16 }, 0);
+      0
+    );
+    closeTl.to(
+      linkTargets,
+      {
+        x: 50,
+        duration: 0.4,
+        stagger: {
+          amount: 0.1,
+        },
+        ease: 'power1.in',
+      },
+      0
+    );
+    closeTl.to(bgRef.current, { autoAlpha: 0, duration: 0.6, ease: 'power1.in' }, 0);
 
     return () => {
       closeTl.kill();
@@ -247,10 +283,21 @@ export function SiteNavbar() {
                       >
                         &gt;
                       </span>
-                      <span>{item.label}</span>
+                      <span
+                        ref={(element) => {
+                          labelRefs.current[index] = element;
+                        }}
+                      >
+                        {item.label}
+                      </span>
                     </div>
                     <div className="flex min-w-[2ch] justify-end text-black">
-                      <span className={`transition-all duration-200 ${isHovered ? 'mr-[13px]' : ''}`}>
+                      <span
+                        ref={(element) => {
+                          numberRefs.current[index] = element;
+                        }}
+                        className={`transition-all duration-200 ${isHovered ? 'mr-[13px]' : ''}`}
+                      >
                         {item.number}
                       </span>
                     </div>
