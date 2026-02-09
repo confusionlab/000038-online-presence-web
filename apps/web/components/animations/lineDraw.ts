@@ -19,23 +19,19 @@ const getAxis = (element: HTMLElement): LineDrawAxis =>
 const getAnchor = (element: HTMLElement): LineDrawAnchor =>
   element.getAttribute(ANCHOR_ATTR) === 'end' ? 'end' : 'start';
 
-const setHorizontalAnchor = (element: HTMLElement, anchor: LineDrawAnchor) => {
-  gsap.set(element, {
-    left: anchor === 'start' ? 0 : 'auto',
-    right: anchor === 'end' ? 0 : 'auto',
-    marginLeft: anchor === 'end' ? 'auto' : 0,
-    marginRight: anchor === 'start' ? 'auto' : 0,
-  });
+const getHiddenClipPath = (axis: LineDrawAxis, anchor: LineDrawAnchor) => {
+  if (axis === 'horizontal') {
+    return anchor === 'end'
+      ? 'polygon(100% 0, 100% 0, 100% 100%, 100% 100%)'
+      : 'polygon(0 0, 0 0, 0 100%, 0 100%)';
+  }
+
+  return anchor === 'end'
+    ? 'polygon(0 100%, 100% 100%, 100% 100%, 0 100%)'
+    : 'polygon(0 0, 100% 0, 100% 0, 0 0)';
 };
 
-const setVerticalAnchor = (element: HTMLElement, anchor: LineDrawAnchor) => {
-  gsap.set(element, {
-    top: anchor === 'start' ? 0 : 'auto',
-    bottom: anchor === 'end' ? 0 : 'auto',
-    marginTop: anchor === 'end' ? 'auto' : 0,
-    marginBottom: anchor === 'start' ? 'auto' : 0,
-  });
-};
+const FULL_CLIP_PATH = 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
 
 export const getLineDrawTargets = (scope?: Element | Document | null) => {
   const targetRoot = scope ?? document;
@@ -46,15 +42,13 @@ export const primeLineDraw = (targets: HTMLElement[]) => {
   targets.forEach((target) => {
     const axis = getAxis(target);
     const anchor = getAnchor(target);
+    const hiddenClipPath = getHiddenClipPath(axis, anchor);
 
-    if (axis === 'horizontal') {
-      setHorizontalAnchor(target, anchor);
-      gsap.set(target, { width: '0%' });
-      return;
-    }
-
-    setVerticalAnchor(target, anchor);
-    gsap.set(target, { height: '0%' });
+    gsap.set(target, {
+      willChange: 'clip-path',
+      clipPath: hiddenClipPath,
+      WebkitClipPath: hiddenClipPath,
+    });
   });
 };
 
@@ -62,36 +56,27 @@ export const animateLineDraw = (
   targets: HTMLElement[],
   { duration = 0.7, ease = 'power2.out', stagger = 0.06 }: LineDrawConfig = {}
 ) => {
-  const horizontalTargets = targets.filter((target) => getAxis(target) === 'horizontal');
-  const verticalTargets = targets.filter((target) => getAxis(target) === 'vertical');
-
   const timeline = gsap.timeline();
+  targets.forEach((target, index) => {
+    const axis = getAxis(target);
+    const anchor = getAnchor(target);
+    const hiddenClipPath = getHiddenClipPath(axis, anchor);
 
-  if (horizontalTargets.length > 0) {
-    timeline.to(
-      horizontalTargets,
+    timeline.fromTo(
+      target,
       {
-        width: '100%',
+        clipPath: hiddenClipPath,
+        webkitClipPath: hiddenClipPath,
+      },
+      {
+        clipPath: FULL_CLIP_PATH,
+        WebkitClipPath: FULL_CLIP_PATH,
         duration,
         ease,
-        stagger,
       },
-      0
+      index * stagger
     );
-  }
-
-  if (verticalTargets.length > 0) {
-    timeline.to(
-      verticalTargets,
-      {
-        height: '100%',
-        duration,
-        ease,
-        stagger,
-      },
-      0
-    );
-  }
+  });
 
   return timeline;
 };

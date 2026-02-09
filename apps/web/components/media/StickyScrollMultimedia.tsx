@@ -90,6 +90,12 @@ export function StickyScrollMultimedia({
   const imageUrl = activeItem._type === "mediaImage"
     ? activeItem.demoSrc ?? (activeItem.asset ? urlForImage(activeItem)?.width(2200).height(1400).url() : null)
     : null;
+  const stickyTextureStyle = {
+    backgroundImage: "url('/images/ui/paper-texture-seamless.jpeg')",
+    backgroundRepeat: "repeat",
+    backgroundSize: "680px 680px",
+    backgroundAttachment: "fixed" as const,
+  };
 
   return (
     <section
@@ -98,8 +104,13 @@ export function StickyScrollMultimedia({
       style={{height: `${rangeVh}vh`}}
       aria-label="Sticky scroll multimedia"
     >
-      <div className="sticky top-0 flex h-screen items-center">
-        <div className="grid w-full items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
+      <div className="sticky top-0 flex min-h-screen items-center">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 min-h-screen w-screen -translate-x-1/2"
+          style={stickyTextureStyle}
+        />
+        <div className="relative z-10 grid w-full items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
           <div className="min-w-0">
             {title && (
               <h3 className="mb-3 text-[clamp(26px,4vw,68px)] leading-[0.9] tracking-[-0.02em] text-[#2f3334] [font-family:var(--font-confusion-sans)]">
