@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
 
 type NavItem = {
@@ -29,26 +30,17 @@ function isSafariBrowser() {
 }
 
 export function SiteNavbar() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [canUseWebmLogo, setCanUseWebmLogo] = useState(false);
-  const [showVideoLogo, setShowVideoLogo] = useState(false);
+  const [videoPlaybackFailed, setVideoPlaybackFailed] = useState(false);
 
   const bgRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  useEffect(() => {
-    if (isSafariBrowser()) {
-      setCanUseWebmLogo(false);
-      return;
-    }
-
-    const testVideo = document.createElement('video');
-    const supportsWebm = Boolean(testVideo.canPlayType('video/webm; codecs="vp9"'));
-    setCanUseWebmLogo(supportsWebm);
-  }, []);
+  const showVideoLogo = isOpen && !videoPlaybackFailed;
 
   useEffect(() => {
     const targets = [headerRef.current, ...linkRefs.current].filter(
@@ -108,33 +100,52 @@ export function SiteNavbar() {
   useEffect(() => {
     const video = videoRef.current;
 
-    if (!video || !canUseWebmLogo) {
-      setShowVideoLogo(false);
+    if (!video) {
       return;
     }
 
     if (isOpen) {
-      setShowVideoLogo(true);
       if (video.currentTime > 0.002) {
         video.currentTime = 0.001;
       }
       void video.play().catch(() => {
-        setShowVideoLogo(false);
+        setVideoPlaybackFailed(true);
       });
       return;
     }
 
     video.pause();
     video.currentTime = 0.001;
-    setShowVideoLogo(false);
-  }, [canUseWebmLogo, isOpen]);
+  }, [isOpen]);
+
+  if (pathname === '/') {
+    return null;
+  }
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[100]">
       <div className="pointer-events-auto absolute right-0 top-0">
         <button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() =>
+            setIsOpen((prev) => {
+              const next = !prev;
+              if (next) {
+                if (isSafariBrowser()) {
+                  setVideoPlaybackFailed(true);
+                } else {
+                  const testVideo = document.createElement('video');
+                  const supportsWebm = Boolean(
+                    testVideo.canPlayType('video/webm; codecs="vp9"')
+                  );
+                  setVideoPlaybackFailed(!supportsWebm);
+                }
+              } else {
+                setVideoPlaybackFailed(false);
+              }
+              return next;
+            })
+          }
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
           className="absolute right-5 top-5 z-[101] cursor-pointer select-none"
@@ -169,36 +180,34 @@ export function SiteNavbar() {
             <div ref={headerRef} className="pt-5 pr-5 opacity-0">
               <div className="-mx-[26px] relative aspect-[468/120] w-full">
                 <Image
-                  src="/images/navbar/confusionsans.png"
+                  src="/images/navbar/text-logo-fallback.png"
                   alt="ConFusion Lab"
                   fill
                   className={`object-cover ${showVideoLogo ? 'hidden' : 'block'}`}
                   priority
                 />
-                {canUseWebmLogo && (
-                  <video
-                    ref={videoRef}
-                    src={LOGO_VIDEO_URL}
-                    loop={false}
-                    muted
-                    playsInline
-                    preload="auto"
-                    className={`h-full w-full object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
-                    onLoadedData={(event) => {
-                      event.currentTarget.pause();
-                      event.currentTarget.currentTime = 0.001;
-                    }}
-                    onEnded={(event) => {
-                      event.currentTarget.pause();
-                      if (!Number.isNaN(event.currentTarget.duration)) {
-                        event.currentTarget.currentTime = Math.max(
-                          0,
-                          event.currentTarget.duration - 0.001
-                        );
-                      }
-                    }}
-                  />
-                )}
+                <video
+                  ref={videoRef}
+                  src={LOGO_VIDEO_URL}
+                  loop={false}
+                  muted
+                  playsInline
+                  preload="auto"
+                  className={`h-full w-full object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
+                  onLoadedData={(event) => {
+                    event.currentTarget.pause();
+                    event.currentTarget.currentTime = 0.001;
+                  }}
+                  onEnded={(event) => {
+                    event.currentTarget.pause();
+                    if (!Number.isNaN(event.currentTarget.duration)) {
+                      event.currentTarget.currentTime = Math.max(
+                        0,
+                        event.currentTarget.duration - 0.001
+                      );
+                    }
+                  }}
+                />
               </div>
             </div>
 
