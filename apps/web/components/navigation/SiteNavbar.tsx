@@ -185,14 +185,14 @@ export function SiteNavbar() {
             aria-hidden="true"
           />
 
-          <div className="relative z-[100] flex w-[336px] flex-col">
-            <div ref={headerRef} className="pt-5 pr-5 opacity-0">
-              <div className="-mx-[26px] relative aspect-[468/120] w-full">
+          <div className="relative z-[100] flex w-[336px] flex-col pt-8 pr-16">
+            <div ref={headerRef} className="opacity-0">
+              <div className="relative aspect-[468/120] w-full overflow-visible">
                 <Image
                   src="/images/navbar/text-logo-fallback.png"
                   alt="ConFusion Lab"
                   fill
-                  className={`object-cover ${showVideoLogo ? 'hidden' : 'block'}`}
+                  className={`origin-center scale-[1.08] object-cover ${showVideoLogo ? 'hidden' : 'block'}`}
                   priority
                 />
                 <video
@@ -202,7 +202,7 @@ export function SiteNavbar() {
                   muted
                   playsInline
                   preload="auto"
-                  className={`h-full w-full object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
+                  className={`h-full w-full origin-center scale-[1.08] object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
                   onLoadedData={(event) => {
                     event.currentTarget.pause();
                     event.currentTarget.currentTime = 0.001;
@@ -220,7 +220,7 @@ export function SiteNavbar() {
               </div>
             </div>
 
-            <nav className="flex flex-col pr-5" aria-label="Primary">
+            <nav className="flex flex-col gap-0" aria-label="Primary">
               {NAV_ITEMS.map((item, index) => {
                 const isHovered = hoveredIndex === index;
                 const shouldDim = hoveredIndex !== null && !isHovered;
@@ -232,14 +232,14 @@ export function SiteNavbar() {
                       linkRefs.current[index] = element;
                     }}
                     href={item.href}
-                    className={`flex items-center justify-between py-[6px] opacity-0 transition-opacity duration-200 ${
+                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center pt-[6px] pb-[6px] text-[14px] leading-[1] opacity-0 transition-opacity duration-200 ${
                       shouldDim ? 'opacity-40' : 'opacity-100'
                     }`}
                     onMouseEnter={() => setHoveredIndex(index)}
                     onMouseLeave={() => setHoveredIndex(null)}
                     style={{ fontFamily: 'var(--font-space-mono)' }}
                   >
-                    <div className="flex items-center text-black">
+                    <div className="flex min-w-0 items-center text-black">
                       <span
                         className={`overflow-hidden transition-all duration-200 ${
                           isHovered ? 'mr-[6px] w-[13px] opacity-100' : 'w-0 opacity-0'
@@ -249,9 +249,11 @@ export function SiteNavbar() {
                       </span>
                       <span>{item.label}</span>
                     </div>
-                    <span className={`text-black transition-all duration-200 ${isHovered ? 'mr-[13px]' : ''}`}>
-                      {item.number}
-                    </span>
+                    <div className="flex min-w-[2ch] justify-end text-black">
+                      <span className={`transition-all duration-200 ${isHovered ? 'mr-[13px]' : ''}`}>
+                        {item.number}
+                      </span>
+                    </div>
                   </Link>
                 );
               })}
