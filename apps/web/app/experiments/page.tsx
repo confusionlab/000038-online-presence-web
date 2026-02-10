@@ -46,8 +46,8 @@ export default function ExperimentsPage() {
   });
 
   return (
-    <main className="bg-[#f6f5ef] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat pb-16 pt-20">
-      <section className="flex w-full justify-center px-4">
+    <main className="bg-[#f6f5ef] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat pb-16">
+      <section className="flex h-screen w-screen items-center justify-center px-4">
         <div className="h-[min(72vh,680px)] w-[min(88vw,880px)]">
           <RiveComponent className="h-full w-full mix-blend-multiply" />
         </div>
@@ -56,31 +56,31 @@ export default function ExperimentsPage() {
       <section className="w-full px-4 pt-8">
         <div className="mx-auto max-w-[1440px] overflow-x-auto">
           <div className="relative min-w-[980px]">
-            <div className="pointer-events-none absolute left-0 top-0 h-[2px] w-full ui-line-h" />
-            <div className="pointer-events-none absolute left-0 top-[6px] h-[2px] w-full ui-line-h" />
-            <div className="pointer-events-none absolute inset-y-0 left-[10.7%] w-[2px] ui-line-v" />
-            <div className="pointer-events-none absolute inset-y-0 left-[11.20%] w-[2px] ui-line-v" />
-            <div className="pointer-events-none absolute inset-y-0 left-[65.00%] w-[2px] ui-line-v" />
+            <div className="pointer-events-none absolute left-[calc(4rem-25px)] right-[calc(4rem-25px)] top-0 h-[2px] ui-line-h" />
+            <div className="pointer-events-none absolute left-[calc(4rem-25px)] right-[calc(4rem-25px)] top-[6px] h-[2px] ui-line-h" />
+            <div className="pointer-events-none absolute inset-y-0 left-[calc(4rem+(100%-12rem)*0.09202454)] w-[2px] ui-line-v" />
+            <div className="pointer-events-none absolute inset-y-0 left-[calc(4rem+(100%-12rem)*0.09202454+0.5%)] w-[2px] ui-line-v" />
+            <div className="pointer-events-none absolute inset-y-0 left-[calc(6rem+(100%-12rem)*0.66030675)] w-[2px] ui-line-v" />
 
             <div className="pt-2 [font-family:'TypewriterCustom',monospace] text-[clamp(14px,1.6vw,35px)] leading-[1.15] text-[#141414]">
               <div
-                className={`grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-8 py-3 text-[clamp(15px,1.2vw,29px)] font-bold uppercase tracking-[0.04em] ${inter.className}`}
+                className={`grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-3 text-[clamp(13.5px,1.08vw,26.1px)] font-bold uppercase tracking-[0.04em] ${inter.className}`}
               >
                 <p>DATE</p>
                 <p>NAME</p>
                 <p>TAG</p>
               </div>
 
-              <div className="h-[2px] w-full ui-line-h" />
+              <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
 
               {mockExperiments.map((experiment) => (
                 <div key={`${experiment.date}-${experiment.name}`}>
-                  <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-8 py-[0.6rem]">
+                  <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-[0.6rem]">
                     <p>{experiment.date}</p>
                     <p className="truncate">{experiment.name}</p>
                     <p className="truncate">{experiment.tag}</p>
                   </div>
-                  <div className="h-[2px] w-full ui-line-h" />
+                  <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
                 </div>
               ))}
             </div>
