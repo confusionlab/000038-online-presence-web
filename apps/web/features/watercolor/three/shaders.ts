@@ -178,12 +178,10 @@ void main() {
         mapUV.x = (vUv.x - 0.5) * scale + 0.5;
     }
     
-    float turbulenceAmt = 0.015;
-    float turbulenceSpeed = 0.06;
+    float turbulenceAmt = 0.004;
+    float turbulenceSpeed = 0.04;
     mapUV.x += (fbm(vUv * 1.8 + time * turbulenceSpeed, 2) - 0.5) * turbulenceAmt;
     mapUV.y += (fbm(vUv * 1.8 + time * turbulenceSpeed * 0.8 + 100.0, 2) - 0.5) * turbulenceAmt;
-    mapUV.x += sin(vUv.y * 4.0 + time * 0.04) * 0.008;
-    mapUV.y += sin(vUv.x * 4.0 + time * 0.05) * 0.008;
     
     float repelHere = texture2D(tRepelMap, mapUV).r;
     
@@ -250,7 +248,7 @@ void main() {
     
     vec2 inkGradient = vec2(inkRight - inkLeft, inkUp - inkDown);
     
-    vec2 noiseDistort = inkGradient * 2.5 + color.r * 0.3 * normalize(inkGradient + vec2(0.001));
+    vec2 noiseDistort = inkGradient * 1.2 + color.r * 0.12 * normalize(inkGradient + vec2(0.001));
     
     vec2 noiseUV = vUv * 40.0 + noiseDistort;
     noiseUV += vec2(time * 0.015, time * 0.012);
@@ -259,7 +257,7 @@ void main() {
     inkNoise = mix(inkNoise, inkNoise2, 0.5 + 0.5 * sin(time * 0.025));
     inkNoise = clamp((inkNoise - 0.5) * 1.8 + 0.5, 0.0, 1.0);
     float inkPresence = 1.0 - (finalColor.r + finalColor.g + finalColor.b) / 3.0;
-    vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.06;
+    vec3 noisyFinal = finalColor + inkNoise * inkPresence * 0.02;
     
     float ditherNoise = rand(vUv * 1000.0 + time) * 0.001;
     float fadeRate = 0.005 + ditherNoise;

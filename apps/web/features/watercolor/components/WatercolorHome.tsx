@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
@@ -64,9 +64,13 @@ export function WatercolorHome() {
   useEffect(() => {
     if (isCoarsePointer) return;
 
-    const handleMouseMove = (event: MouseEvent) => {
+    const cursorSize = 12;
+    const cursorOffset = cursorSize / 2;
+
+    const handleMouseMove = (event: globalThis.MouseEvent) => {
       if (!cursorRef.current) return;
-      cursorRef.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%)`;
+      cursorRef.current.style.left = `${event.clientX - cursorOffset}px`;
+      cursorRef.current.style.top = `${event.clientY - cursorOffset}px`;
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
@@ -143,7 +147,7 @@ export function WatercolorHome() {
   }, [videoFinished, activated]);
 
   const handleMenuEnter = useCallback(
-    (itemIndex: number, event: MouseEvent<HTMLButtonElement>) => {
+    (itemIndex: number, event: ReactMouseEvent<HTMLButtonElement>) => {
       if (!activated || isCoarsePointer || !sketchApi) return;
 
       const content = event.currentTarget.querySelector<HTMLElement>('[data-menu-content="true"]');
@@ -295,7 +299,7 @@ export function WatercolorHome() {
       {!isCoarsePointer && (
         <div
           ref={cursorRef}
-          className="pointer-events-none fixed top-0 left-0 z-[9999] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1c2b1f] will-change-transform"
+          className="pointer-events-none fixed top-0 left-0 z-[9999] h-3 w-3 rounded-full bg-[#1c2b1f]"
           aria-hidden="true"
         />
       )}
