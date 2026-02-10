@@ -1,9 +1,9 @@
 import { Inter } from 'next/font/google';
-import Link from 'next/link';
 
 import { client } from '@/sanity/client';
 
 import { ExperimentsHero } from './ExperimentsHero';
+import { ExperimentsRows } from './ExperimentsRows';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -19,7 +19,11 @@ const EXPERIMENTS_QUERY = `*[
   slug,
   name,
   date,
-  tag
+  tag,
+  "imageUrl": select(
+    image.asset->mimeType match "image/*" => image.asset->url,
+    null
+  )
 }`;
 
 const options = { next: { revalidate: 30 } };
@@ -30,6 +34,7 @@ type RawExperiment = {
   name?: string | null;
   date?: string | null;
   tag?: string | null;
+  imageUrl?: string | null;
 };
 
 const formatDate = (dateValue: string) => {
@@ -58,6 +63,7 @@ export default async function ExperimentsPage() {
         name,
         date: formatDate(date),
         tag: experiment.tag?.trim() || '-',
+        imageUrl: experiment.imageUrl?.trim() || null,
       },
     ];
   });
@@ -86,21 +92,7 @@ export default async function ExperimentsPage() {
 
               <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
 
-              {listItems.map((experiment) => (
-                <div key={experiment._id}>
-                  <Link
-                    href={`/experiments/${experiment.slug}`}
-                    className="block transition-opacity duration-150 hover:opacity-70 focus-visible:opacity-70"
-                  >
-                    <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-[0.6rem]">
-                      <p>{experiment.date}</p>
-                      <p className="truncate">{experiment.name}</p>
-                      <p className="truncate">{experiment.tag}</p>
-                    </div>
-                  </Link>
-                  <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
-                </div>
-              ))}
+              <ExperimentsRows items={listItems} />
 
               {listItems.length === 0 && (
                 <div>
