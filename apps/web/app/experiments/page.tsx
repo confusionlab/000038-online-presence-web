@@ -1,57 +1,70 @@
-'use client';
-
-import { useRive } from '@rive-app/react-canvas';
 import { Inter } from 'next/font/google';
+import Link from 'next/link';
+
+import { client } from '@/sanity/client';
+
+import { ExperimentsHero } from './ExperimentsHero';
 
 const inter = Inter({
   subsets: ['latin'],
   weight: ['600', '700'],
 });
 
-const mockExperiments = [
-  { date: '24.12.02', name: 'Rive and Pixi ConFusion Lab Test', tag: 'Rive, Graphic, Design' },
-  { date: '25.12.02', name: 'Virtual Reality Usability Testing', tag: 'VR, Usability, Testing' },
-  { date: '26.12.02', name: 'AI-Driven Interface Development', tag: 'AI, Development, Interface' },
-  { date: '27.12.02', name: 'User Experience Workshop', tag: 'UX, Workshop, Education' },
-  { date: '28.12.02', name: 'Color Theory and Application', tag: 'Color, Design, Theory' },
-  { date: '29.12.02', name: 'Motion Graphics Exploration', tag: 'Motion, Graphics, Exploration' },
-  { date: '30.12.02', name: 'Responsive Web Design Strategies', tag: 'Web, Design, Responsive' },
-  {
-    date: '31.12.02',
-    name: 'Prototyping Techniques for Designers',
-    tag: 'Prototyping, Techniques, Design',
-  },
-  { date: '01.01.03', name: 'Cognitive Load Assessment in Apps', tag: 'Cognitive, Load, Apps' },
-  { date: '02.01.03', name: 'Augmented Reality Interaction Study', tag: 'AR, Interaction, Study' },
-  { date: '03.01.03', name: 'Typography in Digital Media', tag: 'Typography, Digital, Media' },
-  { date: '04.01.03', name: 'Design Thinking and Innovation', tag: 'Design, Thinking, Innovation' },
-  { date: '05.01.03', name: 'Social Media Engagement Metrics', tag: 'Social, Media, Engagement' },
-  { date: '06.01.03', name: 'Infographic Design Best Practices', tag: 'Infographic, Design, Best' },
-  { date: '07.01.03', name: 'Gamification in User Experience', tag: 'Gamification, User, Experience' },
-  { date: '08.01.03', name: 'Accessibility in Digital Design', tag: 'Accessibility, Digital, Inclusion' },
-  { date: '09.01.03', name: 'Data Visualization Techniques', tag: 'Data, Visualization, Techniques' },
-];
+const EXPERIMENTS_QUERY = `*[
+  _type == "experiment"
+  && defined(name)
+  && defined(date)
+]|order(date desc){
+  _id,
+  slug,
+  name,
+  date,
+  tag
+}`;
 
-export default function ExperimentsPage() {
-  const { RiveComponent } = useRive({
-    src: '/images/experiments/experiments-hero.riv',
-    autoplay: false,
-    autoBind: true,
-    onRiveReady: (rive) => {
-      const [firstStateMachine] = rive.stateMachineNames ?? [];
-      if (firstStateMachine) {
-        rive.play(firstStateMachine);
-      }
-    },
+const options = { next: { revalidate: 30 } };
+
+type RawExperiment = {
+  _id: string;
+  slug?: { current?: string } | null;
+  name?: string | null;
+  date?: string | null;
+  tag?: string | null;
+};
+
+const formatDate = (dateValue: string) => {
+  const parts = dateValue.split('-');
+  if (parts.length !== 3) return dateValue;
+
+  const [year, month, day] = parts;
+  if (!year || !month || !day) return dateValue;
+
+  return `${year.slice(-2)}.${month}.${day}`;
+};
+
+export default async function ExperimentsPage() {
+  const experiments = await client.fetch<RawExperiment[]>(EXPERIMENTS_QUERY, {}, options);
+
+  const listItems = experiments.flatMap((experiment) => {
+    const slug = experiment.slug?.current?.trim();
+    const name = experiment.name?.trim();
+    const date = experiment.date?.trim();
+    if (!slug || !name || !date) return [];
+
+    return [
+      {
+        _id: experiment._id,
+        slug,
+        name,
+        date: formatDate(date),
+        tag: experiment.tag?.trim() || '-',
+      },
+    ];
   });
 
   return (
     <main className="bg-[#f6f5ef] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat pb-16">
-      <section className="flex h-screen w-screen items-center justify-center px-4">
-        <div className="h-[min(72vh,680px)] w-[min(88vw,880px)]">
-          <RiveComponent className="h-full w-full mix-blend-multiply" />
-        </div>
-      </section>
+      <ExperimentsHero />
 
       <section className="w-full px-4 pt-8">
         <div className="mx-auto max-w-[1440px] overflow-x-auto">
@@ -73,16 +86,32 @@ export default function ExperimentsPage() {
 
               <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
 
-              {mockExperiments.map((experiment) => (
-                <div key={`${experiment.date}-${experiment.name}`}>
-                  <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-[0.6rem]">
-                    <p>{experiment.date}</p>
-                    <p className="truncate">{experiment.name}</p>
-                    <p className="truncate">{experiment.tag}</p>
-                  </div>
+              {listItems.map((experiment) => (
+                <div key={experiment._id}>
+                  <Link
+                    href={`/experiments/${experiment.slug}`}
+                    className="block transition-opacity duration-150 hover:opacity-70 focus-visible:opacity-70"
+                  >
+                    <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-[0.6rem]">
+                      <p>{experiment.date}</p>
+                      <p className="truncate">{experiment.name}</p>
+                      <p className="truncate">{experiment.tag}</p>
+                    </div>
+                  </Link>
                   <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
                 </div>
               ))}
+
+              {listItems.length === 0 && (
+                <div>
+                  <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-[0.6rem]">
+                    <p>-</p>
+                    <p>No experiments found.</p>
+                    <p>-</p>
+                  </div>
+                  <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
+                </div>
+              )}
             </div>
           </div>
         </div>
