@@ -305,7 +305,6 @@ function ExperimentColumn({
             body={<TypedText value={toDisplayText(item.name)} id={`${item.slug}-${panelKey}-experiment`} field="name" />}
             className="w-full pt-5"
             tagClassName="exp-tag exp-name-tag"
-            bodyClassName="text-[clamp(21px,1.42vw,28px)] leading-[1.15]"
           />
         </ApothecarySlot>
 
@@ -316,7 +315,6 @@ function ExperimentColumn({
               body={<TypedText value={toDisplayText(item.tag)} id={`${item.slug}-${panelKey}-tags`} field="tags" />}
               className="h-full w-full pt-5"
               tagClassName="exp-tag"
-              bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.16]"
             />
           </ApothecarySlot>
 
@@ -327,7 +325,6 @@ function ExperimentColumn({
                 body={<TypedText value={item.no} id={`${item.slug}-${panelKey}-number`} field="number" />}
                 className="h-full w-full pt-5"
                 tagClassName="exp-tag"
-                bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.16]"
               />
             </ApothecarySlot>
 
@@ -337,7 +334,6 @@ function ExperimentColumn({
                 body={<TypedText value={toDisplayText(item.date)} id={`${item.slug}-${panelKey}-date`} field="date" />}
                 className="h-full w-full pt-5"
                 tagClassName="exp-tag"
-                bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.16]"
               />
             </ApothecarySlot>
           </ApothecarySlot>
@@ -349,7 +345,6 @@ function ExperimentColumn({
             body={<TypedText value={toDisplayText(item.attempt)} id={`${item.slug}-${panelKey}-attempt`} field="attempt" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
-            bodyClassName="text-[clamp(20px,1.3vw,26px)] leading-[1.24]"
           />
         </ApothecarySlot>
 
@@ -359,7 +354,6 @@ function ExperimentColumn({
             body={<TypedText value={toDisplayText(item.failure)} id={`${item.slug}-${panelKey}-failure`} field="failure" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
-            bodyClassName="text-[clamp(20px,1.3vw,26px)] leading-[1.24]"
           />
         </ApothecarySlot>
 
@@ -369,7 +363,6 @@ function ExperimentColumn({
             body={<TypedText value={toDisplayText(item.lesson)} id={`${item.slug}-${panelKey}-lesson`} field="lesson" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
-            bodyClassName="text-[clamp(20px,1.3vw,26px)] leading-[1.24]"
           />
         </ApothecarySlot>
       </ApothecarySlot>

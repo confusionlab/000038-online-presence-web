@@ -517,7 +517,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         tag={<span data-project-preview-text>Kind</span>}
                         body={<span data-project-preview-text>{previewProject.kind}</span>}
                         className="pt-5"
-                        bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                       />
                     </ApothecarySlot>
                     <ApothecarySlot direction="row" height="70%" className="overflow-hidden">
@@ -525,7 +524,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         tag={<span data-project-preview-text>Tags</span>}
                         body={<span data-project-preview-text>{previewProject.tags}</span>}
                         className="pt-5"
-                        bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                       />
                     </ApothecarySlot>
                   </ApothecarySlot>
@@ -569,7 +567,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                               </span>
                             }
                             className="pt-5"
-                            bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
@@ -577,7 +574,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             tag={<span data-project-preview-text>Abstract</span>}
                             body={<span data-project-preview-text>{previewProject.notes}</span>}
                             className="pt-5"
-                            bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
@@ -592,7 +588,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                           </span>
                         }
                         className="pt-5"
-                        bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                       />
                     </ApothecarySlot>
                   </ApothecarySlot>
