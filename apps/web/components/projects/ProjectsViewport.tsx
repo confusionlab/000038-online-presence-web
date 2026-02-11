@@ -2,7 +2,7 @@
 
 import gsap from "gsap";
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
 import { appendLineDraw, primeLineDraw } from "@/components/animations/lineDraw";
@@ -12,6 +12,51 @@ import { ProjectsList, type ProjectsListItem } from "@/components/projects/Proje
 
 type ProjectsViewportProps = {
   projects: ProjectsListItem[];
+};
+
+const FULL_CLIP_PATH = "inset(0% 0% 0% 0%)";
+const HIDDEN_HORIZONTAL_LEFT_CLIP_PATH = "inset(0% 0% 0% 100%)";
+const HIDDEN_VERTICAL_TOP_CLIP_PATH = "inset(0% 0% 100% 0%)";
+const HIDDEN_VERTICAL_BOTTOM_CLIP_PATH = "inset(100% 0% 0% 0%)";
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+const getNormalizedStaggerEach = (
+  charCount: number,
+  totalWindow: number,
+  minEach: number,
+  maxEach: number
+) => {
+  if (charCount <= 1) return 0;
+  return clamp(totalWindow / (charCount - 1), minEach, maxEach);
+};
+
+const getHiddenLineClipPath = (line: HTMLElement) => {
+  const axis = line.getAttribute("data-line-draw") === "vertical" ? "vertical" : "horizontal";
+
+  if (axis === "horizontal") {
+    return HIDDEN_HORIZONTAL_LEFT_CLIP_PATH;
+  }
+
+  const anchor = line.getAttribute("data-line-anchor") === "end" ? "end" : "start";
+  return anchor === "end" ? HIDDEN_VERTICAL_BOTTOM_CLIP_PATH : HIDDEN_VERTICAL_TOP_CLIP_PATH;
+};
+
+const setLinesToHidden = (lines: HTMLElement[]) => {
+  gsap.set(lines, {
+    willChange: "clip-path",
+    clipPath: (_index: number, target: Element) => getHiddenLineClipPath(target as HTMLElement),
+    WebkitClipPath: (_index: number, target: Element) => getHiddenLineClipPath(target as HTMLElement),
+  });
+};
+
+const setLinesToFull = (lines: HTMLElement[]) => {
+  gsap.set(lines, {
+    autoAlpha: 1,
+    willChange: "clip-path",
+    clipPath: FULL_CLIP_PATH,
+    WebkitClipPath: FULL_CLIP_PATH,
+  });
 };
 
 const formatPublishedDate = (rawDate: string | null) => {
@@ -45,11 +90,48 @@ const toQuestionSentences = (value: string) => {
 };
 
 type QuestionClampedTextProps = {
+  id: string;
   value: string;
   maxLines: number;
 };
 
-function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
+function SplitText({ value, id }: { value: string; id: string }) {
+  const lines = value.split("\n").map((line) => line.match(/\S+|\s+/g) ?? []);
+
+  return (
+    <span>
+      {lines.map((tokens, lineIndex) => (
+        <Fragment key={`${id}-line-${lineIndex}`}>
+          {tokens.map((token, tokenIndex) => {
+            if (/^\s+$/.test(token)) {
+              return <span key={`${id}-space-${lineIndex}-${tokenIndex}`}>{token}</span>;
+            }
+
+            return (
+              <span
+                key={`${id}-word-${lineIndex}-${tokenIndex}`}
+                className="inline-block whitespace-nowrap"
+              >
+                {Array.from(token).map((character, characterIndex) => (
+                  <span
+                    key={`${id}-char-${lineIndex}-${tokenIndex}-${characterIndex}`}
+                    data-project-preview-char
+                    className="inline-block"
+                  >
+                    {character}
+                  </span>
+                ))}
+              </span>
+            );
+          })}
+          {lineIndex < lines.length - 1 ? <br /> : null}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+function QuestionClampedText({ id, value, maxLines }: QuestionClampedTextProps) {
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const measureRef = useRef<HTMLSpanElement | null>(null);
   const [displayValue, setDisplayValue] = useState(value);
@@ -120,7 +202,7 @@ function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
 
   return (
     <span ref={rootRef} className="relative block w-full">
-      <span>{displayValue}</span>
+      <SplitText value={displayValue} id={`${id}-clamped`} />
       <span
         ref={measureRef}
         className="pointer-events-none absolute inset-0 -z-10 block overflow-visible whitespace-pre-line opacity-0"
@@ -133,17 +215,98 @@ function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
 export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [previewProject, setPreviewProject] = useState<ProjectsListItem | null>(null);
-  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const previewClearTimeoutRef = useRef<number | null>(null);
-  const previewFadeRaf1Ref = useRef<number | null>(null);
-  const previewFadeRaf2Ref = useRef<number | null>(null);
-
-  const hoveredProject = useMemo(
-    () => projects.find((project) => project._id === hoveredId) ?? null,
-    [hoveredId, projects],
-  );
+  const previewProjectRef = useRef<ProjectsListItem | null>(null);
+  const previewRootRef = useRef<HTMLDivElement | null>(null);
+  const leftLineWrapRef = useRef<HTMLDivElement | null>(null);
+  const listDividerLineRef = useRef<HTMLSpanElement | null>(null);
+  const previewTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const previewModeRef = useRef<"none" | "enter" | "instant">("none");
   const projectsTitle = "Projects";
+
+  const collectPreviewTargets = useCallback(() => {
+    const lines: HTMLElement[] = [];
+
+    const leftLine = leftLineWrapRef.current?.querySelector<HTMLElement>("[data-line-draw]");
+    if (leftLine) lines.push(leftLine);
+    if (listDividerLineRef.current) lines.push(listDividerLineRef.current);
+    if (previewRootRef.current) {
+      lines.push(...Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-line-draw]")));
+    }
+
+    const chars = previewRootRef.current
+      ? Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-project-preview-char]"))
+      : [];
+    const images = previewRootRef.current
+      ? Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-project-preview-image]"))
+      : [];
+
+    return { lines, chars, images };
+  }, []);
+
+  const clearPreviewAnimation = useCallback(() => {
+    previewTimelineRef.current?.kill();
+    previewTimelineRef.current = null;
+  }, []);
+
+  const setPreviewFullyVisible = useCallback(() => {
+    const { lines, chars, images } = collectPreviewTargets();
+    setLinesToFull(lines);
+    gsap.set(chars, { autoAlpha: 1, y: 0 });
+    gsap.set(images, { autoAlpha: 1 });
+  }, [collectPreviewTargets]);
+
+  const animatePreviewOut = useCallback(() => {
+    const currentPreview = previewProjectRef.current;
+    if (!currentPreview) return;
+
+    const { lines, chars, images } = collectPreviewTargets();
+    if (lines.length === 0 && chars.length === 0 && images.length === 0) {
+      setPreviewProject(null);
+      return;
+    }
+
+    const charExitEach = getNormalizedStaggerEach(chars.length, 0.22, 0.0007, 0.008);
+
+    clearPreviewAnimation();
+    previewTimelineRef.current = gsap.timeline({
+      defaults: { ease: "sine.inOut" },
+      onComplete: () => {
+        previewTimelineRef.current = null;
+        setPreviewProject(null);
+      },
+    });
+
+    previewTimelineRef.current.to(
+      lines,
+        {
+          clipPath: (_index: number, target: Element) => getHiddenLineClipPath(target as HTMLElement),
+          WebkitClipPath: (_index: number, target: Element) => getHiddenLineClipPath(target as HTMLElement),
+          duration: 0.36,
+        },
+        0
+      );
+    previewTimelineRef.current.to(
+      chars,
+        {
+          autoAlpha: 0,
+          y: 0,
+          duration: 0.08,
+          stagger: { each: charExitEach, from: "end" },
+          ease: "sine.inOut",
+        },
+        0
+      );
+    previewTimelineRef.current.to(
+      images,
+      {
+        autoAlpha: 0,
+        duration: 0.24,
+        ease: "sine.inOut",
+      },
+      0
+    );
+  }, [clearPreviewAnimation, collectPreviewTargets]);
 
   useLayoutEffect(() => {
     const root = viewportRef.current;
@@ -207,61 +370,96 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   }, []);
 
   useEffect(() => {
+    previewProjectRef.current = previewProject;
+  }, [previewProject]);
+
+  useLayoutEffect(() => {
+    if (previewProject) return;
+
+    const { lines } = collectPreviewTargets();
+    setLinesToHidden(lines);
+  }, [collectPreviewTargets, previewProject]);
+
+  useLayoutEffect(() => {
+    if (!previewProject) return;
+
+    const mode = previewModeRef.current;
+    const { lines, chars, images } = collectPreviewTargets();
+    const charEnterEach = getNormalizedStaggerEach(chars.length, 0.24, 0.0008, 0.009);
+
+    if (mode === "enter") {
+      clearPreviewAnimation();
+      setLinesToHidden(lines);
+      gsap.set(chars, { autoAlpha: 0, y: 8 });
+      gsap.set(images, { autoAlpha: 0 });
+
+      previewTimelineRef.current = gsap.timeline({
+        defaults: { ease: "sine.inOut" },
+        onComplete: () => {
+          previewTimelineRef.current = null;
+          setPreviewFullyVisible();
+        },
+      });
+
+      previewTimelineRef.current.to(
+        lines,
+        {
+          clipPath: FULL_CLIP_PATH,
+          WebkitClipPath: FULL_CLIP_PATH,
+          duration: 0.56,
+          stagger: 0.018,
+          ease: "sine.inOut",
+        },
+        0
+      );
+      previewTimelineRef.current.to(
+        chars,
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.08,
+          stagger: charEnterEach,
+          ease: "sine.inOut",
+        },
+        0.08
+      );
+      previewTimelineRef.current.to(
+        images,
+        {
+          autoAlpha: 1,
+          duration: 0.28,
+          ease: "sine.inOut",
+        },
+        0.12
+      );
+    } else {
+      clearPreviewAnimation();
+      setPreviewFullyVisible();
+    }
+
+    previewModeRef.current = "none";
+  }, [clearPreviewAnimation, collectPreviewTargets, previewProject, setPreviewFullyVisible]);
+
+  useEffect(() => {
     return () => {
-      if (previewClearTimeoutRef.current !== null) {
-        window.clearTimeout(previewClearTimeoutRef.current);
-      }
-      if (previewFadeRaf1Ref.current !== null) {
-        window.cancelAnimationFrame(previewFadeRaf1Ref.current);
-      }
-      if (previewFadeRaf2Ref.current !== null) {
-        window.cancelAnimationFrame(previewFadeRaf2Ref.current);
-      }
+      clearPreviewAnimation();
     };
-  }, []);
+  }, [clearPreviewAnimation]);
 
   const handleHoveredIdChange = (nextHoveredId: string | null) => {
     setHoveredId(nextHoveredId);
-
-    if (previewClearTimeoutRef.current !== null) {
-      window.clearTimeout(previewClearTimeoutRef.current);
-      previewClearTimeoutRef.current = null;
-    }
-    if (previewFadeRaf1Ref.current !== null) {
-      window.cancelAnimationFrame(previewFadeRaf1Ref.current);
-      previewFadeRaf1Ref.current = null;
-    }
-    if (previewFadeRaf2Ref.current !== null) {
-      window.cancelAnimationFrame(previewFadeRaf2Ref.current);
-      previewFadeRaf2Ref.current = null;
-    }
 
     if (nextHoveredId) {
       const nextProject = projects.find((project) => project._id === nextHoveredId) ?? null;
       if (!nextProject) return;
 
+      clearPreviewAnimation();
+      previewModeRef.current = previewProjectRef.current ? "instant" : "enter";
       setPreviewProject(nextProject);
-      if (isPreviewVisible) {
-        setIsPreviewVisible(true);
-        return;
-      }
-
-      setIsPreviewVisible(false);
-      previewFadeRaf1Ref.current = window.requestAnimationFrame(() => {
-        previewFadeRaf2Ref.current = window.requestAnimationFrame(() => {
-          setIsPreviewVisible(true);
-          previewFadeRaf1Ref.current = null;
-          previewFadeRaf2Ref.current = null;
-        });
-      });
       return;
     }
 
-    setIsPreviewVisible(false);
-    previewClearTimeoutRef.current = window.setTimeout(() => {
-      setPreviewProject(null);
-      previewClearTimeoutRef.current = null;
-    }, 300);
+    animatePreviewOut();
   };
 
   return (
@@ -283,9 +481,9 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   </span>
                 ))}
               </h1>
-              <Line
-                className={`mt-6 transition-opacity duration-300 ${hoveredProject ? "opacity-100" : "opacity-0"}`}
-              />
+              <div ref={leftLineWrapRef} className="mt-6">
+                <Line />
+              </div>
             </div>
           </div>
 
@@ -327,87 +525,98 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
           <div className="min-h-0 overflow-hidden pr-6">
             {previewProject ? (
-              <ApothecarySlot
-                direction="row"
-                className={`h-full w-full overflow-hidden transition-opacity duration-300 ${
-                  isPreviewVisible ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                <ApothecarySlot direction="col" width="24%" className="overflow-hidden">
-                  <ApothecarySlot direction="row" height="30%" className="overflow-hidden">
-                    <ApothecaryTaggedText
-                      tag="Kind"
-                      body={previewProject.kind}
-                      className="pt-5"
-                      bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
-                    />
-                  </ApothecarySlot>
-                  <ApothecarySlot direction="row" height="70%" className="overflow-hidden">
-                    <ApothecaryTaggedText
-                      tag="Tags"
-                      body={previewProject.tags}
-                      className="pt-5"
-                      bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
-                    />
-                  </ApothecarySlot>
-                </ApothecarySlot>
-
-                <ApothecarySlot direction="col" width="flex" className="overflow-hidden">
-                  <ApothecarySlot direction="row" className="shrink-0 items-center justify-center px-6 py-3">
-                    <h2 className="m-0 text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
-                      {previewProject.title}
-                    </h2>
+              <div ref={previewRootRef} className="h-full w-full overflow-hidden">
+                <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
+                  <ApothecarySlot direction="col" width="24%" className="overflow-hidden">
+                    <ApothecarySlot direction="row" height="30%" className="overflow-hidden">
+                      <ApothecaryTaggedText
+                        tag={<SplitText value="Kind" id={`${previewProject._id}-kind-tag`} />}
+                        body={<SplitText value={previewProject.kind} id={`${previewProject._id}-kind`} />}
+                        className="pt-5"
+                        bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
+                      />
+                    </ApothecarySlot>
+                    <ApothecarySlot direction="row" height="70%" className="overflow-hidden">
+                      <ApothecaryTaggedText
+                        tag={<SplitText value="Tags" id={`${previewProject._id}-tags-tag`} />}
+                        body={<SplitText value={previewProject.tags} id={`${previewProject._id}-tags`} />}
+                        className="pt-5"
+                        bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
+                      />
+                    </ApothecarySlot>
                   </ApothecarySlot>
 
-                  <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
-                    <ApothecarySlot direction="col" width="56%">
-                      <div className="relative h-full w-full overflow-hidden bg-[#d8d1bf]">
-                        {previewProject.imageUrl ? (
-                          <Image
-                            src={previewProject.imageUrl}
-                            alt={previewProject.title}
-                            fill
-                            sizes="(max-width: 900px) 100vw, 45vw"
-                            className="object-cover"
+                  <ApothecarySlot direction="col" width="flex" className="overflow-hidden">
+                    <ApothecarySlot direction="row" className="shrink-0 items-center justify-center px-6 py-3">
+                      <h2 className="m-0 text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
+                        <SplitText value={previewProject.title} id={`${previewProject._id}-title`} />
+                      </h2>
+                    </ApothecarySlot>
+
+                    <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
+                      <ApothecarySlot direction="col" width="56%">
+                        <div
+                          data-project-preview-image
+                          className="relative h-full w-full overflow-hidden bg-[#d8d1bf]"
+                        >
+                          {previewProject.imageUrl ? (
+                            <Image
+                              src={previewProject.imageUrl}
+                              alt={previewProject.title}
+                              fill
+                              sizes="(max-width: 900px) 100vw, 45vw"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
+                              No Image
+                            </div>
+                          )}
+                        </div>
+                      </ApothecarySlot>
+
+                      <ApothecarySlot direction="col" width="44%" className="overflow-hidden">
+                        <ApothecarySlot direction="row" height="38%" className="overflow-hidden">
+                          <ApothecaryTaggedText
+                            tag={<SplitText value="Date" id={`${previewProject._id}-date-tag`} />}
+                            body={
+                              <SplitText
+                                value={formatPublishedDate(previewProject.publishedAt)}
+                                id={`${previewProject._id}-date`}
+                              />
+                            }
+                            className="pt-5"
+                            bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                           />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
-                            No Image
-                          </div>
-                        )}
-                      </div>
-                    </ApothecarySlot>
-
-                    <ApothecarySlot direction="col" width="44%" className="overflow-hidden">
-                      <ApothecarySlot direction="row" height="38%" className="overflow-hidden">
-                        <ApothecaryTaggedText
-                          tag="Date"
-                          body={formatPublishedDate(previewProject.publishedAt)}
-                          className="pt-5"
-                          bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
-                        />
-                      </ApothecarySlot>
-                      <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
-                        <ApothecaryTaggedText
-                          tag="Abstract"
-                          body={previewProject.notes}
-                          className="pt-5"
-                          bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
-                        />
+                        </ApothecarySlot>
+                        <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
+                          <ApothecaryTaggedText
+                            tag={<SplitText value="Abstract" id={`${previewProject._id}-abstract-tag`} />}
+                            body={<SplitText value={previewProject.notes} id={`${previewProject._id}-abstract`} />}
+                            className="pt-5"
+                            bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
+                          />
+                        </ApothecarySlot>
                       </ApothecarySlot>
                     </ApothecarySlot>
-                  </ApothecarySlot>
 
-                  <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
-                    <ApothecaryTaggedText
-                      tag="Guiding Questions"
-                      body={<QuestionClampedText value={previewProject.guidingQuestions} maxLines={6} />}
-                      className="pt-5"
-                      bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
-                    />
+                    <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
+                      <ApothecaryTaggedText
+                        tag={<SplitText value="Guiding Questions" id={`${previewProject._id}-questions-tag`} />}
+                        body={
+                          <QuestionClampedText
+                            id={`${previewProject._id}-questions`}
+                            value={previewProject.guidingQuestions}
+                            maxLines={6}
+                          />
+                        }
+                        className="pt-5"
+                        bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
+                      />
+                    </ApothecarySlot>
                   </ApothecarySlot>
                 </ApothecarySlot>
-              </ApothecarySlot>
+              </div>
             ) : (
               <div className="h-full w-full" aria-hidden="true" />
             )}
@@ -415,11 +624,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
 
           <section className="relative min-h-0 px-6">
             <span
-              className={`ui-line-v pointer-events-none absolute inset-y-0 left-0 w-[2.5px] transition-opacity duration-300 max-[900px]:hidden ${
-                hoveredProject ? "opacity-100" : "opacity-0"
-              }`}
+              ref={listDividerLineRef}
+              className="ui-line-v pointer-events-none absolute inset-y-0 left-0 w-[2.5px] max-[900px]:hidden"
               data-line-draw="vertical"
               data-line-anchor="start"
+              style={{ clipPath: HIDDEN_VERTICAL_TOP_CLIP_PATH, WebkitClipPath: HIDDEN_VERTICAL_TOP_CLIP_PATH }}
               aria-hidden="true"
             />
             <ProjectsList

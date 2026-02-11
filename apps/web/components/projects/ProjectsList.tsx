@@ -98,7 +98,7 @@ export function ProjectsList({
         </header>
       ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto pt-4 pr-1">
-        <ul className="flex w-full flex-col gap-y-1.5 pb-2">
+        <ul className="flex w-full flex-col pb-2">
           {projects.map((project) => (
             <ProjectItem
               key={project._id}
