@@ -160,7 +160,7 @@ export function SiteNavbar() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[100]">
-      <div className="pointer-events-auto absolute right-0 top-0">
+      <div className="absolute right-0 top-0">
         <button
           type="button"
           onClick={() =>
