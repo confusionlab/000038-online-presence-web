@@ -74,6 +74,10 @@ const toDisplayText = (value: string | null | undefined, fallback = '-') => {
 const setPanelMode = (panel: HTMLDivElement | null, mode: 'side' | 'center') => {
   if (!panel) return;
   panel.setAttribute('data-exp-panel-mode', mode);
+  const panelContent = panel.querySelector<HTMLElement>('[data-exp-panel]');
+  if (panelContent) {
+    panelContent.setAttribute('data-exp-panel-mode', mode);
+  }
 };
 
 const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
@@ -92,6 +96,18 @@ const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
     ),
     lines: Array.from(panel.querySelectorAll<HTMLElement>('[data-line-draw]')),
   };
+};
+
+const buildDetailRevealDelays = (chars: HTMLElement[]) => {
+  const delays: number[] = [];
+  let elapsed = 0;
+
+  for (const char of chars) {
+    delays.push(elapsed);
+    elapsed += char.getAttribute('data-exp-kind') === 'tag' ? 0.012 : 0.0022;
+  }
+
+  return delays;
 };
 
 const getHiddenLineClipPath = (
@@ -466,6 +482,7 @@ export function ExperimentDetailViewport({
       setPanelToSide(nextTargets);
       setPanelToSide(next2Targets);
       const introNameTargets = [...prevTargets.nameChars, ...currentTargets.nameChars, ...nextTargets.nameChars];
+      const currentDetailDelays = buildDetailRevealDelays(currentTargets.detailChars);
       gsap.set(introNameTargets, { autoAlpha: 0, y: 8 });
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 0, y: 14 });
@@ -533,8 +550,8 @@ export function ExperimentDetailViewport({
         {
           autoAlpha: 1,
           y: 0,
-          duration: 0.025,
-          stagger: 0.0025,
+          duration: 0.03,
+          stagger: (index: number) => currentDetailDelays[index] ?? 0,
           ease: 'none',
         },
         '<'
@@ -605,10 +622,10 @@ export function ExperimentDetailViewport({
     const outerSideTargets = direction === 'next' ? next2Targets : previous2Targets;
     const horizontalInsetSide = direction === 'prev' ? 'left' : 'right';
 
-    setPanelMode(panelRefs.current.current, 'side');
     setPanelMode(direction === 'next' ? panelRefs.current.next : panelRefs.current.prev, 'center');
 
     setPanelToSide(outerSideTargets);
+    const enteringDetailDelays = buildDetailRevealDelays(enteringCenterTargets.detailChars);
     gsap.set(enteringCenterTargets.detailChars, { autoAlpha: 0 });
     setLinesToHidden(enteringCenterTargets.lines, horizontalInsetSide);
 
@@ -644,8 +661,9 @@ export function ExperimentDetailViewport({
     slideTimelineRef.current.to(
       leavingCenterTargets.lines,
       {
-        clipPath: (_index, target) => getHiddenLineClipPath(target as HTMLElement, horizontalInsetSide),
-        WebkitClipPath: (_index, target) =>
+        clipPath: (_index: number, target: Element) =>
+          getHiddenLineClipPath(target as HTMLElement, horizontalInsetSide),
+        WebkitClipPath: (_index: number, target: Element) =>
           getHiddenLineClipPath(target as HTMLElement, horizontalInsetSide),
         duration: 0.3,
       },
@@ -661,6 +679,10 @@ export function ExperimentDetailViewport({
       },
       0
     );
+
+    slideTimelineRef.current.call(() => {
+      setPanelMode(panelRefs.current.current, 'side');
+    }, [], 0.2);
 
     slideTimelineRef.current.to(
       enteringCenterTargets.lines,
@@ -681,8 +703,8 @@ export function ExperimentDetailViewport({
       {
         autoAlpha: 1,
         y: 0,
-        duration: 0.025,
-        stagger: 0.0022,
+        duration: 0.03,
+        stagger: (index: number) => enteringDetailDelays[index] ?? 0,
         ease: 'none',
       },
       0.16

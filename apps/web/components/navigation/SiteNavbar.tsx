@@ -187,7 +187,7 @@ export function SiteNavbar() {
           className={`absolute right-8 top-8 z-[101] select-none transition-opacity duration-[400ms] ${
             isOpen
               ? 'pointer-events-none opacity-0 delay-0'
-              : 'cursor-pointer opacity-100 delay-[300ms]'
+              : 'pointer-events-auto cursor-pointer opacity-100 delay-[300ms]'
           }`}
         >
           <Image
