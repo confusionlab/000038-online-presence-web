@@ -4,7 +4,7 @@ import type {ReactNode} from "react";
 const inter = Inter({subsets: ["latin"], weight: ["500", "800"]});
 
 type ApothecaryTaggedTextProps = {
-  tag: string;
+  tag: ReactNode;
   body: ReactNode;
   className?: string;
   tagClassName?: string;
