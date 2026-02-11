@@ -46,6 +46,15 @@ const HIDDEN_HORIZONTAL_CLIP_PATH = 'inset(0% 100% 0% 0%)';
 const HIDDEN_HORIZONTAL_LEFT_CLIP_PATH = 'inset(0% 0% 0% 100%)';
 const HIDDEN_VERTICAL_CLIP_PATH = 'inset(0% 0% 100% 0%)';
 const HOVER_DIRECTION_STORAGE_KEY = 'expDetailHoverDirection';
+const SPLIT_TEXT_TIME_SCALE = 1.5;
+const LINE_IN_TIME_SCALE = 2;
+const LINE_OUT_TIME_SCALE = 1.3;
+const DETAIL_REVEAL_STAGGER_SPAN = 0.24 * SPLIT_TEXT_TIME_SCALE;
+const DETAIL_EXIT_STAGGER_SPAN = 0.16 * SPLIT_TEXT_TIME_SCALE;
+const SPLIT_TEXT_EASE = 'power3.inOut';
+const INTRO_LINE_TEXT_START = 0.06;
+const TAG_CHAR_WEIGHT = 0.012 / 0.0022;
+const BODY_CHAR_WEIGHT = 1;
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   previous2: 'PREVIOUS',
   prev: 'PREVIOUS',
@@ -116,16 +125,29 @@ const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
   };
 };
 
-const buildDetailRevealDelays = (chars: HTMLElement[]) => {
-  const delays: number[] = [];
-  let elapsed = 0;
+const buildDetailRevealDelays = (chars: HTMLElement[], totalSpan = DETAIL_REVEAL_STAGGER_SPAN) => {
+  if (chars.length <= 1) return chars.map(() => 0);
 
-  for (const char of chars) {
-    delays.push(elapsed);
-    elapsed += char.getAttribute('data-exp-kind') === 'tag' ? 0.012 : 0.0022;
+  const weights = chars.map((char) =>
+    char.getAttribute('data-exp-kind') === 'tag' ? TAG_CHAR_WEIGHT : BODY_CHAR_WEIGHT
+  );
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  if (totalWeight <= 0) return chars.map(() => 0);
+
+  const delays: number[] = [];
+  let consumedWeight = 0;
+
+  for (const weight of weights) {
+    delays.push((consumedWeight / totalWeight) * totalSpan);
+    consumedWeight += weight;
   }
 
   return delays;
+};
+
+const getConsistentStaggerEach = (itemCount: number, totalSpan: number) => {
+  if (itemCount <= 1) return 0;
+  return totalSpan / (itemCount - 1);
 };
 
 const getHiddenLineClipPath = (
@@ -593,6 +615,10 @@ export function ExperimentDetailViewport({
       setPanelToSide(next2Targets);
       const introNameTargets = [...prevTargets.nameChars, ...currentTargets.nameChars, ...nextTargets.nameChars];
       const currentDetailDelays = buildDetailRevealDelays(currentTargets.detailChars);
+      const introNameStaggerEach = getConsistentStaggerEach(
+        introNameTargets.length,
+        0.2 * SPLIT_TEXT_TIME_SCALE
+      );
       gsap.set(introNameTargets, { autoAlpha: 0, y: 8 });
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 0, y: 14 });
@@ -620,16 +646,25 @@ export function ExperimentDetailViewport({
         );
       }
 
-      appendLineDraw(timeline, lineTargets, { duration: 0.64, ease: 'power2.out', stagger: 0.02 }, 0.06);
+      appendLineDraw(
+        timeline,
+        lineTargets,
+        {
+          duration: 0.64 * LINE_IN_TIME_SCALE,
+          ease: 'power2.out',
+          stagger: 0.02 * LINE_IN_TIME_SCALE,
+        },
+        INTRO_LINE_TEXT_START
+      );
       timeline.to(
         alwaysVisibleDividers,
         {
           clipPath: FULL_CLIP_PATH,
           WebkitClipPath: FULL_CLIP_PATH,
-          duration: 0.64,
+          duration: 0.64 * LINE_IN_TIME_SCALE,
           ease: 'power2.out',
         },
-        0.06
+        INTRO_LINE_TEXT_START
       );
 
       timeline.to(
@@ -637,11 +672,11 @@ export function ExperimentDetailViewport({
         {
           autoAlpha: 1,
           y: 0,
-          duration: 0.22,
-          stagger: 0.004,
-          ease: 'sine.inOut',
+          duration: 0.28 * SPLIT_TEXT_TIME_SCALE,
+          stagger: { each: introNameStaggerEach },
+          ease: SPLIT_TEXT_EASE,
         },
-        '>-0.24'
+        INTRO_LINE_TEXT_START
       );
 
       timeline.to(
@@ -649,22 +684,26 @@ export function ExperimentDetailViewport({
         {
           clipPath: FULL_CLIP_PATH,
           WebkitClipPath: FULL_CLIP_PATH,
-          duration: 0.24,
+          duration: 0.24 * LINE_IN_TIME_SCALE,
           ease: 'power2.out',
         },
-        '<+0.04'
+        INTRO_LINE_TEXT_START
       );
 
-      timeline.to(
+      timeline.fromTo(
         currentTargets.detailChars,
+        {
+          autoAlpha: 0,
+          y: 6,
+        },
         {
           autoAlpha: 1,
           y: 0,
-          duration: 0.03,
+          duration: 0.16 * SPLIT_TEXT_TIME_SCALE,
           stagger: (index: number) => currentDetailDelays[index] ?? 0,
-          ease: 'sine.inOut',
+          ease: SPLIT_TEXT_EASE,
         },
-        '<'
+        INTRO_LINE_TEXT_START
       );
 
       timeline.eventCallback('onComplete', () => {
@@ -740,7 +779,14 @@ export function ExperimentDetailViewport({
     setPanelMode(direction === 'next' ? panelRefs.current.next : panelRefs.current.prev, 'center');
 
     setPanelToSide(outerSideTargets);
-    const enteringDetailDelays = buildDetailRevealDelays(enteringCenterTargets.detailChars);
+    const enteringDetailDelays = buildDetailRevealDelays(
+      enteringCenterTargets.detailChars,
+      DETAIL_REVEAL_STAGGER_SPAN
+    );
+    const leavingDetailStaggerEach = getConsistentStaggerEach(
+      leavingCenterTargets.detailChars.length,
+      DETAIL_EXIT_STAGGER_SPAN
+    );
     gsap.set(enteringCenterTargets.detailChars, { autoAlpha: 0 });
     setLinesToHidden(enteringCenterTargets.lines, horizontalInsetSide);
 
@@ -755,7 +801,7 @@ export function ExperimentDetailViewport({
         {
           clipPath: HIDDEN_CLIP_PATH,
           WebkitClipPath: HIDDEN_CLIP_PATH,
-          duration: 0.56,
+          duration: 0.56 * LINE_OUT_TIME_SCALE,
         },
         0
       );
@@ -767,7 +813,7 @@ export function ExperimentDetailViewport({
         {
           clipPath: FULL_CLIP_PATH,
           WebkitClipPath: FULL_CLIP_PATH,
-          duration: 0.56,
+          duration: 0.56 * LINE_IN_TIME_SCALE,
         },
         0
       );
@@ -780,7 +826,7 @@ export function ExperimentDetailViewport({
           getHiddenLineClipPath(target as HTMLElement, horizontalInsetSide),
         WebkitClipPath: (_index: number, target: Element) =>
           getHiddenLineClipPath(target as HTMLElement, horizontalInsetSide),
-        duration: 0.3,
+        duration: 0.3 * LINE_OUT_TIME_SCALE,
       },
       0
     );
@@ -788,9 +834,10 @@ export function ExperimentDetailViewport({
       leavingCenterTargets.detailChars,
       {
         autoAlpha: 0,
-        duration: 0.16,
-        stagger: { each: 0.0018, from: 'end' },
-        ease: 'sine.inOut',
+        y: -6,
+        duration: 0.26 * SPLIT_TEXT_TIME_SCALE,
+        stagger: { each: leavingDetailStaggerEach, from: 'end' },
+        ease: SPLIT_TEXT_EASE,
       },
       0
     );
@@ -808,7 +855,7 @@ export function ExperimentDetailViewport({
       {
         clipPath: FULL_CLIP_PATH,
         WebkitClipPath: FULL_CLIP_PATH,
-        duration: 0.3,
+        duration: 0.3 * LINE_IN_TIME_SCALE,
         ease: 'power2.out',
       },
       0.14
@@ -822,9 +869,9 @@ export function ExperimentDetailViewport({
       {
         autoAlpha: 1,
         y: 0,
-        duration: 0.03,
+        duration: 0.16 * SPLIT_TEXT_TIME_SCALE,
         stagger: (index: number) => enteringDetailDelays[index] ?? 0,
-        ease: 'sine.inOut',
+        ease: SPLIT_TEXT_EASE,
       },
       0.16
     );
