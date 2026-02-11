@@ -29,8 +29,11 @@ type ExperimentDetailViewportProps = {
 };
 
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
+type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
 
 const DETAIL_PATH_PATTERN = /^\/experiments\/[^/]+$/;
+const FULL_CLIP_PATH = 'inset(0% 0% 0% 0%)';
+const HIDDEN_CLIP_PATH = 'inset(0% 0% 100% 0%)';
 
 const shouldReduceMotion = () =>
   typeof window !== 'undefined' &&
@@ -99,10 +102,9 @@ function ExperimentColumn({
     >
       <ApothecarySlot
         direction="col"
-        lineVisibility={{ top: true, right: true, bottom: true, left: true }}
         className="h-full w-full bg-transparent"
       >
-        <ApothecarySlot direction="row" className="min-h-[146px]">
+        <ApothecarySlot direction="row" className="min-h-[110px]">
           <ApothecaryTaggedText
             tag="EXPERIMENT"
             body={<TypedText value={toDisplayText(item.name)} id={`${item.slug}-${panelKey}-experiment`} />}
@@ -112,7 +114,7 @@ function ExperimentColumn({
           />
         </ApothecarySlot>
 
-        <ApothecarySlot direction="row" className="min-h-[168px]">
+        <ApothecarySlot direction="row" className="min-h-[126px]">
           <ApothecarySlot direction="col" width="72%">
             <ApothecaryTaggedText
               tag="TAGS"
@@ -124,7 +126,7 @@ function ExperimentColumn({
           </ApothecarySlot>
 
           <ApothecarySlot direction="col" width="28%">
-            <ApothecarySlot direction="row" height="50%" className="min-h-[84px]">
+            <ApothecarySlot direction="row" height="50%" className="min-h-[63px]">
               <ApothecaryTaggedText
                 tag="NO."
                 body={<TypedText value={item.no} id={`${item.slug}-${panelKey}-number`} />}
@@ -134,7 +136,7 @@ function ExperimentColumn({
               />
             </ApothecarySlot>
 
-            <ApothecarySlot direction="row" height="50%" className="min-h-[84px]">
+            <ApothecarySlot direction="row" height="50%" className="min-h-[63px]">
               <ApothecaryTaggedText
                 tag="DATE"
                 body={<TypedText value={toDisplayText(item.date)} id={`${item.slug}-${panelKey}-date`} />}
@@ -146,7 +148,7 @@ function ExperimentColumn({
           </ApothecarySlot>
         </ApothecarySlot>
 
-        <ApothecarySlot direction="row" className="min-h-[154px]">
+        <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
             tag="ATTEMPT"
             body={<TypedText value={toDisplayText(item.attempt)} id={`${item.slug}-${panelKey}-attempt`} />}
@@ -156,7 +158,7 @@ function ExperimentColumn({
           />
         </ApothecarySlot>
 
-        <ApothecarySlot direction="row" className="min-h-[154px]">
+        <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
             tag="FAILURE"
             body={<TypedText value={toDisplayText(item.failure)} id={`${item.slug}-${panelKey}-failure`} />}
@@ -166,7 +168,7 @@ function ExperimentColumn({
           />
         </ApothecarySlot>
 
-        <ApothecarySlot direction="row" className="min-h-[154px]">
+        <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
             tag="LESSON"
             body={<TypedText value={toDisplayText(item.lesson)} id={`${item.slug}-${panelKey}-lesson`} />}
@@ -195,6 +197,12 @@ export function ExperimentDetailViewport({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const slideTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const dividerRefs = useRef<Record<DividerKey, HTMLSpanElement | null>>({
+    previous2Prev: null,
+    prevCurrent: null,
+    currentNext: null,
+    nextNext2: null,
+  });
   const panelRefs = useRef<Record<PanelKey, HTMLDivElement | null>>({
     previous2: null,
     prev: null,
@@ -225,9 +233,12 @@ export function ExperimentDetailViewport({
   }, [pathname]);
 
   useEffect(() => {
-    router.prefetch(`/experiments/${prev.slug}`);
-    router.prefetch(`/experiments/${next.slug}`);
-  }, [next.slug, prev.slug, router]);
+    const relatedSlugs = new Set([previous2.slug, prev.slug, next.slug, next2.slug]);
+
+    relatedSlugs.forEach((relatedSlug) => {
+      router.prefetch(`/experiments/${relatedSlug}`);
+    });
+  }, [next.slug, next2.slug, prev.slug, previous2.slug, router]);
 
   useEffect(
     () => () => {
@@ -254,6 +265,18 @@ export function ExperimentDetailViewport({
 
     const headingTarget = root.querySelector<HTMLElement>('[data-exp-heading]');
     const lineTargets = getLineDrawTargets(root);
+    const dividerTargets = {
+      previous2Prev: dividerRefs.current.previous2Prev,
+      prevCurrent: dividerRefs.current.prevCurrent,
+      currentNext: dividerRefs.current.currentNext,
+      nextNext2: dividerRefs.current.nextNext2,
+    };
+    const alwaysVisibleDividers = [dividerTargets.prevCurrent, dividerTargets.currentNext].filter(
+      (divider): divider is HTMLSpanElement => divider !== null
+    );
+    const hiddenDividers = [dividerTargets.previous2Prev, dividerTargets.nextNext2].filter(
+      (divider): divider is HTMLSpanElement => divider !== null
+    );
 
     const collectPanelTargets = (panel: HTMLDivElement | null) => {
       if (!panel) {
@@ -266,13 +289,9 @@ export function ExperimentDetailViewport({
       };
     };
 
-    const previous2Targets = collectPanelTargets(panelRefs.current.previous2);
     const prevTargets = collectPanelTargets(panelRefs.current.prev);
     const currentTargets = collectPanelTargets(panelRefs.current.current);
     const nextTargets = collectPanelTargets(panelRefs.current.next);
-    const next2Targets = collectPanelTargets(panelRefs.current.next2);
-
-    const hiddenTargets = [...previous2Targets.tags, ...previous2Targets.chars, ...next2Targets.tags, ...next2Targets.chars];
     const visibleTargets = [
       ...prevTargets.tags,
       ...prevTargets.chars,
@@ -284,13 +303,20 @@ export function ExperimentDetailViewport({
 
     const panelWidth = viewport.clientWidth / 3;
     gsap.set(track, { x: -panelWidth });
-    gsap.set(hiddenTargets, { autoAlpha: 0 });
 
     const skipIntro = shouldReduceMotion() || hasCompletedTransition || fromExperimentRoute;
 
     if (skipIntro) {
       gsap.set(lineTargets, {
         clearProps: 'clipPath,WebkitClipPath,willChange',
+      });
+      gsap.set(alwaysVisibleDividers, {
+        clipPath: FULL_CLIP_PATH,
+        WebkitClipPath: FULL_CLIP_PATH,
+      });
+      gsap.set(hiddenDividers, {
+        clipPath: HIDDEN_CLIP_PATH,
+        WebkitClipPath: HIDDEN_CLIP_PATH,
       });
 
       gsap.set(visibleTargets, { autoAlpha: 1 });
@@ -305,6 +331,11 @@ export function ExperimentDetailViewport({
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 0, y: 14 });
       }
+      gsap.set([...alwaysVisibleDividers, ...hiddenDividers], {
+        willChange: 'clip-path',
+        clipPath: HIDDEN_CLIP_PATH,
+        WebkitClipPath: HIDDEN_CLIP_PATH,
+      });
 
       primeLineDraw(lineTargets);
 
@@ -324,6 +355,16 @@ export function ExperimentDetailViewport({
       }
 
       appendLineDraw(timeline, lineTargets, { duration: 0.64, ease: 'power2.out', stagger: 0.02 }, 0.06);
+      timeline.to(
+        alwaysVisibleDividers,
+        {
+          clipPath: FULL_CLIP_PATH,
+          WebkitClipPath: FULL_CLIP_PATH,
+          duration: 0.64,
+          ease: 'power2.out',
+        },
+        0.06
+      );
 
       timeline.to(
         [...prevTargets.tags, ...currentTargets.tags, ...nextTargets.tags],
@@ -360,7 +401,7 @@ export function ExperimentDetailViewport({
     const track = trackRef.current;
     const viewport = viewportRef.current;
     if (!track || !viewport) {
-      router.push(`/experiments/${targetSlug}`);
+      router.push(`/experiments/${targetSlug}`, { scroll: false });
       return;
     }
 
@@ -372,7 +413,7 @@ export function ExperimentDetailViewport({
 
     if (shouldReduceMotion()) {
       window.sessionStorage.setItem(ROUTE_MEMORY_KEYS.experimentTransitionComplete, href);
-      router.push(href);
+      router.push(href, { scroll: false });
       return;
     }
 
@@ -382,14 +423,49 @@ export function ExperimentDetailViewport({
       defaults: { ease: 'power2.inOut' },
       onComplete: () => {
         window.sessionStorage.setItem(ROUTE_MEMORY_KEYS.experimentTransitionComplete, href);
-        router.push(href);
+        router.push(href, { scroll: false });
       },
     });
+
+    const dividerTargets = {
+      previous2Prev: dividerRefs.current.previous2Prev,
+      prevCurrent: dividerRefs.current.prevCurrent,
+      currentNext: dividerRefs.current.currentNext,
+      nextNext2: dividerRefs.current.nextNext2,
+    };
+    const exitingDivider =
+      direction === 'next' ? dividerTargets.prevCurrent : dividerTargets.currentNext;
+    const enteringDivider =
+      direction === 'next' ? dividerTargets.nextNext2 : dividerTargets.previous2Prev;
 
     slideTimelineRef.current.to(track, {
       x: direction === 'next' ? -panelWidth * 2 : 0,
       duration: 0.56,
-    });
+    }, 0);
+
+    if (exitingDivider) {
+      slideTimelineRef.current.to(
+        exitingDivider,
+        {
+          clipPath: HIDDEN_CLIP_PATH,
+          WebkitClipPath: HIDDEN_CLIP_PATH,
+          duration: 0.56,
+        },
+        0
+      );
+    }
+
+    if (enteringDivider) {
+      slideTimelineRef.current.to(
+        enteringDivider,
+        {
+          clipPath: FULL_CLIP_PATH,
+          WebkitClipPath: FULL_CLIP_PATH,
+          duration: 0.56,
+        },
+        0
+      );
+    }
   };
 
   return (
@@ -402,7 +478,7 @@ export function ExperimentDetailViewport({
           Experiments
         </h1>
 
-        <div className="relative mt-10 pb-[3px] pt-10 lg:pt-12">
+        <div className="relative mt-10">
           <span
             className="ui-line-h pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
             data-line-draw="horizontal"
@@ -421,9 +497,40 @@ export function ExperimentDetailViewport({
             data-line-anchor="start"
             aria-hidden="true"
           />
-
-          <div ref={viewportRef} className="relative overflow-hidden pb-8 lg:pb-0">
-            <div ref={trackRef} className="flex min-h-[780px] w-full">
+          <div ref={viewportRef} className="relative overflow-hidden">
+            <div ref={trackRef} className="relative flex min-h-[780px] w-full">
+              <span
+                ref={(node) => {
+                  dividerRefs.current.previous2Prev = node;
+                }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(33.333333%-1.25px)] z-30 w-[2.5px]"
+                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
+                aria-hidden="true"
+              />
+              <span
+                ref={(node) => {
+                  dividerRefs.current.prevCurrent = node;
+                }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(66.666667%-1.25px)] z-30 w-[2.5px]"
+                style={{ clipPath: FULL_CLIP_PATH, WebkitClipPath: FULL_CLIP_PATH }}
+                aria-hidden="true"
+              />
+              <span
+                ref={(node) => {
+                  dividerRefs.current.currentNext = node;
+                }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(100%-1.25px)] z-30 w-[2.5px]"
+                style={{ clipPath: FULL_CLIP_PATH, WebkitClipPath: FULL_CLIP_PATH }}
+                aria-hidden="true"
+              />
+              <span
+                ref={(node) => {
+                  dividerRefs.current.nextNext2 = node;
+                }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(133.333333%-1.25px)] z-30 w-[2.5px]"
+                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
+                aria-hidden="true"
+              />
               <div
                 ref={(node) => {
                   panelRefs.current.previous2 = node;
