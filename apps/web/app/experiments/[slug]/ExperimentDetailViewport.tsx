@@ -31,6 +31,7 @@ type ExperimentDetailViewportProps = {
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
 type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
 type TypedField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'failure' | 'lesson';
+type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
   nameChars: HTMLElement[];
   detailChars: HTMLElement[];
@@ -43,6 +44,13 @@ const HIDDEN_CLIP_PATH = 'inset(0% 0% 100% 0%)';
 const HIDDEN_HORIZONTAL_CLIP_PATH = 'inset(0% 100% 0% 0%)';
 const HIDDEN_HORIZONTAL_LEFT_CLIP_PATH = 'inset(0% 0% 0% 100%)';
 const HIDDEN_VERTICAL_CLIP_PATH = 'inset(0% 0% 100% 0%)';
+const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
+  previous2: 'PREVIOUS',
+  prev: 'PREVIOUS',
+  current: 'NAME',
+  next: 'NEXT',
+  next2: 'NEXT',
+};
 
 const shouldReduceMotion = () =>
   typeof window !== 'undefined' &&
@@ -87,11 +95,11 @@ const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
 
   return {
     nameChars: Array.from(
-      panel.querySelectorAll<HTMLElement>('[data-exp-split-char][data-exp-field="name"][data-exp-kind="body"]')
+      panel.querySelectorAll<HTMLElement>('[data-exp-split-char][data-exp-field="name"]')
     ),
     detailChars: Array.from(
       panel.querySelectorAll<HTMLElement>(
-        '[data-exp-split-char]:not([data-exp-field="name"][data-exp-kind="body"])'
+        '[data-exp-split-char]:not([data-exp-field="name"])'
       )
     ),
     lines: Array.from(panel.querySelectorAll<HTMLElement>('[data-line-draw]')),
@@ -219,12 +227,14 @@ function TypedText({
 function ExperimentColumn({
   item,
   panelKey,
+  nameTagLabel,
   interactive,
   onClick,
   disabled,
 }: {
   item: ExperimentDetailPanelItem;
   panelKey: PanelKey;
+  nameTagLabel: string;
   interactive: boolean;
   onClick?: () => void;
   disabled: boolean;
@@ -255,10 +265,17 @@ function ExperimentColumn({
       >
         <ApothecarySlot direction="row" className="min-h-[110px]">
           <ApothecaryTaggedText
-            tag={<TypedText value="NAME" id={`${item.slug}-${panelKey}-name-tag`} field="name" kind="tag" />}
+            tag={
+              <TypedText
+                value={nameTagLabel}
+                id={`${item.slug}-${panelKey}-name-tag`}
+                field="name"
+                kind="tag"
+              />
+            }
             body={<TypedText value={toDisplayText(item.name)} id={`${item.slug}-${panelKey}-experiment`} field="name" />}
             className="w-full pt-5"
-            tagClassName="exp-tag"
+            tagClassName="exp-tag exp-name-tag"
             bodyClassName="text-[clamp(21px,1.42vw,28px)] leading-[1.15]"
           />
         </ApothecarySlot>
@@ -361,6 +378,11 @@ export function ExperimentDetailViewport({
   });
 
   const [isNavigating, setIsNavigating] = useState(false);
+  const [nameTagLabels, setNameTagLabels] = useState<NameTagLabels>(DEFAULT_NAME_TAG_LABELS);
+
+  useEffect(() => {
+    setNameTagLabels(DEFAULT_NAME_TAG_LABELS);
+  }, [pathname]);
 
   useEffect(() => {
     if (!pathname) return;
@@ -581,6 +603,11 @@ export function ExperimentDetailViewport({
     }
 
     const href = `/experiments/${targetSlug}`;
+    const transitionNameTagLabels: NameTagLabels = {
+      ...DEFAULT_NAME_TAG_LABELS,
+      current: direction === 'next' ? 'PREVIOUS' : 'NEXT',
+      [direction === 'next' ? 'next' : 'prev']: 'NAME',
+    };
 
     setIsNavigating(true);
     introTimelineRef.current?.kill();
@@ -679,6 +706,10 @@ export function ExperimentDetailViewport({
       },
       0
     );
+
+    slideTimelineRef.current.call(() => {
+      setNameTagLabels(transitionNameTagLabels);
+    }, [], 0.2);
 
     slideTimelineRef.current.call(() => {
       setPanelMode(panelRefs.current.current, 'side');
@@ -783,6 +814,7 @@ export function ExperimentDetailViewport({
                 <ExperimentColumn
                   item={previous2}
                   panelKey="previous2"
+                  nameTagLabel={nameTagLabels.previous2}
                   interactive={false}
                   disabled={isNavigating}
                 />
@@ -797,6 +829,7 @@ export function ExperimentDetailViewport({
                 <ExperimentColumn
                   item={prev}
                   panelKey="prev"
+                  nameTagLabel={nameTagLabels.prev}
                   interactive
                   onClick={() => handleNavigate('prev', prev.slug)}
                   disabled={isNavigating}
@@ -812,6 +845,7 @@ export function ExperimentDetailViewport({
                 <ExperimentColumn
                   item={current}
                   panelKey="current"
+                  nameTagLabel={nameTagLabels.current}
                   interactive={false}
                   disabled={isNavigating}
                 />
@@ -826,6 +860,7 @@ export function ExperimentDetailViewport({
                 <ExperimentColumn
                   item={next}
                   panelKey="next"
+                  nameTagLabel={nameTagLabels.next}
                   interactive
                   onClick={() => handleNavigate('next', next.slug)}
                   disabled={isNavigating}
@@ -841,6 +876,7 @@ export function ExperimentDetailViewport({
                 <ExperimentColumn
                   item={next2}
                   panelKey="next2"
+                  nameTagLabel={nameTagLabels.next2}
                   interactive={false}
                   disabled={isNavigating}
                 />
