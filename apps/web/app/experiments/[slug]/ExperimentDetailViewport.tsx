@@ -53,6 +53,7 @@ const DETAIL_REVEAL_STAGGER_SPAN = 0.24 * SPLIT_TEXT_TIME_SCALE;
 const DETAIL_EXIT_STAGGER_SPAN = 0.16 * SPLIT_TEXT_TIME_SCALE;
 const SPLIT_TEXT_EASE = 'power3.inOut';
 const INTRO_LINE_TEXT_START = 0.06;
+const INTRO_START_DELAY_SECONDS = 0.3;
 const TAG_CHAR_WEIGHT = 0.012 / 0.0022;
 const BODY_CHAR_WEIGHT = 1;
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
@@ -562,6 +563,8 @@ export function ExperimentDetailViewport({
     const currentTargets = collectPanelTargets(panelRefs.current.current);
     const nextTargets = collectPanelTargets(panelRefs.current.next);
     const next2Targets = collectPanelTargets(panelRefs.current.next2);
+    const currentLineTargetSet = new Set(currentTargets.lines);
+    const introFrameLineTargets = lineTargets.filter((target) => !currentLineTargetSet.has(target));
     setPanelMode(panelRefs.current.previous2, 'side');
     setPanelMode(panelRefs.current.prev, 'side');
     setPanelMode(panelRefs.current.current, 'center');
@@ -622,9 +625,9 @@ export function ExperimentDetailViewport({
         WebkitClipPath: HIDDEN_CLIP_PATH,
       });
 
-      primeLineDraw(lineTargets);
+      primeLineDraw([...introFrameLineTargets, ...currentTargets.lines]);
 
-      const timeline = gsap.timeline({ defaults: { ease: 'power2.out' } });
+      const timeline = gsap.timeline({ defaults: { ease: 'power2.out' }, paused: true });
       introTimelineRef.current = timeline;
 
       if (headingTarget) {
@@ -641,7 +644,7 @@ export function ExperimentDetailViewport({
 
       appendLineDraw(
         timeline,
-        lineTargets,
+        introFrameLineTargets,
         {
           duration: 0.64 * LINE_IN_TIME_SCALE,
           ease: 'power2.out',
@@ -672,13 +675,13 @@ export function ExperimentDetailViewport({
         INTRO_LINE_TEXT_START
       );
 
-      timeline.to(
+      appendLineDraw(
+        timeline,
         currentTargets.lines,
         {
-          clipPath: FULL_CLIP_PATH,
-          WebkitClipPath: FULL_CLIP_PATH,
           duration: 0.24 * LINE_IN_TIME_SCALE,
           ease: 'power2.out',
+          stagger: 0,
         },
         INTRO_LINE_TEXT_START
       );
@@ -704,7 +707,17 @@ export function ExperimentDetailViewport({
       });
     }, root);
 
+    const introStartTimeoutId = window.setTimeout(() => {
+      const timeline = introTimelineRef.current;
+      if (!timeline) return;
+
+      window.requestAnimationFrame(() => {
+        timeline.play(0);
+      });
+    }, INTRO_START_DELAY_SECONDS * 1000);
+
     return () => {
+      window.clearTimeout(introStartTimeoutId);
       introTimelineRef.current?.kill();
       introTimelineRef.current = null;
       root.classList.remove('exp-intro-pending');
@@ -972,7 +985,7 @@ export function ExperimentDetailViewport({
                   dividerRefs.current.prevCurrent = node;
                 }}
                 className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(66.666667%-1.25px)] z-30 w-[2.5px]"
-                style={{ clipPath: FULL_CLIP_PATH, WebkitClipPath: FULL_CLIP_PATH }}
+                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
                 aria-hidden="true"
               />
               <span
@@ -980,7 +993,7 @@ export function ExperimentDetailViewport({
                   dividerRefs.current.currentNext = node;
                 }}
                 className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(100%-1.25px)] z-30 w-[2.5px]"
-                style={{ clipPath: FULL_CLIP_PATH, WebkitClipPath: FULL_CLIP_PATH }}
+                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
                 aria-hidden="true"
               />
               <span
