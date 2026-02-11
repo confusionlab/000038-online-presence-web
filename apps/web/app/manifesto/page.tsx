@@ -54,20 +54,39 @@ export default function ManifestoPage() {
       const introText = root.querySelector<HTMLElement>("[data-manifesto-intro]");
       const cardsLayer = root.querySelector<HTMLElement>("[data-manifesto-cards-layer]");
       const cardTargets = gsap.utils.toArray<HTMLElement>("[data-manifesto-card]");
+      const spread = [
+        { x: -220, y: -90, rotation: -6 },
+        { x: 10, y: -125, rotation: 1.5 },
+        { x: 210, y: 85, rotation: 5 },
+      ];
+
+      const getSpreadScale = () =>
+        typeof window === "undefined"
+          ? 1
+          : window.innerWidth < 768
+            ? 0.62
+            : window.innerWidth < 1024
+              ? 0.82
+              : 1;
+
+      const getPeekY = () => {
+        if (typeof window === "undefined") return 280;
+        return window.innerHeight * (window.innerWidth < 768 ? 0.42 : 0.5);
+      };
+      const getHiddenY = () => getPeekY() + (typeof window === "undefined" ? 180 : window.innerHeight * 0.3);
 
       gsap.set(wordTargets, { autoAlpha: 0, y: 10 });
       if (crossLine) {
         gsap.set(crossLine, { scaleX: 0, transformOrigin: "left center" });
       }
 
-      gsap.set(cardsLayer, { autoAlpha: 0 });
+      gsap.set(cardsLayer, { autoAlpha: 1 });
       gsap.set(cardTargets, {
-        autoAlpha: 0,
         xPercent: -50,
         yPercent: -50,
         x: 0,
-        y: 0,
-        scale: 0.9,
+        y: getHiddenY(),
+        scale: 0.96,
         rotation: 0,
       });
 
@@ -89,27 +108,47 @@ export default function ManifestoPage() {
       });
 
       if (crossLine) {
-        timeline.to(crossLine, { scaleX: 1, duration: 0.42, ease: "power2.inOut" }, ">+=0.3");
+        timeline.to(crossLine, { scaleX: 1, duration: 0.42, ease: "power2.inOut" }, ">-=0.2");
       }
+
+      const handlePeekIn = () => {
+        if (revealedRef.current) return;
+        const spreadScale = getSpreadScale();
+        const peekY = getPeekY();
+
+        gsap.to(cardTargets, {
+          x: (index) => (spread[index]?.x ?? 0) * spreadScale * 0.55,
+          y: (index) => peekY + (spread[index]?.y ?? 0) * 0.06,
+          rotation: (index) => (spread[index]?.rotation ?? 0) * 1.05,
+          scale: 0.98,
+          duration: 0.42,
+          stagger: 0.03,
+          ease: "power3.out",
+          overwrite: true,
+        });
+      };
+
+      const handlePeekOut = () => {
+        if (revealedRef.current) return;
+        const hiddenY = getHiddenY();
+
+        gsap.to(cardTargets, {
+          x: 0,
+          y: hiddenY,
+          rotation: 0,
+          scale: 0.96,
+          duration: 0.28,
+          stagger: 0.02,
+          ease: "power2.in",
+          overwrite: true,
+        });
+      };
 
       const handleReveal = () => {
         if (revealedRef.current) return;
         revealedRef.current = true;
 
-        const spread = [
-          { x: -220, y: -90, rotation: -14 },
-          { x: 10, y: -125, rotation: 3 },
-          { x: 210, y: 85, rotation: 11 },
-        ];
-
-        const spreadScale =
-          typeof window === "undefined"
-            ? 1
-            : window.innerWidth < 768
-              ? 0.62
-              : window.innerWidth < 1024
-                ? 0.82
-                : 1;
+        const spreadScale = getSpreadScale();
 
         const revealTimeline = gsap.timeline({ defaults: { ease: "power2.out" } });
 
@@ -122,39 +161,41 @@ export default function ManifestoPage() {
         }
 
         revealTimeline.to(
-          cardsLayer,
+          cardTargets,
           {
-            autoAlpha: 1,
-            duration: 0.25,
+            x: (index) => spread[index]?.x * spreadScale,
+            y: (index) => spread[index]?.y * spreadScale,
+            rotation: (index) => spread[index]?.rotation,
+            scale: 1,
+            duration: 0.78,
+            stagger: 0.04,
+            ease: "power3.out",
+            onComplete: () => {
+              draggableInstancesRef.current.forEach((instance) => instance.kill());
+              draggableInstancesRef.current = Draggable.create(cardTargets, {
+                type: "x,y",
+                edgeResistance: 0.75,
+                dragClickables: true,
+                minimumMovement: 2,
+              });
+            },
           },
-          "<+=0.08",
+          introText ? "<" : 0,
         );
-
-        revealTimeline.to(cardTargets, {
-          x: (index) => spread[index]?.x * spreadScale,
-          y: (index) => spread[index]?.y * spreadScale,
-          rotation: (index) => spread[index]?.rotation,
-          autoAlpha: 1,
-          scale: 1,
-          duration: 0.78,
-          stagger: 0.04,
-          ease: "power3.out",
-          onComplete: () => {
-            draggableInstancesRef.current.forEach((instance) => instance.kill());
-            draggableInstancesRef.current = Draggable.create(cardTargets, {
-              type: "x,y",
-              edgeResistance: 0.75,
-              dragClickables: true,
-              minimumMovement: 2,
-            });
-          },
-        });
       };
 
       hereButton?.addEventListener("click", handleReveal);
+      hereButton?.addEventListener("mouseenter", handlePeekIn);
+      hereButton?.addEventListener("mouseleave", handlePeekOut);
+      hereButton?.addEventListener("focus", handlePeekIn);
+      hereButton?.addEventListener("blur", handlePeekOut);
 
       return () => {
         hereButton?.removeEventListener("click", handleReveal);
+        hereButton?.removeEventListener("mouseenter", handlePeekIn);
+        hereButton?.removeEventListener("mouseleave", handlePeekOut);
+        hereButton?.removeEventListener("focus", handlePeekIn);
+        hereButton?.removeEventListener("blur", handlePeekOut);
         draggableInstancesRef.current.forEach((instance) => instance.kill());
         draggableInstancesRef.current = [];
       };
@@ -209,7 +250,7 @@ export default function ManifestoPage() {
             data-manifesto-here
             data-manifesto-word
             data-manifesto-part="body"
-            className="inline-block appearance-none border-0 bg-transparent p-0 align-baseline font-inherit text-inherit underline decoration-[1.5px] underline-offset-[2px] hover:opacity-70"
+            className="inline-block cursor-pointer appearance-none border-0 bg-transparent p-0 align-baseline font-inherit text-inherit underline decoration-[1.5px] underline-offset-[2px] hover:opacity-70"
           >
             here
           </button>
@@ -221,41 +262,54 @@ export default function ManifestoPage() {
       <section
         data-manifesto-cards-layer
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 opacity-0 invisible"
+        className="pointer-events-none absolute inset-0 z-10"
       >
         <div
           data-manifesto-card
-          className="pointer-events-auto absolute left-1/2 top-1/2 w-[min(34vw,260px)] min-w-[180px] select-none rounded-sm border border-black/30 bg-[#f6f1e8] p-4 shadow-[0_14px_28px_rgba(0,0,0,0.14)] will-change-transform touch-none"
+          className="pointer-events-auto absolute left-1/2 top-1/2 w-[min(52vw,360px)] min-w-[220px] max-w-[360px] select-none bg-[#f3c8be] p-[clamp(0.9rem,1.8vw,1.35rem)] shadow-[0_7px_16px_rgba(0,0,0,0.12)] will-change-transform touch-none"
         >
-          <p className="font-['ConfusionSansCustom',sans-serif] text-[0.7rem] uppercase tracking-[0.08em] text-black/70">
-            Attempt 01
+          <p className="[font-family:'TypewriterCustom','Courier_New',monospace] text-[0.63rem] tracking-[0.045em] text-black/75">
+            CFL-manifesto #01
           </p>
-          <p className="mt-2 text-[clamp(0.9rem,0.65vw+0.7rem,1.05rem)] leading-[1.2]">
-            Build a single principle and ignore everything else.
+          <p className="mt-[clamp(0.5rem,0.9vw,0.75rem)] [font-family:'TypewriterCustom','Courier_New',monospace] text-[clamp(0.82rem,0.62vw+0.62rem,1.12rem)] leading-[1.18] tracking-[0.006em] text-black/90">
+            <span className="block font-semibold">Methodical confusion.</span>
+            <span className="mt-2 block">
+              Confusion + Lab is a paradox. Disciplined chaos. Precise unknown. Engineered serendipity.
+              Creativity cannot be manufactured, nor is it a roll of the dice. We innovate by rigorously
+              prototyping our confusion.
+            </span>
           </p>
         </div>
 
         <div
           data-manifesto-card
-          className="pointer-events-auto absolute left-1/2 top-1/2 w-[min(34vw,260px)] min-w-[180px] select-none rounded-sm border border-black/30 bg-[#efe8dc] p-4 shadow-[0_14px_28px_rgba(0,0,0,0.14)] will-change-transform touch-none"
+          className="pointer-events-auto absolute left-1/2 top-1/2 w-[min(52vw,360px)] min-w-[220px] max-w-[360px] select-none bg-[#f2de86] p-[clamp(0.9rem,1.8vw,1.35rem)] shadow-[0_7px_16px_rgba(0,0,0,0.12)] will-change-transform touch-none"
         >
-          <p className="font-['ConfusionSansCustom',sans-serif] text-[0.7rem] uppercase tracking-[0.08em] text-black/70">
-            Attempt 02
+          <p className="[font-family:'TypewriterCustom','Courier_New',monospace] text-[0.63rem] tracking-[0.045em] text-black/75">
+            CFL-manifesto #02
           </p>
-          <p className="mt-2 text-[clamp(0.9rem,0.65vw+0.7rem,1.05rem)] leading-[1.2]">
-            Draft a map, then redraw it every morning.
+          <p className="mt-[clamp(0.5rem,0.9vw,0.75rem)] [font-family:'TypewriterCustom','Courier_New',monospace] text-[clamp(0.82rem,0.62vw+0.62rem,1.12rem)] leading-[1.18] tracking-[0.006em] text-black/90">
+            <span className="block font-semibold">Interdisciplinary fusion.</span>
+            <span className="mt-2 block">
+              We fuse what the status quo deems incompatible. In that collision, we find uncanny
+              opportunities. We collaborate with poets and engineers, executives and pirates.
+            </span>
           </p>
         </div>
 
         <div
           data-manifesto-card
-          className="pointer-events-auto absolute left-1/2 top-1/2 w-[min(34vw,260px)] min-w-[180px] select-none rounded-sm border border-black/30 bg-[#f3ebde] p-4 shadow-[0_14px_28px_rgba(0,0,0,0.14)] will-change-transform touch-none"
+          className="pointer-events-auto absolute left-1/2 top-1/2 w-[min(52vw,360px)] min-w-[220px] max-w-[360px] select-none bg-[#f1a648] p-[clamp(0.9rem,1.8vw,1.35rem)] shadow-[0_7px_16px_rgba(0,0,0,0.12)] will-change-transform touch-none"
         >
-          <p className="font-['ConfusionSansCustom',sans-serif] text-[0.7rem] uppercase tracking-[0.08em] text-black/70">
-            Attempt 03
+          <p className="[font-family:'TypewriterCustom','Courier_New',monospace] text-[0.63rem] tracking-[0.045em] text-black/75">
+            CFL-manifesto #03
           </p>
-          <p className="mt-2 text-[clamp(0.9rem,0.65vw+0.7rem,1.05rem)] leading-[1.2]">
-            Keep contradiction visible and keep moving anyway.
+          <p className="mt-[clamp(0.5rem,0.9vw,0.75rem)] [font-family:'TypewriterCustom','Courier_New',monospace] text-[clamp(0.82rem,0.62vw+0.62rem,1.12rem)] leading-[1.18] tracking-[0.006em] text-black/90">
+            <span className="block font-semibold">Emotional technology.</span>
+            <span className="mt-2 block">
+              We make technology like a homemade apple pie. We craft each interaction as a love letter.
+              We embody it with such palpable humanity you&apos;d want to dance with it.
+            </span>
           </p>
         </div>
       </section>

@@ -1,52 +1,84 @@
 import { notFound } from 'next/navigation';
-import { PortableText } from 'next-sanity';
 
-import { HorizontalLineSectionInfo } from '@/components/HorizontalLineSectionInfo';
-import { portableTextComponents } from '@/components/portableTextComponents';
 import { client } from '@/sanity/client';
 
-const EXPERIMENT_QUERY = `*[
+import {
+  ExperimentDetailViewport,
+  type ExperimentDetailCurrentItem,
+  type ExperimentDetailNavItem,
+} from './ExperimentDetailViewport';
+
+const EXPERIMENTS_QUERY = `*[
   _type == "experiment"
-  && slug.current == $slug
-][0]{
+  && defined(slug.current)
+  && defined(name)
+  && defined(date)
+]|order(date desc){
   _id,
+  slug,
   name,
   date,
   tag,
   attempt,
   failure,
-  lesson,
-  body
+  lesson
 }`;
 
 const options = { next: { revalidate: 30 } };
 
-type ExperimentDocument = {
+type RawExperiment = {
+  _id: string;
+  slug?: { current?: string } | null;
   name?: string | null;
   date?: string | null;
   tag?: string | null;
   attempt?: string | null;
   failure?: string | null;
   lesson?: string | null;
-  body?: unknown;
 };
 
-const formatDate = (dateValue?: string | null) => {
-  if (typeof dateValue !== 'string') return '';
+type ExperimentListItem = {
+  _id: string;
+  slug: string;
+  name: string;
+  date: string;
+  tag: string;
+  attempt: string;
+  failure: string;
+  lesson: string;
+};
 
+const cleanText = (value?: string | null, fallback = '') => {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : fallback;
+};
+
+const formatDate = (dateValue: string) => {
   const parts = dateValue.split('-');
-  if (parts.length !== 3) return dateValue;
+  if (parts.length !== 3) return cleanText(dateValue, '-');
 
   const [year, month, day] = parts;
-  if (!year || !month || !day) return dateValue;
+  if (!year || !month || !day) return cleanText(dateValue, '-');
 
   return `${year.slice(-2)}.${month}.${day}`;
 };
 
-const cleanText = (value?: string | null) => {
-  if (typeof value !== 'string') return '';
-  return value.trim();
-};
+const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailCurrentItem => ({
+  slug: item.slug,
+  name: item.name,
+  no: String(index + 1).padStart(5, '0'),
+  date: formatDate(item.date),
+  tag: item.tag,
+  attempt: item.attempt,
+  failure: item.failure,
+  lesson: item.lesson,
+});
+
+const toNavItem = (item: ExperimentListItem): ExperimentDetailNavItem => ({
+  slug: item.slug,
+  name: item.name,
+});
 
 export default async function ExperimentPage({
   params,
@@ -54,40 +86,47 @@ export default async function ExperimentPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const experiment = await client.fetch<ExperimentDocument | null>(
-    EXPERIMENT_QUERY,
-    { slug },
-    options,
-  );
+  const rawExperiments = await client.fetch<RawExperiment[]>(EXPERIMENTS_QUERY, {}, options);
 
-  if (!experiment) {
+  const experiments = rawExperiments.flatMap((experiment) => {
+    const nextSlug = cleanText(experiment.slug?.current);
+    const nextName = cleanText(experiment.name);
+    const nextDate = cleanText(experiment.date);
+
+    if (!nextSlug || !nextName || !nextDate) {
+      return [];
+    }
+
+    return [
+      {
+        _id: experiment._id,
+        slug: nextSlug,
+        name: nextName,
+        date: nextDate,
+        tag: cleanText(experiment.tag, '-'),
+        attempt: cleanText(experiment.attempt, '-'),
+        failure: cleanText(experiment.failure, '-'),
+        lesson: cleanText(experiment.lesson, '-'),
+      },
+    ];
+  });
+
+  if (experiments.length === 0) {
     notFound();
   }
 
-  const title = cleanText(experiment.name) || slug;
-  const date = formatDate(experiment.date);
-  const tag = cleanText(experiment.tag);
-  const attempt = cleanText(experiment.attempt);
-  const failure = cleanText(experiment.failure);
-  const lesson = cleanText(experiment.lesson);
+  const currentIndex = experiments.findIndex((experiment) => experiment.slug === slug);
 
-  return (
-    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-10 px-4 py-8">
-      <section>
-        <p className="text-sm uppercase tracking-[0.08em] text-[#5b5b5b]">{date}</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#141414]">{title}</h1>
-        {tag && <p className="mt-3 text-base text-[#3f3f3f]">{tag}</p>}
-      </section>
+  if (currentIndex === -1) {
+    notFound();
+  }
 
-      {attempt && <HorizontalLineSectionInfo headingLines={['Attempt']} body={attempt} />}
-      {failure && <HorizontalLineSectionInfo headingLines={['Failure']} body={failure} />}
-      {lesson && <HorizontalLineSectionInfo headingLines={['Lesson']} body={lesson} />}
+  const previousIndex = (currentIndex - 1 + experiments.length) % experiments.length;
+  const nextIndex = (currentIndex + 1) % experiments.length;
 
-      {Array.isArray(experiment.body) && experiment.body.length > 0 && (
-        <section className="prose max-w-none [&>*+*]:mt-10">
-          <PortableText value={experiment.body} components={portableTextComponents} />
-        </section>
-      )}
-    </main>
-  );
+  const current = toViewModel(experiments[currentIndex]!, currentIndex);
+  const prev = toNavItem(experiments[previousIndex]!);
+  const next = toNavItem(experiments[nextIndex]!);
+
+  return <ExperimentDetailViewport current={current} prev={prev} next={next} />;
 }
