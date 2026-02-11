@@ -33,6 +33,7 @@
   src: url('/fonts/typewriter.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
+  size-adjust: 85%;
 }
 
 :root {

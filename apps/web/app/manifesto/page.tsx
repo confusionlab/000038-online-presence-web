@@ -55,9 +55,9 @@ export default function ManifestoPage() {
       const cardsLayer = root.querySelector<HTMLElement>("[data-manifesto-cards-layer]");
       const cardTargets = gsap.utils.toArray<HTMLElement>("[data-manifesto-card]");
       const spread = [
-        { x: -220, y: -90, rotation: -6 },
-        { x: 10, y: -125, rotation: 1.5 },
-        { x: 210, y: 85, rotation: 5 },
+        { x: -128, y: 59, rotation: -4.6 },
+        { x: 18, y: -114, rotation: 1.8 },
+        { x: 188, y: 82, rotation: 5.3 },
       ];
 
       const getSpreadScale = () =>

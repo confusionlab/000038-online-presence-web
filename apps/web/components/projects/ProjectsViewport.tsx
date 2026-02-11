@@ -27,6 +27,109 @@ const formatPublishedDate = (rawDate: string | null) => {
   }).format(parsed);
 };
 
+const QUESTION_SENTENCE_SEPARATOR = "?";
+
+const toQuestionSentences = (value: string) => {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (normalized.length === 0) return [];
+
+  if (!normalized.includes(QUESTION_SENTENCE_SEPARATOR)) {
+    return [normalized];
+  }
+
+  return normalized
+    .split(QUESTION_SENTENCE_SEPARATOR)
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0)
+    .map((segment) => `${segment}${QUESTION_SENTENCE_SEPARATOR}`);
+};
+
+type QuestionClampedTextProps = {
+  value: string;
+  maxLines: number;
+};
+
+function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
+  const rootRef = useRef<HTMLSpanElement | null>(null);
+  const measureRef = useRef<HTMLSpanElement | null>(null);
+  const [displayValue, setDisplayValue] = useState(value);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const measure = measureRef.current;
+    if (!root || !measure) return;
+
+    const sentences = toQuestionSentences(value);
+    let rafId: number | null = null;
+
+    const calculate = () => {
+      if (sentences.length === 0) {
+        setDisplayValue("");
+        return;
+      }
+
+      const computedStyles = window.getComputedStyle(root);
+      const lineHeight = Number.parseFloat(computedStyles.lineHeight);
+      if (!Number.isFinite(lineHeight) || lineHeight <= 0) {
+        setDisplayValue(value);
+        return;
+      }
+
+      const maxHeight = lineHeight * maxLines + 0.5;
+      const renderSentences = (count: number) => sentences.slice(0, count).join(" ");
+      const fits = (count: number) => {
+        measure.textContent = renderSentences(count);
+        return measure.scrollHeight <= maxHeight;
+      };
+
+      if (fits(sentences.length)) {
+        setDisplayValue(renderSentences(sentences.length));
+        return;
+      }
+
+      let low = 1;
+      let high = sentences.length;
+      let best = 0;
+
+      while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+        if (fits(mid)) {
+          best = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+
+      setDisplayValue(best > 0 ? renderSentences(best) : sentences[0] ?? value);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(calculate);
+    });
+
+    resizeObserver.observe(root);
+    rafId = window.requestAnimationFrame(calculate);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+    };
+  }, [maxLines, value]);
+
+  return (
+    <span ref={rootRef} className="relative block w-full">
+      <span>{displayValue}</span>
+      <span
+        ref={measureRef}
+        className="pointer-events-none absolute inset-0 -z-10 block overflow-visible whitespace-pre-line opacity-0"
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
+
 export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [previewProject, setPreviewProject] = useState<ProjectsListItem | null>(null);
@@ -298,7 +401,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                     <ApothecaryTaggedText
                       tag="Guiding Questions"
-                      body={previewProject.guidingQuestions}
+                      body={<QuestionClampedText value={previewProject.guidingQuestions} maxLines={6} />}
                       className="pt-5"
                       bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                     />

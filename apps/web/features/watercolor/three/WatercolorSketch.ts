@@ -151,7 +151,7 @@ export class WatercolorSketch {
     this.whiteScene = new THREE.Scene();
     this.whiteBackground = new THREE.Mesh(
       new THREE.PlaneGeometry(100, 100),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
+      new THREE.MeshBasicMaterial({ color: 0xf6f5ef })
     );
     this.whiteBackground.position.z = -1;
     this.whiteScene.add(this.whiteBackground);

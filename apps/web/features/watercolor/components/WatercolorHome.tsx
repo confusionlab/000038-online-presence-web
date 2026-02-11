@@ -193,7 +193,7 @@ export function WatercolorHome() {
 
   return (
     <main
-      className={`relative min-h-dvh w-screen overflow-hidden bg-[#f8f8f3] ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+      className={`relative min-h-dvh w-screen overflow-hidden bg-[#f6f5ef] ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
@@ -205,8 +205,8 @@ export function WatercolorHome() {
       </div>
 
       <div
-        className={`pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-contain bg-repeat ${
-          isCoarsePointer ? 'opacity-30 mix-blend-normal' : 'opacity-50 mix-blend-multiply'
+        className={`pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat ${
+          isCoarsePointer ? 'opacity-35 mix-blend-normal' : 'opacity-65 mix-blend-multiply'
         }`}
         aria-hidden="true"
       />
@@ -225,7 +225,8 @@ export function WatercolorHome() {
           />
           {showClickHint && (
             <span
-              className="absolute right-[16%] bottom-[12%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-[var(--font-space-mono)] text-[10px] text-[#2a2a2a] max-[768px]:right-[12%] max-[768px]:bottom-[14%]"
+              className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
+              style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
             >
               {isCoarsePointer ? 'tap' : 'click'}
             </span>
