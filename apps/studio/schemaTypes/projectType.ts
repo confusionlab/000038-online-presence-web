@@ -42,6 +42,29 @@ export const projectType = defineType({
       type: 'string',
     }),
     defineField({
+      name: 'tags',
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'tag'}]}],
+      options: {
+        layout: 'tags',
+      },
+      validation: (rule) =>
+        rule.custom((value) => {
+          if (!Array.isArray(value)) return true
+
+          const seen = new Set<string>()
+          for (const entry of value) {
+            if (!entry || typeof entry !== 'object') continue
+            const ref = '_ref' in entry ? (entry._ref as unknown) : null
+            if (typeof ref !== 'string') continue
+            if (seen.has(ref)) return 'Duplicate tags are not allowed'
+            seen.add(ref)
+          }
+
+          return true
+        }),
+    }),
+    defineField({
       name: 'body',
       type: 'array',
       of: [

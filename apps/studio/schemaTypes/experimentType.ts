@@ -23,7 +23,34 @@ export const experimentType = defineType({
     }),
     defineField({
       name: 'tag',
+      title: 'Legacy tag text',
       type: 'string',
+      description: 'Deprecated. Use Tags below.',
+      hidden: true,
+      readOnly: true,
+    }),
+    defineField({
+      name: 'tags',
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'tag'}]}],
+      options: {
+        layout: 'tags',
+      },
+      validation: (rule) =>
+        rule.custom((value) => {
+          if (!Array.isArray(value)) return true
+
+          const seen = new Set<string>()
+          for (const entry of value) {
+            if (!entry || typeof entry !== 'object') continue
+            const ref = '_ref' in entry ? (entry._ref as unknown) : null
+            if (typeof ref !== 'string') continue
+            if (seen.has(ref)) return 'Duplicate tags are not allowed'
+            seen.add(ref)
+          }
+
+          return true
+        }),
     }),
     defineField({
       name: 'attempt',
@@ -59,10 +86,15 @@ export const experimentType = defineType({
     select: {
       title: 'name',
       date: 'date',
-      tag: 'tag',
+      tags: 'tags',
+      legacyTag: 'tag',
     },
-    prepare(selection) {
-      const subtitleParts = [selection.date, selection.tag].filter(Boolean)
+    prepare(selection: {title?: string; date?: string; tags?: {_ref?: string}[]; legacyTag?: string}) {
+      const hasTags = Array.isArray(selection.tags) && selection.tags.length > 0
+      const tagSummary = hasTags
+        ? `${selection.tags?.length ?? 0} tag${(selection.tags?.length ?? 0) === 1 ? '' : 's'}`
+        : selection.legacyTag
+      const subtitleParts = [selection.date, tagSummary].filter(Boolean)
       return {
         title: selection.title || 'Untitled experiment',
         subtitle: subtitleParts.join(' • '),

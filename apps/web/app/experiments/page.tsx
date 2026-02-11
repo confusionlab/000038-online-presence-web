@@ -36,6 +36,7 @@ const EXPERIMENTS_QUERY = `*[
   slug,
   name,
   date,
+  "tagTitles": tags[]->title,
   tag,
   "imageUrl": select(
     image.asset->mimeType match "image/*" => image.asset->url,
@@ -50,8 +51,27 @@ type RawExperiment = {
   slug?: { current?: string } | null;
   name?: string | null;
   date?: string | null;
+  tagTitles?: string[] | null;
   tag?: string | null;
   imageUrl?: string | null;
+};
+
+const normalizeTags = (tagTitles: unknown, legacyTag: unknown) => {
+  if (Array.isArray(tagTitles)) {
+    const values = tagTitles
+      .filter((value): value is string => typeof value === 'string')
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+
+    if (values.length > 0) return values.join(', ');
+  }
+
+  if (typeof legacyTag === 'string') {
+    const trimmed = legacyTag.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+
+  return '-';
 };
 
 const formatDate = (dateValue: string) => {
@@ -88,7 +108,7 @@ export default async function ExperimentsPage() {
         slug,
         name,
         date: formatDate(date),
-        tag: experiment.tag?.trim() || '-',
+        tag: normalizeTags(experiment.tagTitles, experiment.tag),
         imageUrl: experiment.imageUrl?.trim() || pickStableMockImage(experiment._id),
       },
     ];
