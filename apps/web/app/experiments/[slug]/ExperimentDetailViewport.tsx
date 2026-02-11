@@ -45,12 +45,21 @@ const HIDDEN_CLIP_PATH = 'inset(0% 0% 100% 0%)';
 const HIDDEN_HORIZONTAL_CLIP_PATH = 'inset(0% 100% 0% 0%)';
 const HIDDEN_HORIZONTAL_LEFT_CLIP_PATH = 'inset(0% 0% 0% 100%)';
 const HIDDEN_VERTICAL_CLIP_PATH = 'inset(0% 0% 100% 0%)';
+const HOVER_DIRECTION_STORAGE_KEY = 'expDetailHoverDirection';
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   previous2: 'PREVIOUS',
   prev: 'PREVIOUS',
   current: 'NAME',
   next: 'NEXT',
   next2: 'NEXT',
+};
+
+const readPersistedHoverDirection = (): ExperimentNavDirection | null => {
+  if (typeof window === 'undefined') return null;
+
+  const storage = window.sessionStorage;
+  const storedDirection = storage.getItem(HOVER_DIRECTION_STORAGE_KEY);
+  return storedDirection === 'prev' || storedDirection === 'next' ? storedDirection : null;
 };
 
 const shouldReduceMotion = () =>
@@ -360,6 +369,7 @@ export function ExperimentDetailViewport({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const prevHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const nextHoverZoneRef = useRef<HTMLButtonElement | null>(null);
+  const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const slideTimelineRef = useRef<gsap.core.Timeline | null>(null);
@@ -378,8 +388,31 @@ export function ExperimentDetailViewport({
   });
 
   const [nameTagLabels, setNameTagLabels] = useState<NameTagLabels>(DEFAULT_NAME_TAG_LABELS);
-  const [hoveredNavDirection, setHoveredNavDirection] = useState<ExperimentNavDirection | null>(null);
+  const [hoveredNavDirection, setHoveredNavDirection] = useState<ExperimentNavDirection | null>(
+    () => readPersistedHoverDirection()
+  );
   const navigationLockRef = useRef(false);
+  const setPersistentHoveredNavDirection = (
+    value:
+      | ExperimentNavDirection
+      | null
+      | ((currentDirection: ExperimentNavDirection | null) => ExperimentNavDirection | null)
+  ) => {
+    setHoveredNavDirection((currentDirection) => {
+      const nextDirection = typeof value === 'function' ? value(currentDirection) : value;
+
+      if (typeof window !== 'undefined') {
+        const storage = window.sessionStorage;
+        if (nextDirection) {
+          storage.setItem(HOVER_DIRECTION_STORAGE_KEY, nextDirection);
+        } else {
+          storage.removeItem(HOVER_DIRECTION_STORAGE_KEY);
+        }
+      }
+
+      return nextDirection;
+    });
+  };
 
   useEffect(() => {
     if (!pathname) return;
@@ -408,16 +441,36 @@ export function ExperimentDetailViewport({
       const nextZone = nextHoverZoneRef.current;
 
       if (nextZone?.matches(':hover')) {
-        setHoveredNavDirection('next');
+        setPersistentHoveredNavDirection('next');
         return;
       }
 
       if (prevZone?.matches(':hover')) {
-        setHoveredNavDirection('prev');
+        setPersistentHoveredNavDirection('prev');
         return;
       }
 
-      setHoveredNavDirection(null);
+      const pointerPosition = lastPointerPositionRef.current;
+      if (pointerPosition) {
+        const pointedElement = document.elementFromPoint(
+          pointerPosition.x,
+          pointerPosition.y
+        ) as HTMLElement | null;
+
+        if (pointedElement) {
+          if (nextZone?.contains(pointedElement)) {
+            setPersistentHoveredNavDirection('next');
+            return;
+          }
+
+          if (prevZone?.contains(pointedElement)) {
+            setPersistentHoveredNavDirection('prev');
+            return;
+          }
+        }
+      }
+
+      setPersistentHoveredNavDirection(null);
     };
 
     const rafId = window.requestAnimationFrame(syncHoverState);
@@ -441,6 +494,18 @@ export function ExperimentDetailViewport({
     },
     []
   );
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      lastPointerPositionRef.current = { x: event.clientX, y: event.clientY };
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -618,6 +683,7 @@ export function ExperimentDetailViewport({
   const handleNavigate = (direction: ExperimentNavDirection, targetSlug: string) => {
     if (navigationLockRef.current) return;
     navigationLockRef.current = true;
+    setPersistentHoveredNavDirection(direction);
     const track = trackRef.current;
     const viewport = viewportRef.current;
     if (!track || !viewport) {
@@ -800,18 +866,19 @@ export function ExperimentDetailViewport({
               className="absolute inset-y-0 left-0 z-30 w-1/3 cursor-pointer border-0 bg-transparent p-0"
               aria-label="Go to previous experiment"
               onMouseEnter={() => {
-                setHoveredNavDirection('prev');
+                setPersistentHoveredNavDirection('prev');
               }}
               onMouseLeave={() => {
-                setHoveredNavDirection((currentDirection) =>
+                setPersistentHoveredNavDirection((currentDirection) =>
                   currentDirection === 'prev' ? null : currentDirection
                 );
               }}
               onFocus={() => {
-                setHoveredNavDirection('prev');
+                setPersistentHoveredNavDirection('prev');
               }}
               onBlur={() => {
-                setHoveredNavDirection((currentDirection) =>
+                if (navigationLockRef.current) return;
+                setPersistentHoveredNavDirection((currentDirection) =>
                   currentDirection === 'prev' ? null : currentDirection
                 );
               }}
@@ -823,18 +890,19 @@ export function ExperimentDetailViewport({
               className="absolute inset-y-0 right-0 z-30 w-1/3 cursor-pointer border-0 bg-transparent p-0"
               aria-label="Go to next experiment"
               onMouseEnter={() => {
-                setHoveredNavDirection('next');
+                setPersistentHoveredNavDirection('next');
               }}
               onMouseLeave={() => {
-                setHoveredNavDirection((currentDirection) =>
+                setPersistentHoveredNavDirection((currentDirection) =>
                   currentDirection === 'next' ? null : currentDirection
                 );
               }}
               onFocus={() => {
-                setHoveredNavDirection('next');
+                setPersistentHoveredNavDirection('next');
               }}
               onBlur={() => {
-                setHoveredNavDirection((currentDirection) =>
+                if (navigationLockRef.current) return;
+                setPersistentHoveredNavDirection((currentDirection) =>
                   currentDirection === 'next' ? null : currentDirection
                 );
               }}

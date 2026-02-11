@@ -30,6 +30,11 @@ export const AnimatedArrow = forwardRef<AnimatedArrowHandle, AnimatedArrowProps>
   const headTopRef = useRef<HTMLSpanElement | null>(null);
   const headBottomRef = useRef<HTMLSpanElement | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const activeRef = useRef(isActive);
+
+  useLayoutEffect(() => {
+    activeRef.current = isActive;
+  }, [isActive]);
 
   useLayoutEffect(() => {
     const stem = stemRef.current;
@@ -82,6 +87,7 @@ export const AnimatedArrow = forwardRef<AnimatedArrowHandle, AnimatedArrowProps>
           '>'
         );
 
+      timeline.progress(activeRef.current ? 1 : 0).pause();
       timelineRef.current = timeline;
     });
 
