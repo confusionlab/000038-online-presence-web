@@ -4,8 +4,7 @@ import { client } from '@/sanity/client';
 
 import {
   ExperimentDetailViewport,
-  type ExperimentDetailCurrentItem,
-  type ExperimentDetailNavItem,
+  type ExperimentDetailPanelItem,
 } from './ExperimentDetailViewport';
 
 const EXPERIMENTS_QUERY = `*[
@@ -64,7 +63,7 @@ const formatDate = (dateValue: string) => {
   return `${year.slice(-2)}.${month}.${day}`;
 };
 
-const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailCurrentItem => ({
+const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailPanelItem => ({
   slug: item.slug,
   name: item.name,
   no: String(index + 1).padStart(5, '0'),
@@ -73,11 +72,6 @@ const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailC
   attempt: item.attempt,
   failure: item.failure,
   lesson: item.lesson,
-});
-
-const toNavItem = (item: ExperimentListItem): ExperimentDetailNavItem => ({
-  slug: item.slug,
-  name: item.name,
 });
 
 export default async function ExperimentPage({
@@ -125,8 +119,8 @@ export default async function ExperimentPage({
   const nextIndex = (currentIndex + 1) % experiments.length;
 
   const current = toViewModel(experiments[currentIndex]!, currentIndex);
-  const prev = toNavItem(experiments[previousIndex]!);
-  const next = toNavItem(experiments[nextIndex]!);
+  const prev = toViewModel(experiments[previousIndex]!, previousIndex);
+  const next = toViewModel(experiments[nextIndex]!, nextIndex);
 
   return <ExperimentDetailViewport current={current} prev={prev} next={next} />;
 }
