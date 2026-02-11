@@ -6,6 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 
 import { ApothecarySlot } from '@/components/ApothecarySlot';
 import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
+import { AnimatedArrow } from '@/components/animations/AnimatedArrow';
 import { appendLineDraw, getLineDrawTargets, primeLineDraw } from '@/components/animations/lineDraw';
 import { ROUTE_MEMORY_KEYS, type ExperimentNavDirection } from '@/components/navigation/routeMemoryKeys';
 
@@ -230,29 +231,26 @@ function ExperimentColumn({
   nameTagLabel,
   interactive,
   onClick,
-  disabled,
 }: {
   item: ExperimentDetailPanelItem;
   panelKey: PanelKey;
   nameTagLabel: string;
   interactive: boolean;
   onClick?: () => void;
-  disabled: boolean;
 }) {
   return (
     <div
       data-exp-panel={panelKey}
       data-exp-panel-mode={panelKey === 'current' ? 'center' : 'side'}
-      className={`basis-1/3 shrink-0 grow ${interactive ? 'cursor-pointer' : ''}`}
+      className={`relative basis-1/3 shrink-0 grow ${interactive ? 'cursor-pointer' : ''}`}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
-      aria-disabled={interactive ? disabled : undefined}
       onClick={() => {
-        if (!interactive || disabled || !onClick) return;
+        if (!interactive || !onClick) return;
         onClick();
       }}
       onKeyDown={(event) => {
-        if (!interactive || disabled || !onClick) return;
+        if (!interactive || !onClick) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           onClick();
@@ -360,6 +358,8 @@ export function ExperimentDetailViewport({
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const prevHoverZoneRef = useRef<HTMLButtonElement | null>(null);
+  const nextHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const slideTimelineRef = useRef<gsap.core.Timeline | null>(null);
@@ -377,12 +377,9 @@ export function ExperimentDetailViewport({
     next2: null,
   });
 
-  const [isNavigating, setIsNavigating] = useState(false);
   const [nameTagLabels, setNameTagLabels] = useState<NameTagLabels>(DEFAULT_NAME_TAG_LABELS);
-
-  useEffect(() => {
-    setNameTagLabels(DEFAULT_NAME_TAG_LABELS);
-  }, [pathname]);
+  const [hoveredNavDirection, setHoveredNavDirection] = useState<ExperimentNavDirection | null>(null);
+  const navigationLockRef = useRef(false);
 
   useEffect(() => {
     if (!pathname) return;
@@ -400,6 +397,32 @@ export function ExperimentDetailViewport({
 
     return () => {
       window.clearTimeout(timeoutId);
+    };
+  }, [pathname]);
+
+  useLayoutEffect(() => {
+    navigationLockRef.current = false;
+
+    const syncHoverState = () => {
+      const prevZone = prevHoverZoneRef.current;
+      const nextZone = nextHoverZoneRef.current;
+
+      if (nextZone?.matches(':hover')) {
+        setHoveredNavDirection('next');
+        return;
+      }
+
+      if (prevZone?.matches(':hover')) {
+        setHoveredNavDirection('prev');
+        return;
+      }
+
+      setHoveredNavDirection(null);
+    };
+
+    const rafId = window.requestAnimationFrame(syncHoverState);
+    return () => {
+      window.cancelAnimationFrame(rafId);
     };
   }, [pathname]);
 
@@ -593,8 +616,8 @@ export function ExperimentDetailViewport({
   }, [pathname]);
 
   const handleNavigate = (direction: ExperimentNavDirection, targetSlug: string) => {
-    if (isNavigating) return;
-
+    if (navigationLockRef.current) return;
+    navigationLockRef.current = true;
     const track = trackRef.current;
     const viewport = viewportRef.current;
     if (!track || !viewport) {
@@ -609,7 +632,6 @@ export function ExperimentDetailViewport({
       [direction === 'next' ? 'next' : 'prev']: 'NAME',
     };
 
-    setIsNavigating(true);
     introTimelineRef.current?.kill();
     slideTimelineRef.current?.kill();
 
@@ -772,6 +794,62 @@ export function ExperimentDetailViewport({
             aria-hidden="true"
           />
           <div ref={viewportRef} className="relative overflow-hidden">
+            <button
+              ref={prevHoverZoneRef}
+              type="button"
+              className="absolute inset-y-0 left-0 z-30 w-1/3 cursor-pointer border-0 bg-transparent p-0"
+              aria-label="Go to previous experiment"
+              onMouseEnter={() => {
+                setHoveredNavDirection('prev');
+              }}
+              onMouseLeave={() => {
+                setHoveredNavDirection((currentDirection) =>
+                  currentDirection === 'prev' ? null : currentDirection
+                );
+              }}
+              onFocus={() => {
+                setHoveredNavDirection('prev');
+              }}
+              onBlur={() => {
+                setHoveredNavDirection((currentDirection) =>
+                  currentDirection === 'prev' ? null : currentDirection
+                );
+              }}
+              onClick={() => handleNavigate('prev', prev.slug)}
+            />
+            <button
+              ref={nextHoverZoneRef}
+              type="button"
+              className="absolute inset-y-0 right-0 z-30 w-1/3 cursor-pointer border-0 bg-transparent p-0"
+              aria-label="Go to next experiment"
+              onMouseEnter={() => {
+                setHoveredNavDirection('next');
+              }}
+              onMouseLeave={() => {
+                setHoveredNavDirection((currentDirection) =>
+                  currentDirection === 'next' ? null : currentDirection
+                );
+              }}
+              onFocus={() => {
+                setHoveredNavDirection('next');
+              }}
+              onBlur={() => {
+                setHoveredNavDirection((currentDirection) =>
+                  currentDirection === 'next' ? null : currentDirection
+                );
+              }}
+              onClick={() => handleNavigate('next', next.slug)}
+            />
+            <AnimatedArrow
+              direction="left"
+              isActive={hoveredNavDirection === 'prev'}
+              className="bottom-5 left-5 z-40"
+            />
+            <AnimatedArrow
+              direction="right"
+              isActive={hoveredNavDirection === 'next'}
+              className="bottom-5 right-5 z-40"
+            />
             <div ref={trackRef} className="relative flex min-h-[585px] w-full">
               <span
                 ref={(node) => {
@@ -816,7 +894,6 @@ export function ExperimentDetailViewport({
                   panelKey="previous2"
                   nameTagLabel={nameTagLabels.previous2}
                   interactive={false}
-                  disabled={isNavigating}
                 />
               </div>
 
@@ -830,9 +907,7 @@ export function ExperimentDetailViewport({
                   item={prev}
                   panelKey="prev"
                   nameTagLabel={nameTagLabels.prev}
-                  interactive
-                  onClick={() => handleNavigate('prev', prev.slug)}
-                  disabled={isNavigating}
+                  interactive={false}
                 />
               </div>
 
@@ -847,7 +922,6 @@ export function ExperimentDetailViewport({
                   panelKey="current"
                   nameTagLabel={nameTagLabels.current}
                   interactive={false}
-                  disabled={isNavigating}
                 />
               </div>
 
@@ -861,9 +935,7 @@ export function ExperimentDetailViewport({
                   item={next}
                   panelKey="next"
                   nameTagLabel={nameTagLabels.next}
-                  interactive
-                  onClick={() => handleNavigate('next', next.slug)}
-                  disabled={isNavigating}
+                  interactive={false}
                 />
               </div>
 
@@ -878,7 +950,6 @@ export function ExperimentDetailViewport({
                   panelKey="next2"
                   nameTagLabel={nameTagLabels.next2}
                   interactive={false}
-                  disabled={isNavigating}
                 />
               </div>
             </div>
