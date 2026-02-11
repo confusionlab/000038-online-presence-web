@@ -49,6 +49,23 @@ const shouldReduceMotion = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const isReloadNavigation = () => {
+  if (typeof window === 'undefined' || typeof performance === 'undefined') return false;
+
+  const navigationEntry = performance.getEntriesByType('navigation')[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+
+  if (navigationEntry?.type) {
+    return navigationEntry.type === 'reload';
+  }
+
+  return (
+    typeof performance.navigation !== 'undefined' &&
+    performance.navigation.type === performance.navigation.TYPE_RELOAD
+  );
+};
+
 const toDisplayText = (value: string | null | undefined, fallback = '-') => {
   const trimmed = typeof value === 'string' ? value.trim() : '';
   return trimmed.length > 0 ? trimmed : fallback;
@@ -369,6 +386,7 @@ export function ExperimentDetailViewport({
     const viewport = viewportRef.current;
     const track = trackRef.current;
     if (!root || !viewport || !track) return;
+    root.classList.add('exp-intro-pending');
 
     const storage = window.sessionStorage;
     const completedTransitionPath = storage.getItem(ROUTE_MEMORY_KEYS.experimentTransitionComplete);
@@ -412,7 +430,10 @@ export function ExperimentDetailViewport({
     const panelWidth = viewport.clientWidth / 3;
     gsap.set(track, { x: -panelWidth });
 
-    const skipIntro = shouldReduceMotion() || hasCompletedTransition || fromExperimentRoute;
+    const skipIntro =
+      shouldReduceMotion() ||
+      hasCompletedTransition ||
+      (fromExperimentRoute && !isReloadNavigation());
 
     if (skipIntro) {
       gsap.set(lineTargets, {
@@ -434,6 +455,7 @@ export function ExperimentDetailViewport({
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 1, y: 0 });
       }
+      root.classList.remove('exp-intro-pending');
       return;
     }
 
@@ -517,11 +539,16 @@ export function ExperimentDetailViewport({
         },
         '<'
       );
+
+      timeline.eventCallback('onComplete', () => {
+        root.classList.remove('exp-intro-pending');
+      });
     }, root);
 
     return () => {
       introTimelineRef.current?.kill();
       introTimelineRef.current = null;
+      root.classList.remove('exp-intro-pending');
       context.revert();
     };
   }, [pathname]);
@@ -664,7 +691,7 @@ export function ExperimentDetailViewport({
 
   return (
     <main className="min-h-screen px-4 pt-8 pb-16">
-      <section ref={rootRef} className="mx-auto w-full max-w-[1680px]">
+      <section ref={rootRef} className="mx-auto w-full max-w-[1680px] exp-intro-pending">
         <h1
           data-exp-heading
           className="text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
