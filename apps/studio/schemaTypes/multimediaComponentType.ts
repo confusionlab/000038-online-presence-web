@@ -1,12 +1,10 @@
 import {defineField, defineType} from 'sanity'
 import {MultimediaComponentInput} from '../components/MultimediaComponentInput'
+import {WrappingPreview} from '../components/WrappingPreview'
 
 const isGridLayout = (value: {layout?: string} | undefined) => value?.layout === 'grid'
 const isStickyScrollLayout = (value: {layout?: string} | undefined) => value?.layout === 'stickyScroll'
-const compactText = (value: unknown) =>
-  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
-const truncate = (value: string, max = 120) =>
-  value.length > max ? `${value.slice(0, max - 1)}...` : value
+const normalizeText = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 export const multimediaComponentType = defineType({
   name: 'multimediaComponent',
@@ -14,6 +12,7 @@ export const multimediaComponentType = defineType({
   type: 'object',
   components: {
     input: MultimediaComponentInput,
+    preview: WrappingPreview,
   },
   fields: [
     defineField({
@@ -194,14 +193,14 @@ export const multimediaComponentType = defineType({
           : selection.layout === 'grid'
             ? selection.sectionBody
             : null
-      const bodyExcerpt = truncate(compactText(resolvedBody), 140)
+      const bodyText = normalizeText(resolvedBody)
       const countSubtitle =
         selection.layout === 'grid'
           ? `${selection.columns || 3} columns, ${count} item${count === 1 ? '' : 's'}`
           : `${count} item${count === 1 ? '' : 's'}`
       return {
         title: resolvedTitle ? `${label}: ${resolvedTitle}` : `Multimedia (${label})`,
-        subtitle: bodyExcerpt || countSubtitle,
+        subtitle: bodyText || countSubtitle,
       }
     },
   },
