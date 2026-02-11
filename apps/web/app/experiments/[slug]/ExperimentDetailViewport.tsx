@@ -54,6 +54,11 @@ const toDisplayText = (value: string | null | undefined, fallback = '-') => {
   return trimmed.length > 0 ? trimmed : fallback;
 };
 
+const setPanelMode = (panel: HTMLDivElement | null, mode: 'side' | 'center') => {
+  if (!panel) return;
+  panel.setAttribute('data-exp-panel-mode', mode);
+};
+
 const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
   if (!panel) {
     return { nameChars: [], detailChars: [], lines: [] };
@@ -194,6 +199,7 @@ function ExperimentColumn({
   return (
     <div
       data-exp-panel={panelKey}
+      data-exp-panel-mode={panelKey === 'current' ? 'center' : 'side'}
       className={`basis-1/3 shrink-0 grow ${interactive ? 'cursor-pointer' : ''}`}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
@@ -236,22 +242,22 @@ function ExperimentColumn({
           </ApothecarySlot>
 
           <ApothecarySlot direction="col" width="28%">
-            <ApothecarySlot direction="row" height="50%" className="min-h-[63px]">
+            <ApothecarySlot direction="row" height="50%" className="min-h-[44px]">
               <ApothecaryTaggedText
                 tag={<TypedText value="NO." id={`${item.slug}-${panelKey}-number-tag`} field="number" kind="tag" />}
                 body={<TypedText value={item.no} id={`${item.slug}-${panelKey}-number`} field="number" />}
-                className="h-full w-full pt-5"
-                tagClassName="exp-tag"
+                className="h-full w-full !py-0 flex flex-col justify-center"
+                tagClassName="exp-tag !mb-0"
                 bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.1]"
               />
             </ApothecarySlot>
 
-            <ApothecarySlot direction="row" height="50%" className="min-h-[63px]">
+            <ApothecarySlot direction="row" height="50%" className="min-h-[44px]">
               <ApothecaryTaggedText
                 tag={<TypedText value="DATE" id={`${item.slug}-${panelKey}-date-tag`} field="date" kind="tag" />}
                 body={<TypedText value={toDisplayText(item.date)} id={`${item.slug}-${panelKey}-date`} field="date" />}
-                className="h-full w-full pt-5"
-                tagClassName="exp-tag"
+                className="h-full w-full !py-0 flex flex-col justify-center"
+                tagClassName="exp-tag !mb-0"
                 bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.1]"
               />
             </ApothecarySlot>
@@ -374,7 +380,11 @@ export function ExperimentDetailViewport({
       previousPath !== pathname;
 
     const headingTarget = root.querySelector<HTMLElement>('[data-exp-heading]');
-    const lineTargets = getLineDrawTargets(root);
+    const lineTargets = getLineDrawTargets(root).filter((target) => {
+      const panel = target.closest<HTMLElement>('[data-exp-panel]');
+      if (!panel) return true;
+      return panel.getAttribute('data-exp-panel') === 'current';
+    });
     const dividerTargets = {
       previous2Prev: dividerRefs.current.previous2Prev,
       prevCurrent: dividerRefs.current.prevCurrent,
@@ -393,6 +403,11 @@ export function ExperimentDetailViewport({
     const currentTargets = collectPanelTargets(panelRefs.current.current);
     const nextTargets = collectPanelTargets(panelRefs.current.next);
     const next2Targets = collectPanelTargets(panelRefs.current.next2);
+    setPanelMode(panelRefs.current.previous2, 'side');
+    setPanelMode(panelRefs.current.prev, 'side');
+    setPanelMode(panelRefs.current.current, 'center');
+    setPanelMode(panelRefs.current.next, 'side');
+    setPanelMode(panelRefs.current.next2, 'side');
 
     const panelWidth = viewport.clientWidth / 3;
     gsap.set(track, { x: -panelWidth });
@@ -428,6 +443,8 @@ export function ExperimentDetailViewport({
       setPanelToSide(currentTargets);
       setPanelToSide(nextTargets);
       setPanelToSide(next2Targets);
+      const introNameTargets = [...prevTargets.nameChars, ...currentTargets.nameChars, ...nextTargets.nameChars];
+      gsap.set(introNameTargets, { autoAlpha: 0, y: 8 });
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 0, y: 14 });
       }
@@ -467,6 +484,18 @@ export function ExperimentDetailViewport({
       );
 
       timeline.to(
+        introNameTargets,
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.22,
+          stagger: 0.004,
+          ease: 'none',
+        },
+        '>-0.24'
+      );
+
+      timeline.to(
         currentTargets.lines,
         {
           clipPath: FULL_CLIP_PATH,
@@ -474,7 +503,7 @@ export function ExperimentDetailViewport({
           duration: 0.24,
           ease: 'power2.out',
         },
-        '>-0.2'
+        '<+0.04'
       );
 
       timeline.to(
@@ -548,6 +577,9 @@ export function ExperimentDetailViewport({
     const leavingCenterTargets = currentTargets;
     const outerSideTargets = direction === 'next' ? next2Targets : previous2Targets;
     const horizontalInsetSide = direction === 'prev' ? 'left' : 'right';
+
+    setPanelMode(panelRefs.current.current, 'side');
+    setPanelMode(direction === 'next' ? panelRefs.current.next : panelRefs.current.prev, 'center');
 
     setPanelToSide(outerSideTargets);
     gsap.set(enteringCenterTargets.detailChars, { autoAlpha: 0 });
@@ -640,7 +672,7 @@ export function ExperimentDetailViewport({
           Experiments
         </h1>
 
-        <div className="relative mt-[16px]">
+        <div className="relative mt-[24px]">
           <span
             className="ui-line-h pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
             data-line-draw="horizontal"
