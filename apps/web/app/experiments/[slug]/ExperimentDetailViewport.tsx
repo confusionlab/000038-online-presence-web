@@ -639,7 +639,7 @@ export function ExperimentDetailViewport({
           y: 0,
           duration: 0.22,
           stagger: 0.004,
-          ease: 'none',
+          ease: 'sine.inOut',
         },
         '>-0.24'
       );
@@ -662,7 +662,7 @@ export function ExperimentDetailViewport({
           y: 0,
           duration: 0.03,
           stagger: (index: number) => currentDetailDelays[index] ?? 0,
-          ease: 'none',
+          ease: 'sine.inOut',
         },
         '<'
       );
@@ -790,7 +790,7 @@ export function ExperimentDetailViewport({
         autoAlpha: 0,
         duration: 0.16,
         stagger: { each: 0.0018, from: 'end' },
-        ease: 'none',
+        ease: 'sine.inOut',
       },
       0
     );
@@ -824,7 +824,7 @@ export function ExperimentDetailViewport({
         y: 0,
         duration: 0.03,
         stagger: (index: number) => enteringDetailDelays[index] ?? 0,
-        ease: 'none',
+        ease: 'sine.inOut',
       },
       0.16
     );

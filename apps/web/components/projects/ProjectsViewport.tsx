@@ -2,7 +2,7 @@
 
 import gsap from "gsap";
 import Image from "next/image";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
 import { appendLineDraw, primeLineDraw } from "@/components/animations/lineDraw";
@@ -13,23 +13,12 @@ import { ProjectsList, type ProjectsListItem } from "@/components/projects/Proje
 type ProjectsViewportProps = {
   projects: ProjectsListItem[];
 };
+type PreviewPhase = "hidden" | "entering" | "visible" | "exiting";
 
 const FULL_CLIP_PATH = "inset(0% 0% 0% 0%)";
 const HIDDEN_HORIZONTAL_LEFT_CLIP_PATH = "inset(0% 0% 0% 100%)";
 const HIDDEN_VERTICAL_TOP_CLIP_PATH = "inset(0% 0% 100% 0%)";
 const HIDDEN_VERTICAL_BOTTOM_CLIP_PATH = "inset(100% 0% 0% 0%)";
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-
-const getNormalizedStaggerEach = (
-  charCount: number,
-  totalWindow: number,
-  minEach: number,
-  maxEach: number
-) => {
-  if (charCount <= 1) return 0;
-  return clamp(totalWindow / (charCount - 1), minEach, maxEach);
-};
 
 const getHiddenLineClipPath = (line: HTMLElement) => {
   const axis = line.getAttribute("data-line-draw") === "vertical" ? "vertical" : "horizontal";
@@ -90,48 +79,11 @@ const toQuestionSentences = (value: string) => {
 };
 
 type QuestionClampedTextProps = {
-  id: string;
   value: string;
   maxLines: number;
 };
 
-function SplitText({ value, id }: { value: string; id: string }) {
-  const lines = value.split("\n").map((line) => line.match(/\S+|\s+/g) ?? []);
-
-  return (
-    <span>
-      {lines.map((tokens, lineIndex) => (
-        <Fragment key={`${id}-line-${lineIndex}`}>
-          {tokens.map((token, tokenIndex) => {
-            if (/^\s+$/.test(token)) {
-              return <span key={`${id}-space-${lineIndex}-${tokenIndex}`}>{token}</span>;
-            }
-
-            return (
-              <span
-                key={`${id}-word-${lineIndex}-${tokenIndex}`}
-                className="inline-block whitespace-nowrap"
-              >
-                {Array.from(token).map((character, characterIndex) => (
-                  <span
-                    key={`${id}-char-${lineIndex}-${tokenIndex}-${characterIndex}`}
-                    data-project-preview-char
-                    className="inline-block"
-                  >
-                    {character}
-                  </span>
-                ))}
-              </span>
-            );
-          })}
-          {lineIndex < lines.length - 1 ? <br /> : null}
-        </Fragment>
-      ))}
-    </span>
-  );
-}
-
-function QuestionClampedText({ id, value, maxLines }: QuestionClampedTextProps) {
+function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const measureRef = useRef<HTMLSpanElement | null>(null);
   const [displayValue, setDisplayValue] = useState(value);
@@ -202,7 +154,7 @@ function QuestionClampedText({ id, value, maxLines }: QuestionClampedTextProps) 
 
   return (
     <span ref={rootRef} className="relative block w-full">
-      <SplitText value={displayValue} id={`${id}-clamped`} />
+      <span>{displayValue}</span>
       <span
         ref={measureRef}
         className="pointer-events-none absolute inset-0 -z-10 block overflow-visible whitespace-pre-line opacity-0"
@@ -222,7 +174,13 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const listDividerLineRef = useRef<HTMLSpanElement | null>(null);
   const previewTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const previewModeRef = useRef<"none" | "enter" | "instant">("none");
+  const previewPhaseRef = useRef<PreviewPhase>("hidden");
   const projectsTitle = "Projects";
+
+  const findProjectById = useCallback(
+    (projectId: string) => projects.find((project) => project._id === projectId) ?? null,
+    [projects]
+  );
 
   const collectPreviewTargets = useCallback(() => {
     const lines: HTMLElement[] = [];
@@ -234,14 +192,14 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
       lines.push(...Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-line-draw]")));
     }
 
-    const chars = previewRootRef.current
-      ? Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-project-preview-char]"))
+    const texts = previewRootRef.current
+      ? Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-project-preview-text]"))
       : [];
     const images = previewRootRef.current
       ? Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-project-preview-image]"))
       : [];
 
-    return { lines, chars, images };
+    return { lines, texts, images };
   }, []);
 
   const clearPreviewAnimation = useCallback(() => {
@@ -250,23 +208,25 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   }, []);
 
   const setPreviewFullyVisible = useCallback(() => {
-    const { lines, chars, images } = collectPreviewTargets();
+    const { lines, texts, images } = collectPreviewTargets();
     setLinesToFull(lines);
-    gsap.set(chars, { autoAlpha: 1, y: 0 });
+    gsap.set(texts, { autoAlpha: 1 });
     gsap.set(images, { autoAlpha: 1 });
   }, [collectPreviewTargets]);
 
   const animatePreviewOut = useCallback(() => {
     const currentPreview = previewProjectRef.current;
     if (!currentPreview) return;
+    if (previewPhaseRef.current === "hidden" || previewPhaseRef.current === "exiting") return;
 
-    const { lines, chars, images } = collectPreviewTargets();
-    if (lines.length === 0 && chars.length === 0 && images.length === 0) {
+    previewPhaseRef.current = "exiting";
+
+    const { lines, texts, images } = collectPreviewTargets();
+    if (lines.length === 0 && texts.length === 0 && images.length === 0) {
       setPreviewProject(null);
+      previewPhaseRef.current = "hidden";
       return;
     }
-
-    const charExitEach = getNormalizedStaggerEach(chars.length, 0.22, 0.0007, 0.008);
 
     clearPreviewAnimation();
     previewTimelineRef.current = gsap.timeline({
@@ -274,6 +234,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
       onComplete: () => {
         previewTimelineRef.current = null;
         setPreviewProject(null);
+        previewPhaseRef.current = "hidden";
       },
     });
 
@@ -287,12 +248,10 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         0
       );
     previewTimelineRef.current.to(
-      chars,
+      texts,
         {
           autoAlpha: 0,
-          y: 0,
-          duration: 0.08,
-          stagger: { each: charExitEach, from: "end" },
+          duration: 0.2,
           ease: "sine.inOut",
         },
         0
@@ -378,19 +337,19 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
 
     const { lines } = collectPreviewTargets();
     setLinesToHidden(lines);
+    previewPhaseRef.current = "hidden";
   }, [collectPreviewTargets, previewProject]);
 
   useLayoutEffect(() => {
     if (!previewProject) return;
 
     const mode = previewModeRef.current;
-    const { lines, chars, images } = collectPreviewTargets();
-    const charEnterEach = getNormalizedStaggerEach(chars.length, 0.24, 0.0008, 0.009);
+    const { lines, texts, images } = collectPreviewTargets();
 
     if (mode === "enter") {
       clearPreviewAnimation();
       setLinesToHidden(lines);
-      gsap.set(chars, { autoAlpha: 0, y: 8 });
+      gsap.set(texts, { autoAlpha: 0 });
       gsap.set(images, { autoAlpha: 0 });
 
       previewTimelineRef.current = gsap.timeline({
@@ -398,6 +357,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         onComplete: () => {
           previewTimelineRef.current = null;
           setPreviewFullyVisible();
+          previewPhaseRef.current = "visible";
         },
       });
 
@@ -413,12 +373,10 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         0
       );
       previewTimelineRef.current.to(
-        chars,
+        texts,
         {
           autoAlpha: 1,
-          y: 0,
-          duration: 0.08,
-          stagger: charEnterEach,
+          duration: 0.24,
           ease: "sine.inOut",
         },
         0.08
@@ -433,16 +391,19 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         0.12
       );
     } else {
-      clearPreviewAnimation();
-      setPreviewFullyVisible();
+      if (!previewTimelineRef.current) {
+        setPreviewFullyVisible();
+        previewPhaseRef.current = "visible";
+      }
     }
 
     previewModeRef.current = "none";
-  }, [clearPreviewAnimation, collectPreviewTargets, previewProject, setPreviewFullyVisible]);
+  }, [clearPreviewAnimation, collectPreviewTargets, findProjectById, previewProject, setPreviewFullyVisible]);
 
   useEffect(() => {
     return () => {
       clearPreviewAnimation();
+      previewPhaseRef.current = "hidden";
     };
   }, [clearPreviewAnimation]);
 
@@ -450,11 +411,34 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
     setHoveredId(nextHoveredId);
 
     if (nextHoveredId) {
-      const nextProject = projects.find((project) => project._id === nextHoveredId) ?? null;
+      const nextProject = findProjectById(nextHoveredId);
       if (!nextProject) return;
 
-      clearPreviewAnimation();
-      previewModeRef.current = previewProjectRef.current ? "instant" : "enter";
+      const currentPhase = previewPhaseRef.current;
+
+      if (currentPhase === "hidden") {
+        previewModeRef.current = "enter";
+        previewPhaseRef.current = "entering";
+        setPreviewProject(nextProject);
+        return;
+      }
+
+      if (currentPhase === "entering") {
+        if (previewProjectRef.current?._id === nextHoveredId) return;
+        setPreviewProject(nextProject);
+        return;
+      }
+
+      if (currentPhase === "exiting") {
+        clearPreviewAnimation();
+        previewModeRef.current = "enter";
+        previewPhaseRef.current = "entering";
+        setPreviewProject(nextProject);
+        return;
+      }
+
+      if (previewProjectRef.current?._id === nextHoveredId) return;
+      previewModeRef.current = "instant";
       setPreviewProject(nextProject);
       return;
     }
@@ -530,16 +514,16 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   <ApothecarySlot direction="col" width="24%" className="overflow-hidden">
                     <ApothecarySlot direction="row" height="30%" className="overflow-hidden">
                       <ApothecaryTaggedText
-                        tag={<SplitText value="Kind" id={`${previewProject._id}-kind-tag`} />}
-                        body={<SplitText value={previewProject.kind} id={`${previewProject._id}-kind`} />}
+                        tag={<span data-project-preview-text>Kind</span>}
+                        body={<span data-project-preview-text>{previewProject.kind}</span>}
                         className="pt-5"
                         bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                       />
                     </ApothecarySlot>
                     <ApothecarySlot direction="row" height="70%" className="overflow-hidden">
                       <ApothecaryTaggedText
-                        tag={<SplitText value="Tags" id={`${previewProject._id}-tags-tag`} />}
-                        body={<SplitText value={previewProject.tags} id={`${previewProject._id}-tags`} />}
+                        tag={<span data-project-preview-text>Tags</span>}
+                        body={<span data-project-preview-text>{previewProject.tags}</span>}
                         className="pt-5"
                         bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                       />
@@ -549,7 +533,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   <ApothecarySlot direction="col" width="flex" className="overflow-hidden">
                     <ApothecarySlot direction="row" className="shrink-0 items-center justify-center px-6 py-3">
                       <h2 className="m-0 text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
-                        <SplitText value={previewProject.title} id={`${previewProject._id}-title`} />
+                        <span data-project-preview-text>{previewProject.title}</span>
                       </h2>
                     </ApothecarySlot>
 
@@ -578,12 +562,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       <ApothecarySlot direction="col" width="44%" className="overflow-hidden">
                         <ApothecarySlot direction="row" height="38%" className="overflow-hidden">
                           <ApothecaryTaggedText
-                            tag={<SplitText value="Date" id={`${previewProject._id}-date-tag`} />}
+                            tag={<span data-project-preview-text>Date</span>}
                             body={
-                              <SplitText
-                                value={formatPublishedDate(previewProject.publishedAt)}
-                                id={`${previewProject._id}-date`}
-                              />
+                              <span data-project-preview-text>
+                                {formatPublishedDate(previewProject.publishedAt)}
+                              </span>
                             }
                             className="pt-5"
                             bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
@@ -591,8 +574,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
                           <ApothecaryTaggedText
-                            tag={<SplitText value="Abstract" id={`${previewProject._id}-abstract-tag`} />}
-                            body={<SplitText value={previewProject.notes} id={`${previewProject._id}-abstract`} />}
+                            tag={<span data-project-preview-text>Abstract</span>}
+                            body={<span data-project-preview-text>{previewProject.notes}</span>}
                             className="pt-5"
                             bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
                           />
@@ -602,13 +585,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
 
                     <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                       <ApothecaryTaggedText
-                        tag={<SplitText value="Guiding Questions" id={`${previewProject._id}-questions-tag`} />}
+                        tag={<span data-project-preview-text>Guiding Questions</span>}
                         body={
-                          <QuestionClampedText
-                            id={`${previewProject._id}-questions`}
-                            value={previewProject.guidingQuestions}
-                            maxLines={6}
-                          />
+                          <span data-project-preview-text>
+                            <QuestionClampedText value={previewProject.guidingQuestions} maxLines={6} />
+                          </span>
                         }
                         className="pt-5"
                         bodyClassName="text-[clamp(1.1rem,1.35vw,1.7rem)] leading-[1.22]"
