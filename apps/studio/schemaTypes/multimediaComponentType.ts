@@ -3,6 +3,10 @@ import {MultimediaComponentInput} from '../components/MultimediaComponentInput'
 
 const isGridLayout = (value: {layout?: string} | undefined) => value?.layout === 'grid'
 const isStickyScrollLayout = (value: {layout?: string} | undefined) => value?.layout === 'stickyScroll'
+const compactText = (value: unknown) =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+const truncate = (value: string, max = 120) =>
+  value.length > max ? `${value.slice(0, max - 1)}...` : value
 
 export const multimediaComponentType = defineType({
   name: 'multimediaComponent',
@@ -164,6 +168,9 @@ export const multimediaComponentType = defineType({
       layout: 'layout',
       title: 'title',
       stickyTitle: 'stickyInfo.title',
+      stickyBody: 'stickyInfo.body',
+      sectionHeading: 'sectionInfo.heading',
+      sectionBody: 'sectionInfo.body',
       columns: 'columns',
       items: 'items',
     },
@@ -178,13 +185,23 @@ export const multimediaComponentType = defineType({
       const resolvedTitle =
         selection.layout === 'stickyScroll'
           ? selection.stickyTitle || selection.title
-          : selection.title
+          : selection.layout === 'grid'
+            ? selection.sectionHeading || selection.title
+            : selection.title
+      const resolvedBody =
+        selection.layout === 'stickyScroll'
+          ? selection.stickyBody
+          : selection.layout === 'grid'
+            ? selection.sectionBody
+            : null
+      const bodyExcerpt = truncate(compactText(resolvedBody), 140)
+      const countSubtitle =
+        selection.layout === 'grid'
+          ? `${selection.columns || 3} columns, ${count} item${count === 1 ? '' : 's'}`
+          : `${count} item${count === 1 ? '' : 's'}`
       return {
         title: resolvedTitle ? `${label}: ${resolvedTitle}` : `Multimedia (${label})`,
-        subtitle:
-          selection.layout === 'grid'
-            ? `${selection.columns || 3} columns, ${count} item${count === 1 ? '' : 's'}`
-            : `${count} item${count === 1 ? '' : 's'}`,
+        subtitle: bodyExcerpt || countSubtitle,
       }
     },
   },

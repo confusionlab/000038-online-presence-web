@@ -1,5 +1,11 @@
 import {defineField, defineType} from 'sanity'
 
+const compactText = (value: unknown) =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+
+const truncate = (value: string, max = 120) =>
+  value.length > max ? `${value.slice(0, max - 1)}...` : value
+
 export const sectionTextType = defineType({
   name: 'sectionText',
   title: 'Section Text',
@@ -24,14 +30,16 @@ export const sectionTextType = defineType({
   preview: {
     select: {
       headingLines: 'headingLines',
+      body: 'body',
     },
-    prepare({headingLines}) {
+    prepare({headingLines, body}) {
       const lines = Array.isArray(headingLines)
         ? headingLines.filter((line): line is string => typeof line === 'string' && line.trim().length > 0)
         : []
+      const bodyExcerpt = truncate(compactText(body), 140)
       return {
         title: lines.length ? `Section Text: ${lines[0]}` : 'Section Text',
-        subtitle: `${lines.length} heading line${lines.length === 1 ? '' : 's'}`,
+        subtitle: bodyExcerpt || `${lines.length} heading line${lines.length === 1 ? '' : 's'}`,
       }
     },
   },
