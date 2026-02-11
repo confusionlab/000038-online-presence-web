@@ -303,9 +303,9 @@ function ExperimentColumn({
               <ApothecaryTaggedText
                 tag={<TypedText value="NO." id={`${item.slug}-${panelKey}-number-tag`} field="number" kind="tag" />}
                 body={<TypedText value={item.no} id={`${item.slug}-${panelKey}-number`} field="number" />}
-                className="h-full w-full !py-0 flex flex-col justify-center"
-                tagClassName="exp-tag !mb-0"
-                bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.1]"
+                className="h-full w-full pt-5"
+                tagClassName="exp-tag"
+                bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.16]"
               />
             </ApothecarySlot>
 
@@ -313,9 +313,9 @@ function ExperimentColumn({
               <ApothecaryTaggedText
                 tag={<TypedText value="DATE" id={`${item.slug}-${panelKey}-date-tag`} field="date" kind="tag" />}
                 body={<TypedText value={toDisplayText(item.date)} id={`${item.slug}-${panelKey}-date`} field="date" />}
-                className="h-full w-full !py-0 flex flex-col justify-center"
-                tagClassName="exp-tag !mb-0"
-                bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.1]"
+                className="h-full w-full pt-5"
+                tagClassName="exp-tag"
+                bodyClassName="text-[clamp(19px,1.25vw,25px)] leading-[1.16]"
               />
             </ApothecarySlot>
           </ApothecarySlot>
@@ -859,7 +859,7 @@ export function ExperimentDetailViewport({
             data-line-anchor="start"
             aria-hidden="true"
           />
-          <div ref={viewportRef} className="relative overflow-hidden">
+          <div ref={viewportRef} className="relative overflow-hidden pt-[6px]">
             <button
               ref={prevHoverZoneRef}
               type="button"
