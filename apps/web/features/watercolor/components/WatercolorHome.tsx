@@ -193,7 +193,7 @@ export function WatercolorHome() {
 
   return (
     <main
-      className={`relative min-h-dvh w-screen overflow-hidden bg-[#f6f5ef] ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+      className={`relative min-h-dvh w-screen overflow-hidden bg-white ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
@@ -206,7 +206,7 @@ export function WatercolorHome() {
 
       <div
         className={`pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat ${
-          isCoarsePointer ? 'opacity-35 mix-blend-normal' : 'opacity-65 mix-blend-multiply'
+          isCoarsePointer ? 'opacity-100 mix-blend-normal' : 'opacity-100 mix-blend-multiply'
         }`}
         aria-hidden="true"
       />
