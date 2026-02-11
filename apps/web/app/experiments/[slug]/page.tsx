@@ -117,10 +117,22 @@ export default async function ExperimentPage({
 
   const previousIndex = (currentIndex - 1 + experiments.length) % experiments.length;
   const nextIndex = (currentIndex + 1) % experiments.length;
+  const previousTwoIndex = (currentIndex - 2 + experiments.length * 2) % experiments.length;
+  const nextTwoIndex = (currentIndex + 2) % experiments.length;
 
   const current = toViewModel(experiments[currentIndex]!, currentIndex);
+  const previous2 = toViewModel(experiments[previousTwoIndex]!, previousTwoIndex);
   const prev = toViewModel(experiments[previousIndex]!, previousIndex);
   const next = toViewModel(experiments[nextIndex]!, nextIndex);
+  const next2 = toViewModel(experiments[nextTwoIndex]!, nextTwoIndex);
 
-  return <ExperimentDetailViewport current={current} prev={prev} next={next} />;
+  return (
+    <ExperimentDetailViewport
+      previous2={previous2}
+      prev={prev}
+      current={current}
+      next={next}
+      next2={next2}
+    />
+  );
 }
