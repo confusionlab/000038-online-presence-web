@@ -49,7 +49,7 @@ function renderStickyScroll(
   stickyInfo: MultimediaComponent["stickyInfo"],
 ) {
   return (
-    <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
+    <section className="not-prose my-0">
       <StickyScrollMultimedia
         title={stickyInfo?.title}
         items={items}
