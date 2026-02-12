@@ -4,6 +4,7 @@ import {multimediaComponentType} from './multimediaComponentType'
 import {projectType} from './projectType'
 import {sectionTextType} from './sectionTextType'
 import {tagType} from './tagType'
+import {videoEmbedType} from './videoEmbedType'
 
 export const schemaTypes = [
   tagType,
@@ -13,4 +14,5 @@ export const schemaTypes = [
   mediaVideoType,
   multimediaComponentType,
   sectionTextType,
+  videoEmbedType,
 ]

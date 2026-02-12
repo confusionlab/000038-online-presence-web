@@ -66,6 +66,54 @@ type SectionTextBlock = {
   body?: unknown;
 };
 
+type VideoEmbedBlock = {
+  url?: unknown;
+  caption?: unknown;
+};
+
+function parseVideoEmbedUrl(rawUrl: unknown) {
+  if (typeof rawUrl !== "string" || rawUrl.trim().length === 0) return null;
+
+  try {
+    const url = new URL(rawUrl);
+    const hostname = url.hostname.toLowerCase();
+
+    if (hostname.includes("youtu.be")) {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+    }
+
+    if (hostname.includes("youtube.com")) {
+      if (url.pathname.startsWith("/embed/")) {
+        const id = url.pathname.split("/").filter(Boolean)[1];
+        return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+      }
+
+      if (url.pathname.startsWith("/shorts/")) {
+        const id = url.pathname.split("/").filter(Boolean)[1];
+        return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+      }
+
+      const id = url.searchParams.get("v");
+      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+    }
+
+    if (hostname.includes("vimeo.com")) {
+      if (hostname.includes("player.vimeo.com") && url.pathname.startsWith("/video/")) {
+        const id = url.pathname.split("/").filter(Boolean)[1];
+        return id ? `https://player.vimeo.com/video/${id}` : null;
+      }
+
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id ? `https://player.vimeo.com/video/${id}` : null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
 export const portableTextComponents: PortableTextComponents = {
   block: {
     normal: ({children}) => (
@@ -75,6 +123,33 @@ export const portableTextComponents: PortableTextComponents = {
     ),
   },
   types: {
+    videoEmbed: ({value}: {value: VideoEmbedBlock}) => {
+      const embedUrl = parseVideoEmbedUrl(value?.url);
+      const caption = typeof value?.caption === "string" ? value.caption.trim() : "";
+      if (!embedUrl) return null;
+
+      return (
+        <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
+          <div className="mx-auto w-full max-w-[1100px]">
+            <div className="relative aspect-video w-full overflow-hidden bg-neutral-100">
+              <iframe
+                src={embedUrl}
+                title={caption || "Embedded video"}
+                className="h-full w-full border-0"
+                loading="lazy"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+            {caption && (
+              <p className="mx-auto mt-3 max-w-[68ch] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+                {caption}
+              </p>
+            )}
+          </div>
+        </section>
+      );
+    },
     sectionText: ({value}: {value: SectionTextBlock}) => {
       const headingLines = Array.isArray(value?.headingLines)
         ? value.headingLines.filter((line): line is string => typeof line === "string" && line.trim().length > 0).slice(0, 3)
