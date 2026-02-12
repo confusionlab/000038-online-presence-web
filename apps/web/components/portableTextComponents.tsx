@@ -8,7 +8,7 @@ import {StickyScrollMultimedia} from "@/components/media/StickyScrollMultimedia"
 
 function renderCarousel(items: MediaItem[]) {
   return (
-    <section className="not-prose relative left-1/2 py-[clamp(4.5rem,7.2vw,7.875rem)] w-screen -translate-x-1/2">
+    <section className="not-prose relative left-1/2 my-[clamp(4.5rem,7.2vw,7.875rem)] w-screen -translate-x-1/2">
       <MediaCollection items={items} layout="carousel" />
     </section>
   );
@@ -18,7 +18,7 @@ function renderGrid(items: MediaItem[], columns: number | undefined) {
   const safeColumns = columns && GRID_COLUMNS_CLASS[columns] ? columns : 3;
 
   return (
-    <section className="not-prose py-[clamp(4.5rem,7.2vw,7.875rem)]">
+    <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
       <MediaCollection items={items} layout="grid" columns={safeColumns} />
     </section>
   );
@@ -33,7 +33,7 @@ function renderGridWithSectionInfo(
   const isRight = sectionInfo.position === "right";
 
   return (
-    <section className="not-prose py-[clamp(4.5rem,7.2vw,7.875rem)]">
+    <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
       <div className="flex flex-col lg:flex-row items-start gap-8">
         <SectionInfo heading={sectionInfo.heading ?? ""} tag={sectionInfo.tag ?? ""} body={sectionInfo.body ?? ""} className={isRight ? "lg:order-2" : "lg:order-1"} />
         <div className={`grow min-w-0 ${isRight ? "lg:order-1" : "lg:order-2"}`}>
@@ -49,7 +49,7 @@ function renderStickyScroll(
   stickyInfo: MultimediaComponent["stickyInfo"],
 ) {
   return (
-    <section className="not-prose py-[clamp(4.5rem,7.2vw,7.875rem)]">
+    <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
       <StickyScrollMultimedia
         title={stickyInfo?.title}
         items={items}
@@ -84,7 +84,7 @@ export const portableTextComponents: PortableTextComponents = {
       if (!headingLines.length || !body.trim().length) return null;
 
       return (
-        <section className="not-prose py-[clamp(4.5rem,7.2vw,7.875rem)]">
+        <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
           <HorizontalLineSectionInfo headingLines={headingLines} body={body} />
         </section>
       );
