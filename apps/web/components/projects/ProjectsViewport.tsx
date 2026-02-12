@@ -2,6 +2,7 @@
 
 import gsap from "gsap";
 import Image from "next/image";
+import { stegaClean } from "next-sanity";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
@@ -64,7 +65,7 @@ const formatPublishedDate = (rawDate: string | null) => {
 const QUESTION_SENTENCE_SEPARATOR = "?";
 
 const toQuestionSentences = (value: string) => {
-  const normalized = value.replace(/\s+/g, " ").trim();
+  const normalized = stegaClean(value).replace(/\s+/g, " ").trim();
   if (normalized.length === 0) return [];
 
   if (!normalized.includes(QUESTION_SENTENCE_SEPARATOR)) {

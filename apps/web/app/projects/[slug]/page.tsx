@@ -1,21 +1,23 @@
 import { notFound } from 'next/navigation';
 import { PortableText, type SanityDocument } from 'next-sanity';
 
-import { client } from '@/sanity/client';
+import { sanityFetch } from '@/sanity/live';
 import { portableTextComponents } from '@/components/portableTextComponents';
 import { ProjectTitle } from '@/components/projects/ProjectTitle';
 import { HorizontalLineSectionInfo } from '@/components/HorizontalLineSectionInfo';
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]`;
 
-const options = { next: { revalidate: 30 } };
-
 export default async function ProjectPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const project = await client.fetch<SanityDocument | null>(PROJECT_QUERY, await params, options);
+  const { data } = await sanityFetch({
+    query: PROJECT_QUERY,
+    params: await params,
+  });
+  const project = data as SanityDocument | null;
 
   if (!project) {
     notFound();

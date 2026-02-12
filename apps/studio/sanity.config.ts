@@ -1,5 +1,6 @@
 import {defineConfig, useClient} from 'sanity'
 import {structureTool} from 'sanity/structure'
+import {presentationTool} from 'sanity/presentation'
 import {visionTool} from '@sanity/vision'
 import {assist, defineAssistFieldAction, type AssistFieldActionProps} from '@sanity/assist'
 import {useCallback, useMemo} from 'react'
@@ -7,6 +8,7 @@ import {schemaTypes} from './schemaTypes'
 
 const projectId = process.env.SANITY_STUDIO_PROJECT_ID ?? '16iviy0x'
 const dataset = process.env.SANITY_STUDIO_DATASET ?? 'production'
+const previewUrl = process.env.SANITY_STUDIO_PREVIEW_URL ?? 'http://localhost:3000'
 const API_VERSION = '2025-02-19'
 const BULK_INSTRUCTION =
   'Fill only missing accessibility fields. For images, write concise alt text. For videos, write concise accessibility text from poster image when available.'
@@ -240,6 +242,14 @@ export default defineConfig({
   dataset,
 
   plugins: [
+    presentationTool({
+      previewUrl: {
+        initial: previewUrl,
+        previewMode: {
+          enable: '/api/draft-mode/enable',
+        },
+      },
+    }),
     structureTool(),
     visionTool(),
     assist({

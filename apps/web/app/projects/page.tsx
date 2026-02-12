@@ -1,6 +1,6 @@
 import { ProjectsViewport } from "@/components/projects/ProjectsViewport";
 
-import { client } from "@/sanity/client";
+import { sanityFetch } from "@/sanity/live";
 
 const PROJECTS_QUERY = `*[
   _type == "project"
@@ -19,8 +19,6 @@ const PROJECTS_QUERY = `*[
   notes,
   "imageUrl": image.asset->url
 }`;
-
-const options = { next: { revalidate: 30 } };
 
 type RawProject = {
   _id: string;
@@ -72,7 +70,10 @@ const normalizeTags = (value: unknown, tagTitles: unknown, fallback: string) => 
 };
 
 export default async function ProjectsPage() {
-  const projects = await client.fetch<RawProject[]>(PROJECTS_QUERY, {}, options);
+  const { data } = await sanityFetch({
+    query: PROJECTS_QUERY,
+  });
+  const projects = data as RawProject[];
 
   const listItems = projects.flatMap((project) => {
     const slug = project.slug?.current;

@@ -1,6 +1,6 @@
 import { Inter } from 'next/font/google';
 
-import { client } from '@/sanity/client';
+import { sanityFetch } from '@/sanity/live';
 
 import { ExperimentsHero } from './ExperimentsHero';
 import { ExperimentsRows } from './ExperimentsRows';
@@ -43,8 +43,6 @@ const EXPERIMENTS_QUERY = `*[
     null
   )
 }`;
-
-const options = { next: { revalidate: 30 } };
 
 type RawExperiment = {
   _id: string;
@@ -94,7 +92,10 @@ const pickStableMockImage = (seed: string) => {
 };
 
 export default async function ExperimentsPage() {
-  const experiments = await client.fetch<RawExperiment[]>(EXPERIMENTS_QUERY, {}, options);
+  const { data } = await sanityFetch({
+    query: EXPERIMENTS_QUERY,
+  });
+  const experiments = data as RawExperiment[];
 
   const listItems = experiments.flatMap((experiment) => {
     const slug = experiment.slug?.current?.trim();

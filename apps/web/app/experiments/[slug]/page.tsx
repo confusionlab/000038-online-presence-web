@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { client } from '@/sanity/client';
+import { sanityFetch } from '@/sanity/live';
 
 import {
   ExperimentDetailViewport,
@@ -23,8 +23,6 @@ const EXPERIMENTS_QUERY = `*[
   failure,
   lesson
 }`;
-
-const options = { next: { revalidate: 30 } };
 
 type RawExperiment = {
   _id: string;
@@ -95,7 +93,10 @@ export default async function ExperimentPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const rawExperiments = await client.fetch<RawExperiment[]>(EXPERIMENTS_QUERY, {}, options);
+  const { data } = await sanityFetch({
+    query: EXPERIMENTS_QUERY,
+  });
+  const rawExperiments = data as RawExperiment[];
 
   const experiments = rawExperiments.flatMap((experiment) => {
     const nextSlug = cleanText(experiment.slug?.current);

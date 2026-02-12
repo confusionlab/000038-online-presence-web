@@ -18,6 +18,10 @@ cp .env.example .env
 
 Required variables are defined in `.env.example` at the repo root.
 
+For Visual Editing / Presentation Tool:
+- `NEXT_PUBLIC_SANITY_STUDIO_URL` (Studio origin, default `http://localhost:3333`)
+- `SANITY_API_READ_TOKEN` (Viewer token used by Draft Mode enable route)
+
 ## Run
 
 From the workspace root:

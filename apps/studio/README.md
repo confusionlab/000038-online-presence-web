@@ -19,6 +19,8 @@ cp .env.example .env
 The Studio expects these values from the root `.env`:
 - `SANITY_STUDIO_PROJECT_ID`
 - `SANITY_STUDIO_DATASET`
+- `SANITY_STUDIO_PREVIEW_URL` (web app preview origin, default `http://localhost:3000`)
+- `SANITY_API_READ_TOKEN` (Viewer token for Presentation Tool Draft Mode)
 - `SANITY_API_TOKEN` (required for bulk write backfill script)
 
 ## Run
