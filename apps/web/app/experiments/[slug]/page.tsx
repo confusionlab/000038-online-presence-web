@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { Footer } from '@/components/Footer';
 import { sanityFetch } from '@/sanity/live';
 
 import {
@@ -143,12 +144,15 @@ export default async function ExperimentPage({
   const next2 = toViewModel(experiments[nextTwoIndex]!, nextTwoIndex);
 
   return (
-    <ExperimentDetailViewport
-      previous2={previous2}
-      prev={prev}
-      current={current}
-      next={next}
-      next2={next2}
-    />
+    <>
+      <ExperimentDetailViewport
+        previous2={previous2}
+        prev={prev}
+        current={current}
+        next={next}
+        next2={next2}
+      />
+      <Footer />
+    </>
   );
 }

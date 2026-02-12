@@ -200,11 +200,12 @@ def main():
         print("No media files found.")
         sys.exit(0)
 
-    output_dir.mkdir(exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     images_converted = 0
     videos_converted = 0
     posters_generated = 0
+    skipped_existing = 0
     failures = []
 
     for idx, file_path in enumerate(all_files, 1):
@@ -214,6 +215,10 @@ def main():
         if ext in IMAGE_EXTS:
             out_path = output_dir / rel_path.with_suffix(".webp")
             out_path.parent.mkdir(parents=True, exist_ok=True)
+            if out_path.exists():
+                skipped_existing += 1
+                print(f"[{idx}/{total_files}] Skip image (exists): {rel_path}")
+                continue
             print(f"[{idx}/{total_files}] Image: {rel_path}")
             ok, err = convert_with_progress(file_path, out_path, is_video=False)
             if ok:
@@ -226,27 +231,35 @@ def main():
             out_path = output_dir / rel_path.with_suffix(".webm")
             poster_out_path = out_path.with_name(f"{out_path.stem}_poster.webp")
             out_path.parent.mkdir(parents=True, exist_ok=True)
-            print(f"[{idx}/{total_files}] Video: {rel_path}")
-            ok, err = convert_with_progress(file_path, out_path, is_video=True)
-            if ok:
-                videos_converted += 1
-                poster_ok, poster_err = generate_video_poster(
-                    file_path, poster_out_path
-                )
+            if out_path.exists():
+                skipped_existing += 1
+                print(f"[{idx}/{total_files}] Skip video (exists): {rel_path}")
+            else:
+                print(f"[{idx}/{total_files}] Video: {rel_path}")
+                ok, err = convert_with_progress(file_path, out_path, is_video=True)
+                if ok:
+                    videos_converted += 1
+                else:
+                    failures.append((str(rel_path), err))
+                    print(f"  Error: {err}")
+                    continue
+
+            if poster_out_path.exists():
+                skipped_existing += 1
+                print(f"  Skip poster (exists): {poster_out_path.name}")
+            else:
+                poster_ok, poster_err = generate_video_poster(file_path, poster_out_path)
                 if poster_ok:
                     posters_generated += 1
                     print(f"  Poster: {poster_out_path.name}")
                 else:
                     failures.append((f"{rel_path} (poster)", poster_err))
                     print(f"  Poster error: {poster_err}")
-            else:
-                failures.append((str(rel_path), err))
-                print(f"  Error: {err}")
 
     print()
     print("-" * 50)
     print(
-        f"Done! {images_converted} images, {videos_converted} videos, {posters_generated} posters generated."
+        f"Done! {images_converted} images, {videos_converted} videos, {posters_generated} posters generated, {skipped_existing} skipped."
     )
     print(f"Output: {output_dir}")
     if failures:

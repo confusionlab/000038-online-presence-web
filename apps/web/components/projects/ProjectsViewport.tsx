@@ -540,21 +540,23 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       <ApothecarySlot direction="col" width="56%">
                         <div
                           data-project-preview-image
-                          className="relative h-full w-full overflow-hidden bg-[#d8d1bf]"
+                          className="flex h-full w-full items-center justify-center overflow-hidden bg-[#d8d1bf]"
                         >
-                          {previewProject.imageUrl ? (
-                            <Image
-                              src={previewProject.imageUrl}
-                              alt={previewProject.title}
-                              fill
-                              sizes="(max-width: 900px) 100vw, 45vw"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
-                              No Image
-                            </div>
-                          )}
+                          <div className="relative h-full w-auto aspect-[2/3] max-w-full overflow-hidden bg-[#d8d1bf]">
+                            {previewProject.imageUrl ? (
+                              <Image
+                                src={previewProject.imageUrl}
+                                alt={previewProject.title}
+                                fill
+                                sizes="(max-width: 900px) 100vw, 45vw"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
+                                No Image
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </ApothecarySlot>
 

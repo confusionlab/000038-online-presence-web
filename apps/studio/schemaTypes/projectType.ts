@@ -74,5 +74,39 @@ export const projectType = defineType({
         {type: 'multimediaComponent', title: 'Multimedia'},
       ],
     }),
+    defineField({
+      name: 'relatedProjects',
+      title: 'Related Projects',
+      description: 'Shown on the project detail page after the body content.',
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'project'}]}],
+      validation: (rule) =>
+        rule.custom((value, context) => {
+          if (!Array.isArray(value)) return true
+
+          const currentDocumentId = context.document?._id
+          const normalizedCurrentId =
+            typeof currentDocumentId === 'string'
+              ? currentDocumentId.replace(/^drafts\./, '')
+              : null
+
+          const seen = new Set<string>()
+          for (const entry of value) {
+            if (!entry || typeof entry !== 'object') continue
+            const ref = '_ref' in entry ? (entry._ref as unknown) : null
+            if (typeof ref !== 'string') continue
+
+            const normalizedRef = ref.replace(/^drafts\./, '')
+            if (seen.has(normalizedRef)) return 'Duplicate related projects are not allowed'
+            if (normalizedCurrentId && normalizedRef === normalizedCurrentId) {
+              return 'A project cannot be related to itself'
+            }
+
+            seen.add(normalizedRef)
+          }
+
+          return true
+        }),
+    }),
   ],
 })
