@@ -94,13 +94,12 @@ export const multimediaComponentType = defineType({
           if (!value) return true
 
           const hasHeading = typeof value.heading === 'string' && value.heading.trim().length > 0
-          const hasTag = typeof value.tag === 'string' && value.tag.trim().length > 0
           const hasBody = typeof value.body === 'string' && value.body.trim().length > 0
 
-          if (!hasHeading && !hasTag && !hasBody) return true
-          return hasHeading && hasTag && hasBody
+          if (!hasHeading && !hasBody) return true
+          return hasHeading && hasBody
             ? true
-            : 'Section info requires heading, tag, and body when used'
+            : 'Section info requires heading and body when used (tag is optional)'
         }),
     }),
     defineField({
@@ -135,14 +134,13 @@ export const multimediaComponentType = defineType({
       validation: (rule) =>
         rule.custom((value, context) => {
           if (!isStickyScrollLayout(context.parent as {layout?: string} | undefined)) return true
-          if (!value) return 'Sticky scroll requires title, tag, and body'
+          if (!value) return 'Sticky scroll requires title and body'
 
           const hasTitle = typeof value.title === 'string' && value.title.trim().length > 0
-          const hasTag = typeof value.tag === 'string' && value.tag.trim().length > 0
           const hasBody = typeof value.body === 'string' && value.body.trim().length > 0
-          return hasTitle && hasTag && hasBody
+          return hasTitle && hasBody
             ? true
-            : 'Sticky scroll requires title, tag, and body'
+            : 'Sticky scroll requires title and body (tag is optional)'
         }),
     }),
     defineField({

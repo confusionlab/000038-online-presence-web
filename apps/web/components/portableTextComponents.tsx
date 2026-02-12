@@ -98,8 +98,6 @@ export const portableTextComponents: PortableTextComponents = {
         value.layout === "grid"
         && typeof sectionInfo?.heading === "string"
         && sectionInfo.heading.trim().length > 0
-        && typeof sectionInfo?.tag === "string"
-        && sectionInfo.tag.trim().length > 0
         && typeof sectionInfo?.body === "string"
         && sectionInfo.body.trim().length > 0;
 

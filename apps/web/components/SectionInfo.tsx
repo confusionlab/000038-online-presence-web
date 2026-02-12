@@ -3,7 +3,7 @@ import { TaggedBody } from './TaggedBody';
 
 type SectionInfoProps = {
   heading: string;
-  tag: string;
+  tag?: string;
   body: string;
   className?: string;
 };
