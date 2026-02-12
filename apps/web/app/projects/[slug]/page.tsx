@@ -27,7 +27,7 @@ export default async function ProjectPage({
     typeof project.guidingQuestions === 'string' ? project.guidingQuestions.trim() : '';
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-4 py-8">
+    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-4 pt-0 pb-8">
       <div className="relative left-1/2 min-h-screen w-screen -translate-x-1/2 px-4">
         <div className="mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center">
           <ProjectTitle
