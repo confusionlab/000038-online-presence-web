@@ -75,13 +75,16 @@ export default async function ProjectPage({
 
   const guidingQuestions =
     typeof project.guidingQuestions === 'string' ? project.guidingQuestions.trim() : '';
-  const hasCuratedRelatedProjects =
-    Array.isArray(project.relatedProjects) && project.relatedProjects.length > 0;
-  const selectedRelated = hasCuratedRelatedProjects
+  const curatedRelatedProjects = Array.isArray(project.relatedProjects)
     ? project.relatedProjects
-    : Array.isArray(project.fallbackProjects)
-      ? project.fallbackProjects
-      : [];
+    : [];
+  const fallbackRelatedProjects = Array.isArray(project.fallbackProjects)
+    ? project.fallbackProjects
+    : [];
+  const hasCuratedRelatedProjects = curatedRelatedProjects.length > 0;
+  const selectedRelated = hasCuratedRelatedProjects
+    ? curatedRelatedProjects
+    : fallbackRelatedProjects;
   const relatedSectionTitle = hasCuratedRelatedProjects ? 'Related Projects' : 'Other Projects';
   const relatedProjects = selectedRelated.flatMap((entry) => {
     const slug = entry.slug?.current;
