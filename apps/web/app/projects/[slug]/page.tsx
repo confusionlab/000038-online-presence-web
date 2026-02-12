@@ -43,7 +43,7 @@ export default async function ProjectPage({
           body={guidingQuestions}
         />
       )}
-      <div className="prose [&>*+*]:mt-40 md:[&>*+*]:mt-52">
+      <div className="flex flex-col gap-[clamp(1rem,1.8vw,1.8rem)]">
         {Array.isArray(project.body) && (
           <PortableText value={project.body} components={portableTextComponents} />
         )}
