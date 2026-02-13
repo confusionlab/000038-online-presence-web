@@ -18,8 +18,11 @@ export function MediaCollection(props: MediaCollectionProps) {
   const {items} = props;
   const [gridAspectRatio, setGridAspectRatio] = useState(16 / 9);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxPreviewSrc, setLightboxPreviewSrc] = useState<string | null>(null);
+  const [lightboxPreviewAspectRatio, setLightboxPreviewAspectRatio] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
   const uiRef = useRef<HTMLDivElement>(null);
   const marqueeScrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<number, HTMLElement>>(new Map());
@@ -32,18 +35,86 @@ export function MediaCollection(props: MediaCollectionProps) {
     else cardRefs.current.delete(index);
   }, []);
 
+  const getLoadedMediaState = useCallback((sourceEl?: HTMLElement) => {
+    const normalizePreviewSrc = (rawSrc?: string | null) => {
+      if (!rawSrc) return null;
+
+      try {
+        const parsed = new URL(rawSrc, window.location.origin);
+        if (parsed.pathname === "/_next/image") {
+          const unwrapped = parsed.searchParams.get("url");
+          return unwrapped ? decodeURIComponent(unwrapped) : null;
+        }
+        return parsed.toString();
+      } catch {
+        return rawSrc;
+      }
+    };
+
+    if (!sourceEl) return {src: null, aspectRatio: null};
+
+    const imageEl = sourceEl.querySelector("img");
+    if (imageEl) {
+      const ratioFromNatural =
+        imageEl.naturalWidth > 0 && imageEl.naturalHeight > 0
+          ? imageEl.naturalWidth / imageEl.naturalHeight
+          : null;
+      const rect = imageEl.getBoundingClientRect();
+      const ratioFromRect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : null;
+
+      return {
+        src: normalizePreviewSrc(imageEl.currentSrc || imageEl.getAttribute("src")),
+        aspectRatio: ratioFromNatural ?? ratioFromRect ?? null,
+      };
+    }
+
+    const videoEl = sourceEl.querySelector("video");
+    if (videoEl) {
+      const ratioFromMedia =
+        videoEl.videoWidth > 0 && videoEl.videoHeight > 0
+          ? videoEl.videoWidth / videoEl.videoHeight
+          : null;
+      const rect = videoEl.getBoundingClientRect();
+      const ratioFromRect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : null;
+
+      return {
+        src: normalizePreviewSrc(videoEl.poster || videoEl.currentSrc || null),
+        aspectRatio: ratioFromMedia ?? ratioFromRect ?? null,
+      };
+    }
+
+    return {src: null, aspectRatio: null};
+  }, []);
+
+  const getTransitionSourceRect = useCallback((sourceEl?: HTMLElement | null) => {
+    if (!sourceEl) return null;
+
+    const mediaEl = sourceEl.querySelector("img, video");
+    if (mediaEl instanceof HTMLElement) {
+      const mediaRect = mediaEl.getBoundingClientRect();
+      if (mediaRect.width > 0 && mediaRect.height > 0) return mediaRect;
+    }
+
+    const rect = sourceEl.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 ? rect : null;
+  }, []);
+
   const open = useCallback((index: number, sourceEl?: HTMLElement) => {
     if (isAnimating.current) return;
     activeCardRef.current = sourceEl ?? cardRefs.current.get(index) ?? null;
+    const loadedState = getLoadedMediaState(sourceEl);
+    setLightboxPreviewSrc(loadedState.src);
+    setLightboxPreviewAspectRatio(loadedState.aspectRatio);
     shouldAnimateOpen.current = true;
     setLightboxIndex(index);
     dialogRef.current?.showModal();
-  }, []);
+  }, [getLoadedMediaState]);
 
   const close = useCallback(() => {
     if (isAnimating.current) return;
     const dialog = dialogRef.current;
     const content = contentRef.current;
+    const media = mediaRef.current;
     const ui = uiRef.current;
     const currentIndex = lightboxIndex;
     const card = currentIndex !== null ? cardRefs.current.get(currentIndex) ?? activeCardRef.current : activeCardRef.current;
@@ -51,24 +122,40 @@ export function MediaCollection(props: MediaCollectionProps) {
     if (!dialog || !content || !card) {
       dialog?.close();
       setLightboxIndex(null);
+      setLightboxPreviewSrc(null);
+      setLightboxPreviewAspectRatio(null);
       return;
     }
 
     isAnimating.current = true;
-    const cardRect = card.getBoundingClientRect();
-    const contentRect = content.getBoundingClientRect();
+    const animatedEl = media ?? content;
+    const cardRect = getTransitionSourceRect(card);
+    const contentRect = animatedEl.getBoundingClientRect();
+    if (!cardRect || contentRect.width <= 0 || contentRect.height <= 0) {
+      dialog.close();
+      setLightboxIndex(null);
+      setLightboxPreviewSrc(null);
+      setLightboxPreviewAspectRatio(null);
+      activeCardRef.current = null;
+      isAnimating.current = false;
+      return;
+    }
 
     const deltaX = cardRect.left + cardRect.width / 2 - (contentRect.left + contentRect.width / 2);
     const deltaY = cardRect.top + cardRect.height / 2 - (contentRect.top + contentRect.height / 2);
-    const scaleX = cardRect.width / contentRect.width;
-    const scaleY = cardRect.height / contentRect.height;
+    const scale = Math.min(
+      cardRect.width / contentRect.width,
+      cardRect.height / contentRect.height,
+    );
 
     const tl = gsap.timeline({
       onComplete: () => {
         dialog.close();
         setLightboxIndex(null);
+        setLightboxPreviewSrc(null);
+        setLightboxPreviewAspectRatio(null);
         activeCardRef.current = null;
-        gsap.set([content, dialog], {clearProps: "all"});
+        gsap.set([animatedEl, dialog], {clearProps: "all"});
         if (ui) gsap.set(ui, {clearProps: "all"});
         isAnimating.current = false;
       },
@@ -76,11 +163,11 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     if (ui) tl.to(ui, {opacity: 0, duration: 0.1}, 0);
     tl.to(dialog, {backgroundColor: "rgba(0,0,0,0)", duration: 0.2}, 0);
-    tl.to(content, {
-      x: deltaX, y: deltaY, scaleX, scaleY,
+    tl.to(animatedEl, {
+      x: deltaX, y: deltaY, scale,
       duration: 0.2, ease: "power2.inOut",
     }, 0);
-  }, [lightboxIndex]);
+  }, [getTransitionSourceRect, lightboxIndex]);
 
   const prev = useCallback(() => {
     setLightboxIndex((i) => (i === null ? null : (i - 1 + items.length) % items.length));
@@ -96,6 +183,7 @@ export function MediaCollection(props: MediaCollectionProps) {
     shouldAnimateOpen.current = false;
 
     const content = contentRef.current;
+    const media = mediaRef.current;
     const dialog = dialogRef.current;
     const ui = uiRef.current;
     const card = activeCardRef.current ?? cardRefs.current.get(lightboxIndex);
@@ -103,29 +191,36 @@ export function MediaCollection(props: MediaCollectionProps) {
     if (!content || !dialog || !card) return;
 
     isAnimating.current = true;
-    const cardRect = card.getBoundingClientRect();
-    const contentRect = content.getBoundingClientRect();
+    const animatedEl = media ?? content;
+    const cardRect = getTransitionSourceRect(card);
+    const contentRect = animatedEl.getBoundingClientRect();
+    if (!cardRect || contentRect.width <= 0 || contentRect.height <= 0) {
+      isAnimating.current = false;
+      return;
+    }
 
     const deltaX = cardRect.left + cardRect.width / 2 - (contentRect.left + contentRect.width / 2);
     const deltaY = cardRect.top + cardRect.height / 2 - (contentRect.top + contentRect.height / 2);
-    const scaleX = cardRect.width / contentRect.width;
-    const scaleY = cardRect.height / contentRect.height;
+    const scale = Math.min(
+      cardRect.width / contentRect.width,
+      cardRect.height / contentRect.height,
+    );
 
     gsap.set(dialog, {backgroundColor: "rgba(0,0,0,0)"});
-    gsap.set(content, {x: deltaX, y: deltaY, scaleX, scaleY});
+    gsap.set(animatedEl, {x: deltaX, y: deltaY, scale});
     if (ui) gsap.set(ui, {opacity: 0});
 
     const tl = gsap.timeline({
       onComplete: () => { isAnimating.current = false; },
     });
 
-    tl.to(content, {
-      x: 0, y: 0, scaleX: 1, scaleY: 1,
+    tl.to(animatedEl, {
+      x: 0, y: 0, scale: 1,
       duration: 0.2, ease: "power2.inOut",
     }, 0);
     tl.to(dialog, {backgroundColor: "rgba(0,0,0,0.9)", duration: 0.2}, 0);
     if (ui) tl.to(ui, {opacity: 1, duration: 0.15}, 0.05);
-  }, [lightboxIndex]);
+  }, [getTransitionSourceRect, lightboxIndex]);
 
   // Keyboard, cancel, and close event handlers
   useEffect(() => {
@@ -150,6 +245,8 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     const handleClose = () => {
       setLightboxIndex(null);
+      setLightboxPreviewSrc(null);
+      setLightboxPreviewAspectRatio(null);
       activeCardRef.current = null;
     };
 
@@ -348,7 +445,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                 index={index}
                 fillContainer
                 containInFill={isSingleMediaGrid}
-                onClick={(sourceEl) => open(index, sourceEl)}
+                onClick={isSingleMediaGrid ? undefined : (sourceEl) => open(index, sourceEl)}
               />
             </div>
           ))}
@@ -393,7 +490,14 @@ export function MediaCollection(props: MediaCollectionProps) {
             {/* Media content — animated via GSAP */}
             <div className="pointer-events-none flex h-full w-full items-center justify-center">
               <div ref={contentRef} className="pointer-events-auto flex max-h-[85vh] max-w-[90vw] flex-col items-center justify-center">
-                <LightboxMedia item={activeItem} index={lightboxIndex!} />
+                <div ref={mediaRef}>
+                  <LightboxMedia
+                    item={activeItem}
+                    index={lightboxIndex!}
+                    previewSrc={lightboxPreviewSrc}
+                    previewAspectRatio={lightboxPreviewAspectRatio}
+                  />
+                </div>
                 {activeItem.caption && (
                   <p className="mt-3 max-w-[90vw] text-center text-sm text-white/70">{activeItem.caption}</p>
                 )}
@@ -447,7 +551,17 @@ export function MediaCollection(props: MediaCollectionProps) {
   );
 }
 
-function LightboxMedia({item, index}: {item: MediaItem; index: number}) {
+function LightboxMedia({
+  item,
+  index,
+  previewSrc,
+  previewAspectRatio,
+}: {
+  item: MediaItem;
+  index: number;
+  previewSrc?: string | null;
+  previewAspectRatio?: number | null;
+}) {
   if (item._type === "mediaVideo") {
     const videoUrl = item.demoSrc ?? fileUrlForRef(item.asset?._ref);
     const posterUrl = item.demoPosterSrc ?? (item.poster ? urlForImage(item.poster)?.width(2400).url() : null);
@@ -469,17 +583,88 @@ function LightboxMedia({item, index}: {item: MediaItem; index: number}) {
     );
   }
 
-  const imageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(2400).height(1350).url() : null);
-  if (!imageUrl) return null;
+  return <LightboxImage item={item} index={index} previewSrc={previewSrc} previewAspectRatio={previewAspectRatio} />;
+}
+
+function getImageAspectRatio(
+  item: Extract<MediaItem, {_type: "mediaImage"}>,
+  previewAspectRatio?: number | null,
+) {
+  const assetRef = item.asset?._ref;
+  if (assetRef) {
+    const dims = assetRef.match(/-(\d+)x(\d+)-/);
+    if (dims) {
+      const width = Number.parseInt(dims[1], 10);
+      const height = Number.parseInt(dims[2], 10);
+      if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+        return width / height;
+      }
+    }
+  }
+
+  if (previewAspectRatio && previewAspectRatio > 0) return previewAspectRatio;
+  return 3 / 2;
+}
+
+function getImageDimensionsFromRatio(ratio: number) {
+  if (ratio >= 1) {
+    return {width: 2400, height: Math.max(1, Math.round(2400 / ratio))};
+  }
+
+  return {width: Math.max(1, Math.round(2400 * ratio)), height: 2400};
+}
+
+function LightboxImage({
+  item,
+  index,
+  previewSrc,
+  previewAspectRatio,
+}: {
+  item: Extract<MediaItem, {_type: "mediaImage"}>;
+  index: number;
+  previewSrc?: string | null;
+  previewAspectRatio?: number | null;
+}) {
+  const highResImageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(2400).url() : null);
+  const lowResImageUrl =
+    previewSrc
+    ?? (item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1200).url() : null));
+
+  const fallbackUrl = lowResImageUrl ?? highResImageUrl;
+  const shouldUpgrade = !!highResImageUrl && highResImageUrl !== fallbackUrl;
+  const imageAspectRatio = getImageAspectRatio(item, previewAspectRatio);
+  const {width, height} = getImageDimensionsFromRatio(imageAspectRatio);
+  const [highResLoaded, setHighResLoaded] = useState(false);
+
+  useEffect(() => {
+    setHighResLoaded(false);
+  }, [highResImageUrl, fallbackUrl]);
+
+  if (!fallbackUrl) return null;
 
   return (
-    <Image
-      src={imageUrl}
-      alt={item.alt ?? `Media item ${index + 1}`}
-      width={2400}
-      height={1350}
-      className="max-h-[85vh] max-w-[90vw] object-contain"
-      draggable={false}
-    />
+    <div className="grid place-items-center">
+      <Image
+        src={fallbackUrl}
+        alt={item.alt ?? `Media item ${index + 1}`}
+        width={width}
+        height={height}
+        className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-0" : "opacity-100"}`}
+        draggable={false}
+        priority
+      />
+      {shouldUpgrade && highResImageUrl && (
+        <Image
+          src={highResImageUrl}
+          alt={item.alt ?? `Media item ${index + 1}`}
+          width={width}
+          height={height}
+          className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-100" : "opacity-0"}`}
+          draggable={false}
+          priority
+          onLoadingComplete={() => setHighResLoaded(true)}
+        />
+      )}
+    </div>
   );
 }
