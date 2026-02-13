@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
-import {ArrayOfObjectsInputProps, PatchEvent, set, useClient, useFormValue} from 'sanity'
+import {ArrayOfObjectsInputProps, set, useClient, useFormValue} from 'sanity'
 
 import {
   appendMissingItems,
@@ -63,6 +63,7 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
       let created = 0
       let updated = 0
       let totalAddedItems = 0
+      let changed = false
 
       const sortedFolderEntries = [...byFolder.entries()].sort((a, b) => a[0].localeCompare(b[0]))
 
@@ -81,6 +82,7 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
           })
           created += 1
           totalAddedItems += newItems.length
+          changed = true
           continue
         }
 
@@ -100,9 +102,19 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
 
         updated += 1
         totalAddedItems += Math.max(added, 0)
+        if (added > 0 || current.sourceFolderKey !== folderKey) {
+          changed = true
+        }
       }
 
-      onChange(PatchEvent.from(set(body)))
+      if (!changed) {
+        setMessage(
+          `Sync checked ${sortedFolderEntries.length} folder key(s). No new components or items were added.`,
+        )
+        return
+      }
+
+      onChange(set(body))
       setMessage(
         `Synced ${sortedFolderEntries.length} folder key(s): created ${created}, updated ${updated}, added ${totalAddedItems} item(s)`,
       )
