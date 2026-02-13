@@ -14,6 +14,15 @@ type MediaCollectionProps = {
   | {layout: "carousel"}
 );
 
+const GRID_SIZES_BY_COLUMNS: Record<number, string> = {
+  1: "(min-width: 768px) 80vw, 100vw",
+  2: "(min-width: 1024px) 45vw, (min-width: 768px) 50vw, 100vw",
+  3: "(min-width: 1280px) 32vw, (min-width: 768px) 33vw, 100vw",
+  4: "(min-width: 1280px) 24vw, (min-width: 768px) 25vw, 100vw",
+};
+
+const CAROUSEL_SIZES = "(min-width: 1536px) 42vw, (min-width: 1024px) 55vw, (min-width: 768px) 68vw, 82vw";
+
 export function MediaCollection(props: MediaCollectionProps) {
   const {items} = props;
   const [gridAspectRatio, setGridAspectRatio] = useState(16 / 9);
@@ -421,6 +430,10 @@ export function MediaCollection(props: MediaCollectionProps) {
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
   const carouselItems = props.layout === "carousel" && items.length > 1 ? [...items, ...items] : items;
   const isSingleMediaGrid = props.layout === "grid" && items.length === 1;
+  const gridImageSizes =
+    props.layout === "grid"
+      ? (isSingleMediaGrid ? "(min-width: 768px) 80vw, 100vw" : GRID_SIZES_BY_COLUMNS[props.columns] ?? GRID_SIZES_BY_COLUMNS[3])
+      : undefined;
 
   return (
     <>
@@ -446,6 +459,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                 index={index}
                 fillContainer
                 containInFill={isSingleMediaGrid}
+                imageSizes={gridImageSizes}
                 onClick={isSingleMediaGrid ? undefined : (sourceEl) => open(index, sourceEl)}
               />
             </div>
@@ -471,6 +485,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                   item={item}
                   index={baseIndex}
                   preserveAspectRatio
+                  imageSizes={CAROUSEL_SIZES}
                   onClick={(sourceEl) => open(baseIndex, sourceEl)}
                 />
               </div>
@@ -664,6 +679,7 @@ function LightboxImage({
         alt={item.alt ?? `Media item ${index + 1}`}
         width={width}
         height={height}
+        sizes="90vw"
         className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-0" : "opacity-100"}`}
         draggable={false}
         priority
@@ -674,6 +690,7 @@ function LightboxImage({
           alt={item.alt ?? `Media item ${index + 1}`}
           width={width}
           height={height}
+          sizes="90vw"
           className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-100" : "opacity-0"}`}
           draggable={false}
           priority

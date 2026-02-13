@@ -108,7 +108,7 @@ export function StickyScrollMultimedia({
     ? activeItem.demoSrc ?? fileUrlForRef(activeItem.asset?._ref)
     : null;
   const videoPosterUrl = activeItem._type === "mediaVideo"
-    ? activeItem.demoPosterSrc ?? (activeItem.poster ? urlForImage(activeItem.poster)?.width(2400).url() : null)
+    ? activeItem.demoPosterSrc ?? (activeItem.poster ? urlForImage(activeItem.poster)?.width(1800).url() : null)
     : null;
   const videoMimeType = activeItem._type === "mediaVideo" ? activeItem.mimeType ?? "video/webm" : null;
 
@@ -171,8 +171,9 @@ export function StickyScrollMultimedia({
                   alt={activeItem.alt ?? `Sticky media item ${safeActiveIndex + 1}`}
                   width={2200}
                   height={1400}
+                  sizes="(min-width: 1280px) 70vw, (min-width: 1024px) 66vw, 100vw"
                   className="h-full w-full object-cover"
-                  priority
+                  priority={safeActiveIndex === 0}
                 />
               ) : null}
             </div>

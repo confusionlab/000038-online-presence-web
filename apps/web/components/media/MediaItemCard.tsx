@@ -24,6 +24,7 @@ type MediaItemCardProps = {
   preserveAspectRatio?: boolean;
   fillContainer?: boolean;
   containInFill?: boolean;
+  imageSizes?: string;
 };
 
 export function MediaItemCard({
@@ -33,6 +34,7 @@ export function MediaItemCard({
   preserveAspectRatio = false,
   fillContainer = false,
   containInFill = false,
+  imageSizes,
 }: MediaItemCardProps) {
   const interactive = !!onClick;
   const interactiveProps = interactive
@@ -83,13 +85,15 @@ export function MediaItemCard({
     );
   }
 
-  const imageUrl = item.demoSrc ?? (
-    item.asset
-      ? preserveAspectRatio
-        ? urlForImage(item)?.width(1800).url()
-        : urlForImage(item)?.width(1600).url()
-      : null
-  );
+  const sourceWidth =
+    preserveAspectRatio
+      ? 1800
+      : containInFill
+        ? 1800
+        : fillContainer
+          ? 1200
+          : 1400;
+  const imageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(sourceWidth).url() : null);
   if (!imageUrl) return null;
   const {width: imageWidth, height: imageHeight} = getImageDimensionsFromAssetRef(item.asset?._ref);
 
@@ -103,6 +107,7 @@ export function MediaItemCard({
         alt={item.alt ?? `Media item ${index + 1}`}
         width={imageWidth}
         height={imageHeight}
+        sizes={imageSizes}
         className={preserveAspectRatio
           ? "block h-[40vh] w-auto object-contain object-top"
           : containInFill

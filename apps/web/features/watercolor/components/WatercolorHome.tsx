@@ -246,6 +246,7 @@ export function WatercolorHome() {
               className="block h-auto w-[min(468px,54vw)] select-none pb-[15px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-[1100px]:w-[min(440px,62vw)] max-[768px]:w-[min(360px,80vw)] max-[768px]:pb-2 max-[768px]:drop-shadow-none"
               width={468}
               height={120}
+              sizes="(max-width: 768px) 80vw, (max-width: 1100px) 62vw, 54vw"
               priority
             />
             <div

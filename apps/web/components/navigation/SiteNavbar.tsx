@@ -195,6 +195,7 @@ export function SiteNavbar() {
             alt="Toggle navigation"
             width={40}
             height={40}
+            sizes="40px"
             className="pointer-events-none h-10 w-10"
             priority
           />
@@ -228,6 +229,7 @@ export function SiteNavbar() {
                   src="/images/navbar/text-logo-fallback.png"
                   alt="ConFusion Lab"
                   fill
+                  sizes="336px"
                   className={`origin-center scale-[1.08] object-cover ${showVideoLogo ? 'hidden' : 'block'}`}
                   priority
                 />
@@ -237,7 +239,7 @@ export function SiteNavbar() {
                   loop={false}
                   muted
                   playsInline
-                  preload="auto"
+                  preload="metadata"
                   className={`h-full w-full origin-center scale-[1.08] object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
                   onLoadedData={(event) => {
                     event.currentTarget.pause();

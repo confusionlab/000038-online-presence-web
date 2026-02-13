@@ -75,7 +75,6 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
             fill
             sizes="288px"
             className="object-cover"
-            priority
           />
         </div>
       )}
