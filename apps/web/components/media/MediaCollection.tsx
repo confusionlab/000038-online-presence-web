@@ -584,7 +584,15 @@ function LightboxMedia({
     );
   }
 
-  return <LightboxImage item={item} index={index} previewSrc={previewSrc} previewAspectRatio={previewAspectRatio} />;
+  return (
+    <LightboxImage
+      key={`${index}-${item.demoSrc ?? item.asset?._ref ?? "image"}-${previewSrc ?? "no-preview"}`}
+      item={item}
+      index={index}
+      previewSrc={previewSrc}
+      previewAspectRatio={previewAspectRatio}
+    />
+  );
 }
 
 function getImageAspectRatio(
@@ -646,10 +654,6 @@ function LightboxImage({
   const shouldUpgrade = !!highResImageUrl && highResImageUrl !== fallbackUrl;
   const {width, height} = getImageDimensionsFromRatio(imageAspectRatio);
   const [highResLoaded, setHighResLoaded] = useState(false);
-
-  useEffect(() => {
-    setHighResLoaded(false);
-  }, [highResImageUrl, fallbackUrl]);
 
   if (!fallbackUrl) return null;
 
