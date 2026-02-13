@@ -1,12 +1,16 @@
 import { createClient } from "next-sanity";
 import type { QueryParams } from "next-sanity";
 import { defineLive } from "next-sanity/live";
+import { draftMode } from "next/headers";
 
 import { apiVersion, client, dataset, projectId } from "@/sanity/client";
 
 const token = process.env.SANITY_API_READ_TOKEN;
 const studioUrl = process.env.NEXT_PUBLIC_SANITY_STUDIO_URL ?? "http://localhost:3333";
-export const isVisualEditingDev = process.env.NODE_ENV === "development";
+const visualEditingEnv = process.env.NEXT_PUBLIC_SANITY_VISUAL_EDITING_ENABLED;
+const isVisualEditingAllowedByEnv = visualEditingEnv !== "false";
+export const isVisualEditingDev =
+  process.env.NODE_ENV === "development" && isVisualEditingAllowedByEnv;
 
 const liveClient = createClient({
   projectId,
@@ -38,7 +42,8 @@ type SanityFetchArgs<QueryString extends string> = {
 export async function sanityFetch<QueryString extends string>(
   options: SanityFetchArgs<QueryString>,
 ) {
-  if (isVisualEditingDev) {
+  const { isEnabled: isDraftModeEnabled } = await draftMode();
+  if (isVisualEditingDev && isDraftModeEnabled) {
     return liveSanityFetch(options);
   }
 
