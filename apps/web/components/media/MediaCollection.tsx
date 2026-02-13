@@ -16,6 +16,7 @@ type MediaCollectionProps = {
 
 export function MediaCollection(props: MediaCollectionProps) {
   const {items} = props;
+  const [gridAspectRatio, setGridAspectRatio] = useState(16 / 9);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -262,6 +263,63 @@ export function MediaCollection(props: MediaCollectionProps) {
     };
   }, [items.length, props.layout, lightboxIndex]);
 
+  useEffect(() => {
+    if (props.layout !== "grid" || items.length === 0) return;
+
+    const firstItem = items[0];
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
+    const applyRatio = (width: number, height: number) => {
+      if (cancelled || !width || !height) return;
+      const ratio = width / height;
+      if (Number.isFinite(ratio) && ratio > 0) {
+        setGridAspectRatio(ratio);
+      }
+    };
+
+    if (firstItem._type === "mediaImage") {
+      const imageUrl = firstItem.demoSrc ?? (firstItem.asset ? urlForImage(firstItem)?.width(2200).url() : null);
+      if (!imageUrl) return;
+
+      const image = new window.Image();
+      image.onload = () => applyRatio(image.naturalWidth, image.naturalHeight);
+      image.src = imageUrl;
+      cleanup = () => {
+        image.onload = null;
+      };
+    } else {
+      const posterUrl = firstItem.demoPosterSrc ?? (firstItem.poster ? urlForImage(firstItem.poster)?.width(2200).url() : null);
+      if (posterUrl) {
+        const image = new window.Image();
+        image.onload = () => applyRatio(image.naturalWidth, image.naturalHeight);
+        image.src = posterUrl;
+        cleanup = () => {
+          image.onload = null;
+        };
+      } else {
+        const videoUrl = firstItem.demoSrc ?? fileUrlForRef(firstItem.asset?._ref);
+        if (!videoUrl) return;
+
+        const video = document.createElement("video");
+        video.preload = "metadata";
+        video.onloadedmetadata = () => {
+          applyRatio(video.videoWidth, video.videoHeight);
+        };
+        video.src = videoUrl;
+        cleanup = () => {
+          video.onloadedmetadata = null;
+          video.src = "";
+        };
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [props.layout, items]);
+
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
   const carouselItems = props.layout === "carousel" && items.length > 1 ? [...items, ...items] : items;
 
@@ -270,15 +328,25 @@ export function MediaCollection(props: MediaCollectionProps) {
       {props.layout === "grid" ? (
         <div className={`grid grid-cols-1 gap-4 ${GRID_COLUMNS_CLASS[props.columns]}`}>
           {items.map((item, index) => (
-            <div key={`${item._type}-${index}`} ref={(el) => setCardRef(index, el)}>
-              <MediaItemCard item={item} index={index} onClick={(sourceEl) => open(index, sourceEl)} />
+            <div
+              key={`${item._type}-${index}`}
+              ref={(el) => setCardRef(index, el)}
+              className="relative overflow-hidden"
+              style={{aspectRatio: gridAspectRatio}}
+            >
+              <MediaItemCard
+                item={item}
+                index={index}
+                fillContainer
+                onClick={(sourceEl) => open(index, sourceEl)}
+              />
             </div>
           ))}
         </div>
       ) : (
         <div
           ref={marqueeScrollerRef}
-          className="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          className="flex items-start gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           {carouselItems.map((item, index) => {
             const baseIndex = index % items.length;
@@ -289,9 +357,14 @@ export function MediaCollection(props: MediaCollectionProps) {
                 ref={(el) => {
                   if (index < items.length) setCardRef(baseIndex, el);
                 }}
-                className="min-w-[82%] shrink-0 md:min-w-[64%] lg:min-w-[48%]"
+                className="w-fit shrink-0 self-start"
               >
-                <MediaItemCard item={item} index={baseIndex} onClick={(sourceEl) => open(baseIndex, sourceEl)} />
+                <MediaItemCard
+                  item={item}
+                  index={baseIndex}
+                  preserveAspectRatio
+                  onClick={(sourceEl) => open(baseIndex, sourceEl)}
+                />
               </div>
             );
           })}

@@ -6,9 +6,17 @@ type MediaItemCardProps = {
   item: MediaItem;
   index: number;
   onClick?: (sourceEl: HTMLElement) => void;
+  preserveAspectRatio?: boolean;
+  fillContainer?: boolean;
 };
 
-export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
+export function MediaItemCard({
+  item,
+  index,
+  onClick,
+  preserveAspectRatio = false,
+  fillContainer = false,
+}: MediaItemCardProps) {
   const interactive = !!onClick;
   const interactiveProps = interactive
     ? {
@@ -35,11 +43,11 @@ export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
 
     return (
       <figure
-        className={`overflow-hidden bg-neutral-100 outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}`}
+        className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}`}
         {...interactiveProps}
       >
         <video
-          className="h-full w-full object-cover"
+          className={preserveAspectRatio ? "block h-[40vh] w-auto object-contain object-top" : "h-full w-full object-cover"}
           autoPlay
           loop
           muted
@@ -54,12 +62,18 @@ export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
     );
   }
 
-  const imageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1600).height(900).url() : null);
+  const imageUrl = item.demoSrc ?? (
+    item.asset
+      ? preserveAspectRatio
+        ? urlForImage(item)?.width(1800).url()
+        : urlForImage(item)?.width(1600).height(900).url()
+      : null
+  );
   if (!imageUrl) return null;
 
   return (
     <figure
-      className={`overflow-hidden bg-neutral-100 outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}`}
+      className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}`}
       {...interactiveProps}
     >
       <Image
@@ -67,7 +81,7 @@ export function MediaItemCard({item, index, onClick}: MediaItemCardProps) {
         alt={item.alt ?? `Media item ${index + 1}`}
         width={1600}
         height={900}
-        className="h-full w-full object-cover"
+        className={preserveAspectRatio ? "block h-[40vh] w-auto object-contain object-top" : "h-full w-full object-cover"}
       />
     </figure>
   );

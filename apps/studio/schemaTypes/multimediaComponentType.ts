@@ -148,15 +148,9 @@ export const multimediaComponentType = defineType({
       type: 'array',
       of: [{type: 'mediaImage'}, {type: 'mediaVideo'}],
       validation: (rule) =>
-        rule.required().custom((value, context) => {
+        rule.required().custom((value) => {
           const count = Array.isArray(value) ? value.length : 0
-          const parent = context.parent as {layout?: string} | undefined
-          if (parent?.layout === 'carousel' || parent?.layout === 'stickyScroll') {
-            return count >= 2
-              ? true
-              : `${parent.layout === 'carousel' ? 'Carousel' : 'Sticky scroll'} layout requires at least 2 items`
-          }
-          return count >= 1 ? true : 'Grid layout requires at least 1 item'
+          return count >= 1 ? true : 'Multimedia requires at least 1 item'
         }),
     }),
   ],
