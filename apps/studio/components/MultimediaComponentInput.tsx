@@ -1,4 +1,18 @@
-import {useEffect, useRef} from 'react'
+import {useEffect, useMemo, useState} from 'react'
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  Dialog,
+  Flex,
+  Inline,
+  Spinner,
+  Stack,
+  Text,
+  TextInput,
+} from '@sanity/ui'
 import {ObjectInputProps, PatchEvent, set, useClient} from 'sanity'
 
 type AssetRef = {
@@ -9,20 +23,16 @@ type AssetRef = {
 type MediaImageValue = {
   _key?: string
   _type: 'mediaImage'
-  alt?: string
-  caption?: string
   asset?: AssetRef
 }
 
 type MediaVideoValue = {
   _key?: string
   _type: 'mediaVideo'
-  asset?: AssetRef
-  poster?: {
-    _type?: string
+  video?: {
+    _type?: 'mux.video'
     asset?: AssetRef
   }
-  needsAccessibilityReview?: boolean
 }
 
 type MediaItemValue = MediaImageValue | MediaVideoValue
@@ -31,182 +41,420 @@ type MultimediaValue = {
   items?: MediaItemValue[]
 }
 
-type AssetInfo = {
+type ImageCandidateDoc = {
   _id: string
   originalFilename?: string
 }
 
-type VideoCandidate = {
-  index: number
-  expectedPosterName: string
+type VideoCandidateDoc = {
+  _id: string
+  filename?: string
+  status?: string
 }
 
-const API_VERSION = '2025-02-19'
+type Candidate = {
+  id: string
+  kind: 'image' | 'video'
+  filename: string
+  status?: string
+}
 
-function asLower(value: string): string {
+type KindFilter = 'all' | 'image' | 'video'
+
+const API_VERSION = '2025-02-19'
+const MAX_RESULTS_PER_KIND = 250
+const QUERY_DEBOUNCE_MS = 220
+
+function toLower(value: string): string {
   return value.trim().toLowerCase()
 }
 
-function hasText(value: string | undefined): boolean {
-  return typeof value === 'string' && value.trim().length > 0
+function toSearchPattern(value: string): string {
+  const trimmed = value.trim().toLowerCase()
+  if (!trimmed) return '*'
+  return `*${trimmed.replace(/\s+/g, '*')}*`
 }
 
-function normalizePosterNameFromVideo(videoFilename?: string): string | null {
-  if (!videoFilename) return null
-  const lower = asLower(videoFilename)
-  if (!lower.endsWith('.webm')) return null
-  const stem = lower.slice(0, -'.webm'.length)
-  if (!stem) return null
-  return `${stem}_poster.webp`
+function createKey(): string {
+  return Math.random().toString(36).slice(2, 14)
+}
+
+function selectionKey(kind: 'image' | 'video', id: string): string {
+  return `${kind}:${id}`
+}
+
+function toMediaItem(candidate: Candidate): MediaItemValue {
+  if (candidate.kind === 'image') {
+    return {
+      _key: createKey(),
+      _type: 'mediaImage',
+      asset: {
+        _type: 'reference',
+        _ref: candidate.id,
+      },
+    }
+  }
+
+  return {
+    _key: createKey(),
+    _type: 'mediaVideo',
+    video: {
+      _type: 'mux.video',
+      asset: {
+        _type: 'reference',
+        _ref: candidate.id,
+      },
+    },
+  }
+}
+
+function getExistingRefs(items: MediaItemValue[]): {
+  imageRefs: Set<string>
+  videoRefs: Set<string>
+} {
+  const imageRefs = new Set<string>()
+  const videoRefs = new Set<string>()
+
+  for (const item of items) {
+    if (item._type === 'mediaImage') {
+      const ref = item.asset?._ref
+      if (typeof ref === 'string' && ref.length > 0) imageRefs.add(ref)
+      continue
+    }
+
+    if (item._type === 'mediaVideo') {
+      const ref = item.video?.asset?._ref
+      if (typeof ref === 'string' && ref.length > 0) videoRefs.add(ref)
+    }
+  }
+
+  return {imageRefs, videoRefs}
 }
 
 export function MultimediaComponentInput(props: ObjectInputProps) {
   const {value, onChange, renderDefault} = props
   const client = useClient({apiVersion: API_VERSION})
-  const lastAppliedItemsSignatureRef = useRef<string | null>(null)
 
-  const getItemsSignature = (items: MediaItemValue[]) => {
-    return JSON.stringify(
-      items,
-      (key, val) => {
-        if (val === undefined) return null
-        if (key === '_rev' || key === '_updatedAt' || key === '_createdAt') return undefined
-        return val
-      },
-      0,
-    )
-  }
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [queryError, setQueryError] = useState<string | null>(null)
+  const [queryText, setQueryText] = useState('')
+  const [kindFilter, setKindFilter] = useState<KindFilter>('all')
+  const [candidates, setCandidates] = useState<Candidate[]>([])
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+  const [resultTruncated, setResultTruncated] = useState(false)
+
+  const current = (value || {}) as MultimediaValue
+  const items = Array.isArray(current.items) ? current.items : []
+  const {imageRefs, videoRefs} = useMemo(() => getExistingRefs(items), [items])
 
   useEffect(() => {
-    const current = (value || {}) as MultimediaValue
-    const items = Array.isArray(current.items) ? current.items : []
-    if (items.length < 2) return
+    if (!dialogOpen) return
 
-    const run = async () => {
-      const assetRefs = new Set<string>()
+    let cancelled = false
+    const timer = setTimeout(() => {
+      const load = async () => {
+        setLoading(true)
+        setQueryError(null)
+        try {
+          const pattern = toSearchPattern(queryText)
+          const fetchImages = kindFilter !== 'video'
+          const fetchVideos = kindFilter !== 'image'
 
-      for (const item of items) {
-        if (item._type === 'mediaImage' && item.asset?._ref) {
-          assetRefs.add(item.asset._ref)
-          continue
-        }
+          const [imageDocs, videoDocs] = await Promise.all([
+            fetchImages
+              ? client.fetch<ImageCandidateDoc[]>(
+                  '*[_type == "sanity.imageAsset" && defined(originalFilename) && lower(originalFilename) match $pattern] | order(_updatedAt desc)[0...$limit]{_id, originalFilename}',
+                  {pattern, limit: MAX_RESULTS_PER_KIND},
+                )
+              : Promise.resolve([]),
+            fetchVideos
+              ? client.fetch<VideoCandidateDoc[]>(
+                  '*[_type == "mux.videoAsset" && defined(filename) && lower(filename) match $pattern] | order(_updatedAt desc)[0...$limit]{_id, filename, status}',
+                  {pattern, limit: MAX_RESULTS_PER_KIND},
+                )
+              : Promise.resolve([]),
+          ])
 
-        if (item._type === 'mediaVideo') {
-          if (item.asset?._ref) assetRefs.add(item.asset._ref)
-          if (item.poster?.asset?._ref) assetRefs.add(item.poster.asset._ref)
-        }
-      }
+          if (cancelled) return
 
-      if (assetRefs.size === 0) return
+          const imageCandidates: Candidate[] = imageDocs
+            .filter(
+              (doc) =>
+                typeof doc.originalFilename === 'string' && doc.originalFilename.trim().length > 0,
+            )
+            .map((doc) => ({
+              id: doc._id,
+              kind: 'image',
+              filename: doc.originalFilename!.trim(),
+            }))
 
-      const assets = await client.fetch<AssetInfo[]>(
-        '*[_id in $ids && (_type == "sanity.fileAsset" || _type == "sanity.imageAsset")]{_id, originalFilename}',
-        {ids: [...assetRefs]},
-      )
+          const videoCandidates: Candidate[] = videoDocs
+            .filter((doc) => typeof doc.filename === 'string' && doc.filename.trim().length > 0)
+            .map((doc) => ({
+              id: doc._id,
+              kind: 'video',
+              filename: doc.filename!.trim(),
+              status: doc.status,
+            }))
 
-      const filenameById = new Map<string, string>()
-      for (const asset of assets) {
-        if (!asset.originalFilename) continue
-        filenameById.set(asset._id, asLower(asset.originalFilename))
-      }
+          const merged = [...imageCandidates, ...videoCandidates].sort((a, b) =>
+            a.filename.localeCompare(b.filename),
+          )
 
-      const videos: VideoCandidate[] = []
-      items.forEach((item, index) => {
-        if (item._type !== 'mediaVideo' || !item.asset?._ref) return
-        const videoFilename = filenameById.get(item.asset._ref)
-        const expectedPosterName = normalizePosterNameFromVideo(videoFilename)
-        if (!expectedPosterName) return
-        videos.push({index, expectedPosterName})
-      })
-
-      if (videos.length === 0) return
-
-      const videoIndexesByExpectedPoster = new Map<string, number[]>()
-      for (const video of videos) {
-        const entry = videoIndexesByExpectedPoster.get(video.expectedPosterName) || []
-        entry.push(video.index)
-        videoIndexesByExpectedPoster.set(video.expectedPosterName, entry)
-      }
-
-      const nextItems = [...items]
-      const removeItemIndexes = new Set<number>()
-      let changed = false
-
-      items.forEach((item, index) => {
-        if (item._type !== 'mediaImage' || !item.asset?._ref) return
-
-        const imageFilename = filenameById.get(item.asset._ref)
-        if (!imageFilename || !imageFilename.endsWith('_poster.webp')) return
-
-        const candidateVideos = videoIndexesByExpectedPoster.get(imageFilename) || []
-        if (candidateVideos.length !== 1) return
-
-        const videoIndex = candidateVideos[0]
-        const videoItem = nextItems[videoIndex]
-        if (!videoItem || videoItem._type !== 'mediaVideo') return
-
-        const existingPosterRef = videoItem.poster?.asset?._ref
-        if (existingPosterRef && existingPosterRef !== item.asset._ref) return
-
-        if (!existingPosterRef) {
-          nextItems[videoIndex] = {
-            ...videoItem,
-            poster: {
-              _type: 'image',
-              asset: {
-                _type: 'reference',
-                _ref: item.asset._ref,
-              },
-            },
-            needsAccessibilityReview: undefined,
+          setCandidates(merged)
+          setSelectedKeys(new Set())
+          setResultTruncated(
+            (fetchImages && imageDocs.length >= MAX_RESULTS_PER_KIND)
+              || (fetchVideos && videoDocs.length >= MAX_RESULTS_PER_KIND),
+          )
+        } catch (error) {
+          if (!cancelled) {
+            setQueryError(error instanceof Error ? error.message : 'Failed to load media library')
           }
-          changed = true
+        } finally {
+          if (!cancelled) setLoading(false)
         }
-
-        const disposablePosterItem = !hasText(item.alt) && !hasText(item.caption)
-        if (disposablePosterItem) {
-          removeItemIndexes.add(index)
+      }
+      load().catch(() => {
+        if (!cancelled) {
+          setLoading(false)
+          setQueryError('Failed to load media library')
         }
       })
+    }, QUERY_DEBOUNCE_MS)
 
-      const currentSignature = getItemsSignature(items)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [client, dialogOpen, kindFilter, queryText])
 
-      if (removeItemIndexes.size > 0) {
-        const filtered = nextItems.filter((_, index) => !removeItemIndexes.has(index))
-        if (filtered.length !== nextItems.length) {
-          const nextSignature = getItemsSignature(filtered)
-          if (
-            nextSignature !== currentSignature &&
-            lastAppliedItemsSignatureRef.current !== nextSignature
-          ) {
-            lastAppliedItemsSignatureRef.current = nextSignature
-            onChange(PatchEvent.from(set(filtered, ['items'])))
-          }
-          return
-        }
+  const filteredCandidates = useMemo(() => candidates, [candidates])
+
+  const selectedCount = selectedKeys.size
+
+  const toggleSelected = (candidate: Candidate) => {
+    const key = selectionKey(candidate.kind, candidate.id)
+    setSelectedKeys((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const selectAllFiltered = () => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev)
+      for (const candidate of filteredCandidates) {
+        next.add(selectionKey(candidate.kind, candidate.id))
       }
+      return next
+    })
+  }
 
-      if (changed) {
-        const nextSignature = getItemsSignature(nextItems)
-        if (
-          nextSignature !== currentSignature &&
-          lastAppliedItemsSignatureRef.current !== nextSignature
-        ) {
-          lastAppliedItemsSignatureRef.current = nextSignature
-          onChange(PatchEvent.from(set(nextItems, ['items'])))
-        }
-        return
-      }
+  const clearSelection = () => {
+    setSelectedKeys(new Set())
+  }
 
-      if (lastAppliedItemsSignatureRef.current === currentSignature) {
-        lastAppliedItemsSignatureRef.current = null
-      }
+  const importSelection = () => {
+    if (selectedKeys.size === 0) return
+
+    const selectedCandidates = candidates.filter((candidate) =>
+      selectedKeys.has(selectionKey(candidate.kind, candidate.id)),
+    )
+
+    if (selectedCandidates.length === 0) return
+
+    const toAdd = selectedCandidates.filter((candidate) => {
+      if (candidate.kind === 'image') return !imageRefs.has(candidate.id)
+      return !videoRefs.has(candidate.id)
+    })
+
+    if (toAdd.length === 0) {
+      setDialogOpen(false)
+      setSelectedKeys(new Set())
+      return
     }
 
-    run().catch(() => {
-      // No-op: uploader still works without auto-reconciliation.
-    })
-  }, [client, onChange, value])
+    const nextItems = [...items, ...toAdd.map((candidate) => toMediaItem(candidate))]
+    onChange(PatchEvent.from(set(nextItems, ['items'])))
 
-  return renderDefault(props)
+    setDialogOpen(false)
+    setSelectedKeys(new Set())
+  }
+
+  const duplicateCount = useMemo(() => {
+    let duplicates = 0
+    for (const candidate of candidates) {
+      const selected = selectedKeys.has(selectionKey(candidate.kind, candidate.id))
+      if (!selected) continue
+      if (candidate.kind === 'image' && imageRefs.has(candidate.id)) duplicates += 1
+      if (candidate.kind === 'video' && videoRefs.has(candidate.id)) duplicates += 1
+    }
+    return duplicates
+  }, [candidates, imageRefs, selectedKeys, videoRefs])
+
+  return (
+    <Stack space={4}>
+      <Card border padding={3} radius={2} tone="transparent">
+        <Stack space={3}>
+          <Flex align="center" justify="space-between">
+            <Text size={1}>
+              Bulk import media into this component
+            </Text>
+            <Button
+              mode="ghost"
+              text="Import From Library"
+              onClick={() => setDialogOpen(true)}
+            />
+          </Flex>
+          <Text muted size={1}>
+            Multi-select from Sanity image assets and Mux video assets, then append to this
+            multimedia item list.
+          </Text>
+        </Stack>
+      </Card>
+
+      {renderDefault(props)}
+
+      {dialogOpen ? (
+        <Dialog
+          id="bulk-media-import"
+          header="Bulk Import Media"
+          width={2}
+          onClose={() => setDialogOpen(false)}
+        >
+          <Box padding={4}>
+            <Stack space={4}>
+              <TextInput
+                placeholder="Search by filename"
+                value={queryText}
+                onChange={(event) => setQueryText(event.currentTarget.value)}
+              />
+
+              <Inline space={2}>
+                <Button
+                  text="All"
+                  mode={kindFilter === 'all' ? 'default' : 'ghost'}
+                  onClick={() => setKindFilter('all')}
+                />
+                <Button
+                  text="Images"
+                  mode={kindFilter === 'image' ? 'default' : 'ghost'}
+                  onClick={() => setKindFilter('image')}
+                />
+                <Button
+                  text="Videos"
+                  mode={kindFilter === 'video' ? 'default' : 'ghost'}
+                  onClick={() => setKindFilter('video')}
+                />
+              </Inline>
+
+              <Flex align="center" justify="space-between">
+                <Text size={1}>
+                  {loading ? 'Loading library...' : `${filteredCandidates.length} item(s)`}
+                </Text>
+                <Inline space={2}>
+                  <Button text="Select Filtered" mode="bleed" onClick={selectAllFiltered} />
+                  <Button text="Clear" mode="bleed" onClick={clearSelection} />
+                </Inline>
+              </Flex>
+
+              {resultTruncated ? (
+                <Card border padding={2} radius={2} tone="caution">
+                  <Text size={1}>
+                    Showing up to {MAX_RESULTS_PER_KIND} per media type. Narrow search to load
+                    more specific results.
+                  </Text>
+                </Card>
+              ) : null}
+
+              {queryError ? (
+                <Card border padding={3} radius={2} tone="critical">
+                  <Text size={1}>{queryError}</Text>
+                </Card>
+              ) : null}
+
+              <Card border radius={2} style={{maxHeight: 360, overflow: 'auto'}}>
+                {loading ? (
+                  <Box padding={4}>
+                    <Flex align="center" gap={3}>
+                      <Spinner muted />
+                      <Text size={1}>Loading media from Sanity and Mux...</Text>
+                    </Flex>
+                  </Box>
+                ) : (
+                  <Stack space={1} padding={2}>
+                    {filteredCandidates.map((candidate) => {
+                      const key = selectionKey(candidate.kind, candidate.id)
+                      const selected = selectedKeys.has(key)
+                      const alreadyIncluded =
+                        candidate.kind === 'image'
+                          ? imageRefs.has(candidate.id)
+                          : videoRefs.has(candidate.id)
+
+                      return (
+                        <Card
+                          key={key}
+                          border
+                          padding={2}
+                          radius={2}
+                          tone={selected ? 'primary' : 'default'}
+                        >
+                          <Flex align="center" gap={3}>
+                            <Checkbox
+                              checked={selected}
+                              onChange={() => toggleSelected(candidate)}
+                              id={key}
+                            />
+                            <Box flex={1}>
+                              <Text size={1}>{candidate.filename}</Text>
+                              <Inline space={2}>
+                                <Badge tone={candidate.kind === 'image' ? 'positive' : 'caution'}>
+                                  {candidate.kind}
+                                </Badge>
+                                {candidate.kind === 'video' && candidate.status ? (
+                                  <Badge tone="default">{candidate.status}</Badge>
+                                ) : null}
+                                {alreadyIncluded ? <Badge tone="default">already in items</Badge> : null}
+                              </Inline>
+                            </Box>
+                          </Flex>
+                        </Card>
+                      )
+                    })}
+                    {!loading && filteredCandidates.length === 0 ? (
+                      <Box padding={3}>
+                        <Text muted size={1}>
+                          No matching assets
+                        </Text>
+                      </Box>
+                    ) : null}
+                  </Stack>
+                )}
+              </Card>
+
+              <Flex align="center" justify="space-between">
+                <Text size={1} muted>
+                  Selected: {selectedCount}
+                  {duplicateCount > 0 ? ` (${duplicateCount} already included)` : ''}
+                </Text>
+                <Inline space={2}>
+                  <Button text="Cancel" mode="ghost" onClick={() => setDialogOpen(false)} />
+                  <Button
+                    tone="primary"
+                    text="Import Selected"
+                    disabled={selectedCount === 0}
+                    onClick={importSelection}
+                  />
+                </Inline>
+              </Flex>
+            </Stack>
+          </Box>
+        </Dialog>
+      ) : null}
+    </Stack>
+  )
 }

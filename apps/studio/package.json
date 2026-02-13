@@ -20,6 +20,7 @@
   "dependencies": {
     "@mux/mux-node": "^12.8.1",
     "@sanity/assist": "^5.0.4",
+    "@sanity/ui": "^3.1.11",
     "@sanity/vision": "^5.9.0",
     "react": "^19.1",
     "react-dom": "^19.1",
