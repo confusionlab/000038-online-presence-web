@@ -157,6 +157,13 @@ export const multimediaComponentType = defineType({
           return count >= 1 ? true : 'Multimedia requires at least 1 item'
         }),
     }),
+    defineField({
+      name: 'sourceFolderKey',
+      title: 'Source Folder Key (Sync)',
+      type: 'string',
+      description:
+        'Internal sync key for folder-driven media updates. Used by sync buttons; safe to leave empty for manual components.',
+    }),
   ],
   preview: {
     select: {

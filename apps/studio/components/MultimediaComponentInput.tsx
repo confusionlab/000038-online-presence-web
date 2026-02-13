@@ -13,7 +13,15 @@ import {
   Text,
   TextInput,
 } from '@sanity/ui'
-import {ObjectInputProps, PatchEvent, set, useClient} from 'sanity'
+import {ObjectInputProps, PatchEvent, set, useClient, useFormValue} from 'sanity'
+
+import {
+  appendMissingItems,
+  ensureTitleWithFolderKey,
+  fetchManagedCandidatesForEntity,
+  sanitizeFolderKey,
+  sanitizeSlugToken,
+} from './mediaSync'
 
 type AssetRef = {
   _ref?: string
@@ -38,6 +46,8 @@ type MediaVideoValue = {
 type MediaItemValue = MediaImageValue | MediaVideoValue
 
 type MultimediaValue = {
+  title?: string
+  sourceFolderKey?: string
   items?: MediaItemValue[]
 }
 
@@ -134,6 +144,11 @@ function getExistingRefs(items: MediaItemValue[]): {
 export function MultimediaComponentInput(props: ObjectInputProps) {
   const {value, onChange, renderDefault} = props
   const client = useClient({apiVersion: API_VERSION})
+  const documentTypeValue = useFormValue(['_type'])
+  const slugValue = useFormValue(['slug', 'current'])
+
+  const documentType = typeof documentTypeValue === 'string' ? documentTypeValue : null
+  const slug = typeof slugValue === 'string' ? slugValue.trim() : ''
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -143,6 +158,10 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
   const [resultTruncated, setResultTruncated] = useState(false)
+
+  const [folderKeyInput, setFolderKeyInput] = useState('')
+  const [syncMessage, setSyncMessage] = useState<string | null>(null)
+  const [syncLoading, setSyncLoading] = useState(false)
 
   const current = (value || {}) as MultimediaValue
   const items = Array.isArray(current.items) ? current.items : []
@@ -216,6 +235,7 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
           if (!cancelled) setLoading(false)
         }
       }
+
       load().catch(() => {
         if (!cancelled) {
           setLoading(false)
@@ -296,19 +316,97 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
     return duplicates
   }, [candidates, imageRefs, selectedKeys, videoRefs])
 
+  const canComponentSync = Boolean(slug) && (documentType === 'project' || documentType === 'experiment')
+
+  const runComponentSync = async () => {
+    if (!canComponentSync) {
+      setSyncMessage('Save document with a slug first before syncing')
+      return
+    }
+
+    const folderKey = sanitizeFolderKey(folderKeyInput || current.sourceFolderKey || '')
+    if (!folderKey) {
+      setSyncMessage('Enter a folder key (lowercase letters/numbers/dashes)')
+      return
+    }
+
+    const slugToken = sanitizeSlugToken(slug)
+    if (!slugToken) {
+      setSyncMessage('Invalid slug; cannot sync media')
+      return
+    }
+
+    const code = documentType === 'project' ? 'pr' : 'ex'
+
+    setSyncLoading(true)
+    setSyncMessage(null)
+
+    try {
+      const allCandidates = await fetchManagedCandidatesForEntity(client, code, slugToken)
+      const matching = allCandidates.filter((candidate) => candidate.folderKey === folderKey)
+
+      if (matching.length === 0) {
+        setSyncMessage(`No managed media found for folder key "${folderKey}"`)
+        return
+      }
+
+      const nextItems = appendMissingItems(items, matching) as MediaItemValue[]
+      const added = nextItems.length - items.length
+      const nextTitle = ensureTitleWithFolderKey(current.title, folderKey)
+
+      onChange(
+        PatchEvent.from([
+          set(folderKey, ['sourceFolderKey']),
+          set(nextTitle, ['title']),
+          set(nextItems, ['items']),
+        ]),
+      )
+
+      setFolderKeyInput(folderKey)
+      setSyncMessage(`Synced ${matching.length} item(s), added ${Math.max(added, 0)} new item(s)`)
+    } catch (error) {
+      setSyncMessage(error instanceof Error ? error.message : 'Failed to sync folder key media')
+    } finally {
+      setSyncLoading(false)
+    }
+  }
+
   return (
     <Stack space={4}>
       <Card border padding={3} radius={2} tone="transparent">
         <Stack space={3}>
-          <Flex align="center" justify="space-between">
-            <Text size={1}>
-              Bulk import media into this component
-            </Text>
+          <Text size={1}>Auto-populate this component by folder key</Text>
+          <Flex align="center" gap={2}>
+            <Box flex={1}>
+              <TextInput
+                value={folderKeyInput}
+                onChange={(event) => setFolderKeyInput(event.currentTarget.value)}
+                placeholder={current.sourceFolderKey || 'example: storyboard'}
+              />
+            </Box>
             <Button
               mode="ghost"
-              text="Import From Library"
-              onClick={() => setDialogOpen(true)}
+              text={syncLoading ? 'Syncing...' : 'Sync From Folder Key'}
+              disabled={syncLoading}
+              onClick={runComponentSync}
             />
+          </Flex>
+          <Text muted size={1}>
+            Appends missing items only, sets `sourceFolderKey`, and prefixes title as `folderKey - title`.
+          </Text>
+          {syncMessage ? (
+            <Text size={1} muted>
+              {syncMessage}
+            </Text>
+          ) : null}
+        </Stack>
+      </Card>
+
+      <Card border padding={3} radius={2} tone="transparent">
+        <Stack space={3}>
+          <Flex align="center" justify="space-between">
+            <Text size={1}>Bulk import media into this component</Text>
+            <Button mode="ghost" text="Import From Library" onClick={() => setDialogOpen(true)} />
           </Flex>
           <Text muted size={1}>
             Multi-select from Sanity image assets and Mux video assets, then append to this
@@ -320,12 +418,7 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
       {renderDefault(props)}
 
       {dialogOpen ? (
-        <Dialog
-          id="bulk-media-import"
-          header="Bulk Import Media"
-          width={2}
-          onClose={() => setDialogOpen(false)}
-        >
+        <Dialog id="bulk-media-import" header="Bulk Import Media" width={2} onClose={() => setDialogOpen(false)}>
           <Box padding={4}>
             <Stack space={4}>
               <TextInput
@@ -353,9 +446,7 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
               </Inline>
 
               <Flex align="center" justify="space-between">
-                <Text size={1}>
-                  {loading ? 'Loading library...' : `${filteredCandidates.length} item(s)`}
-                </Text>
+                <Text size={1}>{loading ? 'Loading library...' : `${filteredCandidates.length} item(s)`}</Text>
                 <Inline space={2}>
                   <Button text="Select Filtered" mode="bleed" onClick={selectAllFiltered} />
                   <Button text="Clear" mode="bleed" onClick={clearSelection} />
@@ -365,8 +456,8 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
               {resultTruncated ? (
                 <Card border padding={2} radius={2} tone="caution">
                   <Text size={1}>
-                    Showing up to {MAX_RESULTS_PER_KIND} per media type. Narrow search to load
-                    more specific results.
+                    Showing up to {MAX_RESULTS_PER_KIND} per media type. Narrow search to load more
+                    specific results.
                   </Text>
                 </Card>
               ) : null}
@@ -396,19 +487,9 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
                           : videoRefs.has(candidate.id)
 
                       return (
-                        <Card
-                          key={key}
-                          border
-                          padding={2}
-                          radius={2}
-                          tone={selected ? 'primary' : 'default'}
-                        >
+                        <Card key={key} border padding={2} radius={2} tone={selected ? 'primary' : 'default'}>
                           <Flex align="center" gap={3}>
-                            <Checkbox
-                              checked={selected}
-                              onChange={() => toggleSelected(candidate)}
-                              id={key}
-                            />
+                            <Checkbox checked={selected} onChange={() => toggleSelected(candidate)} id={key} />
                             <Box flex={1}>
                               <Text size={1}>{candidate.filename}</Text>
                               <Inline space={2}>

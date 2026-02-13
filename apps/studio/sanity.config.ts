@@ -4,6 +4,7 @@ import {presentationTool} from 'sanity/presentation'
 import {visionTool} from '@sanity/vision'
 import {assist, defineAssistFieldAction, type AssistFieldActionProps} from '@sanity/assist'
 import {muxInput} from 'sanity-plugin-mux-input'
+import {media} from 'sanity-plugin-media'
 import {useCallback, useMemo} from 'react'
 import {schemaTypes} from './schemaTypes'
 
@@ -249,6 +250,7 @@ export default defineConfig({
       video_quality: 'plus',
       maxAssetDuration: 120,
     }),
+    media(),
     presentationTool({
       previewUrl: {
         initial: previewUrl,

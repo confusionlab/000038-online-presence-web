@@ -1,0 +1,146 @@
+import {useState} from 'react'
+import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
+import {ArrayOfObjectsInputProps, PatchEvent, set, useClient, useFormValue} from 'sanity'
+
+import {
+  appendMissingItems,
+  ensureTitleWithFolderKey,
+  fetchManagedCandidatesForEntity,
+  groupCandidatesByFolderKey,
+  sanitizeSlugToken,
+} from './mediaSync'
+
+type PortableLike = Record<string, unknown>
+
+const API_VERSION = '2025-02-19'
+
+function createKey(): string {
+  return Math.random().toString(36).slice(2, 14)
+}
+
+export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
+  const {value, onChange, renderDefault} = props
+  const client = useClient({apiVersion: API_VERSION})
+  const slugValue = useFormValue(['slug', 'current'])
+
+  const slug = typeof slugValue === 'string' ? slugValue.trim() : ''
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const runSyncAll = async () => {
+    if (!slug) {
+      setMessage('Save a slug first, then run sync')
+      return
+    }
+
+    const slugToken = sanitizeSlugToken(slug)
+    if (!slugToken) {
+      setMessage('Invalid slug value for sync')
+      return
+    }
+
+    const body = Array.isArray(value) ? ([...value] as PortableLike[]) : []
+
+    setLoading(true)
+    setMessage(null)
+
+    try {
+      const candidates = await fetchManagedCandidatesForEntity(client, 'pr', slugToken)
+      const byFolder = groupCandidatesByFolderKey(candidates)
+      if (byFolder.size === 0) {
+        setMessage('No managed media found for this slug')
+        return
+      }
+
+      const indexByFolderKey = new Map<string, number>()
+      body.forEach((entry, index) => {
+        const key = typeof entry?.sourceFolderKey === 'string' ? entry.sourceFolderKey.trim() : ''
+        if (!key) return
+        if (entry._type !== 'multimediaComponent') return
+        if (!indexByFolderKey.has(key)) indexByFolderKey.set(key, index)
+      })
+
+      let created = 0
+      let updated = 0
+      let totalAddedItems = 0
+
+      const sortedFolderEntries = [...byFolder.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+
+      for (const [folderKey, folderCandidates] of sortedFolderEntries) {
+        const existingIndex = indexByFolderKey.get(folderKey)
+
+        if (existingIndex === undefined) {
+          const newItems = appendMissingItems([], folderCandidates)
+          body.push({
+            _key: createKey(),
+            _type: 'multimediaComponent',
+            layout: 'carousel',
+            title: folderKey,
+            sourceFolderKey: folderKey,
+            items: newItems,
+          })
+          created += 1
+          totalAddedItems += newItems.length
+          continue
+        }
+
+        const current = body[existingIndex]
+        if (!current || typeof current !== 'object') continue
+
+        const existingItems = Array.isArray(current.items) ? current.items : []
+        const nextItems = appendMissingItems(existingItems, folderCandidates)
+        const added = nextItems.length - existingItems.length
+
+        body[existingIndex] = {
+          ...current,
+          sourceFolderKey: folderKey,
+          title: ensureTitleWithFolderKey(current.title, folderKey),
+          items: nextItems,
+        }
+
+        updated += 1
+        totalAddedItems += Math.max(added, 0)
+      }
+
+      onChange(PatchEvent.from(set(body)))
+      setMessage(
+        `Synced ${sortedFolderEntries.length} folder key(s): created ${created}, updated ${updated}, added ${totalAddedItems} item(s)`,
+      )
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Failed to sync multimedia components')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Stack space={4}>
+      <Card border padding={3} radius={2} tone="transparent">
+        <Flex align="center" justify="space-between" gap={3}>
+          <Box>
+            <Text size={1}>Project-wide multimedia sync</Text>
+            <Text muted size={1}>
+              Generates/resyncs multimedia components by folder key. Appends only missing items and
+              never removes existing components/items.
+            </Text>
+          </Box>
+          <Button
+            mode="ghost"
+            text={loading ? 'Syncing...' : 'Generate/Resync All Components'}
+            disabled={loading}
+            onClick={runSyncAll}
+          />
+        </Flex>
+        {message ? (
+          <Box marginTop={3}>
+            <Text muted size={1}>
+              {message}
+            </Text>
+          </Box>
+        ) : null}
+      </Card>
+
+      {renderDefault(props)}
+    </Stack>
+  )
+}

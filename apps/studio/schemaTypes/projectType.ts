@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {ProjectBodyInput} from '../components/ProjectBodyInput'
 
 export const projectType = defineType({
   name: 'project',
@@ -67,6 +68,9 @@ export const projectType = defineType({
     defineField({
       name: 'body',
       type: 'array',
+      components: {
+        input: ProjectBodyInput,
+      },
       of: [
         {type: 'block'},
         {type: 'sectionText', title: 'Section Text'},
