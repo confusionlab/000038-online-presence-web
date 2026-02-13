@@ -490,7 +490,7 @@ export function MediaCollection(props: MediaCollectionProps) {
             {/* Media content — animated via GSAP */}
             <div className="pointer-events-none flex h-full w-full items-center justify-center">
               <div ref={contentRef} className="pointer-events-auto flex max-h-[85vh] max-w-[90vw] flex-col items-center justify-center">
-                <div ref={mediaRef}>
+                <div ref={mediaRef} className="inline-block w-fit max-w-[90vw]">
                   <LightboxMedia
                     item={activeItem}
                     index={lightboxIndex!}
@@ -614,6 +614,11 @@ function getImageDimensionsFromRatio(ratio: number) {
   return {width: Math.max(1, Math.round(2400 * ratio)), height: 2400};
 }
 
+function isAspectRatioClose(a: number, b: number, tolerance = 0.06) {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return false;
+  return Math.abs(a - b) / Math.max(a, b) <= tolerance;
+}
+
 function LightboxImage({
   item,
   index,
@@ -625,14 +630,19 @@ function LightboxImage({
   previewSrc?: string | null;
   previewAspectRatio?: number | null;
 }) {
+  const imageAspectRatio = getImageAspectRatio(item, previewAspectRatio);
+  const isPreviewAspectCompatible =
+    !!previewSrc
+    && typeof previewAspectRatio === "number"
+    && isAspectRatioClose(previewAspectRatio, imageAspectRatio);
+  const previewCandidate = isPreviewAspectCompatible ? previewSrc : null;
+
   const highResImageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(2400).url() : null);
   const lowResImageUrl =
-    previewSrc
-    ?? (item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1200).url() : null));
+    item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1200).url() : null);
 
-  const fallbackUrl = lowResImageUrl ?? highResImageUrl;
+  const fallbackUrl = previewCandidate ?? lowResImageUrl ?? highResImageUrl;
   const shouldUpgrade = !!highResImageUrl && highResImageUrl !== fallbackUrl;
-  const imageAspectRatio = getImageAspectRatio(item, previewAspectRatio);
   const {width, height} = getImageDimensionsFromRatio(imageAspectRatio);
   const [highResLoaded, setHighResLoaded] = useState(false);
 
@@ -643,7 +653,7 @@ function LightboxImage({
   if (!fallbackUrl) return null;
 
   return (
-    <div className="grid place-items-center">
+    <div className="inline-grid place-items-center">
       <Image
         src={fallbackUrl}
         alt={item.alt ?? `Media item ${index + 1}`}
