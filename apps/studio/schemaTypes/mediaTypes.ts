@@ -1,11 +1,4 @@
 import {defineField, defineType} from 'sanity'
-import {MediaVideoInput} from '../components/MediaVideoInput'
-
-const getExtensionFromAssetRef = (assetRef?: string) => {
-  if (!assetRef) return null
-  const parts = assetRef.split('-')
-  return parts.length > 1 ? parts[parts.length - 1]?.toLowerCase() : null
-}
 
 export const mediaImageType = defineType({
   name: 'mediaImage',
@@ -42,33 +35,37 @@ export const mediaImageType = defineType({
       }
     },
   },
-  validation: (rule) =>
-    rule.required().custom((value) => {
-      const extension = getExtensionFromAssetRef(value?.asset?._ref)
-      return extension === 'webp' ? true : 'Upload a .webp image'
-    }),
+  validation: (rule) => rule.required(),
 })
 
 export const mediaVideoType = defineType({
   name: 'mediaVideo',
   title: 'Media Video',
-  type: 'file',
-  options: {accept: 'video/webm'},
-  components: {
-    input: MediaVideoInput,
-  },
+  type: 'object',
   fields: [
     defineField({
+      name: 'video',
+      title: 'Video',
+      type: 'mux.video',
+      options: {
+        acceptedMimeTypes: ['video/*'],
+        maxAssetDuration: 120,
+      },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
       name: 'poster',
-      title: 'Poster Image (Optional, WebP)',
+      title: 'Poster Image (Optional Override)',
       type: 'image',
       options: {hotspot: true},
-      validation: (rule) =>
-        rule.custom((value) => {
-          if (!value?.asset?._ref) return true
-          const extension = getExtensionFromAssetRef(value.asset._ref)
-          return extension === 'webp' ? true : 'Poster must be a .webp image'
-        }),
+    }),
+    defineField({
+      name: 'posterTime',
+      title: 'Poster Time (seconds)',
+      type: 'number',
+      initialValue: 1,
+      description: 'Used for automatic Mux poster extraction when custom poster is not provided.',
+      validation: (rule) => rule.min(0).max(20),
     }),
     defineField({
       name: 'caption',
@@ -92,19 +89,18 @@ export const mediaVideoType = defineType({
   preview: {
     select: {
       title: 'caption',
+      playbackId: 'video.asset.playbackId',
+      status: 'video.asset.status',
       media: 'poster',
     },
     prepare(selection) {
+      const playbackId = typeof selection.playbackId === 'string' ? selection.playbackId : ''
+      const status = typeof selection.status === 'string' ? selection.status : ''
       return {
         title: selection.title || 'Untitled video',
-        subtitle: 'Video item',
+        subtitle: status || playbackId ? [status, playbackId].filter(Boolean).join(' • ') : 'Video item',
         media: selection.media,
       }
     },
   },
-  validation: (rule) =>
-    rule.required().custom((value) => {
-      const extension = getExtensionFromAssetRef(value?.asset?._ref)
-      return extension === 'webm' ? true : 'Upload a .webm video'
-    }),
 })

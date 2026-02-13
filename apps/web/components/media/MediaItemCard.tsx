@@ -1,6 +1,13 @@
 import Image from "next/image";
 
-import {type MediaItem, urlForImage, fileUrlForRef} from "./types";
+import {AdaptiveVideo} from "./AdaptiveVideo";
+import {
+  type MediaItem,
+  buildMediaImageUrl,
+  resolveLegacyVideoUrl,
+  resolveMuxPlaybackId,
+  resolveVideoPosterUrl,
+} from "./types";
 
 function getImageDimensionsFromAssetRef(assetRef?: string) {
   if (!assetRef) return {width: 1600, height: 900};
@@ -56,18 +63,22 @@ export function MediaItemCard({
     : {};
 
   if (item._type === "mediaVideo") {
-    const videoUrl = item.demoSrc ?? fileUrlForRef(item.asset?._ref);
-    const posterUrl = item.demoPosterSrc ?? (item.poster ? urlForImage(item.poster)?.width(1400).url() : null);
+    const playbackId = resolveMuxPlaybackId(item);
+    const videoUrl = resolveLegacyVideoUrl(item);
+    const posterUrl = resolveVideoPosterUrl(item, {width: 1400});
     const mimeType = item.mimeType ?? "video/webm";
 
-    if (!videoUrl) return null;
+    if (!playbackId && !videoUrl) return null;
 
     return (
       <figure
         className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}`}
         {...interactiveProps}
       >
-        <video
+        <AdaptiveVideo
+          playbackId={playbackId}
+          src={videoUrl}
+          mimeType={mimeType}
           className={preserveAspectRatio
             ? "block h-[40vh] w-auto object-contain object-top"
             : containInFill
@@ -79,10 +90,8 @@ export function MediaItemCard({
           playsInline
           preload="metadata"
           poster={posterUrl ?? undefined}
-          aria-label={item.accessibilityText || item.caption || "Video content"}
-        >
-          <source src={videoUrl} type={mimeType} />
-        </video>
+          ariaLabel={item.accessibilityText || item.caption || "Video content"}
+        />
       </figure>
     );
   }
@@ -97,7 +106,7 @@ export function MediaItemCard({
         : fillContainer
           ? 1200
           : 1400;
-  const imageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(sourceWidth).url() : null);
+  const imageUrl = item.demoSrc ?? (item.asset ? buildMediaImageUrl(item, {width: sourceWidth}) : null);
   if (!imageUrl) return null;
   const {width: imageWidth, height: imageHeight} = getImageDimensionsFromAssetRef(item.asset?._ref);
 

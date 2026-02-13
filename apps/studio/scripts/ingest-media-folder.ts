@@ -1,0 +1,750 @@
+import path from 'node:path'
+import {createReadStream} from 'node:fs'
+import {promises as fs} from 'node:fs'
+import Mux from '@mux/mux-node'
+import {getCliClient} from 'sanity/cli'
+
+type EntityType = 'project' | 'experiment'
+type EntityCode = 'pr' | 'ex'
+type PathSegment = string | number | {_key: string}
+
+type Args = {
+  root: string
+  dryRun: boolean
+}
+
+type MediaFile = {
+  absPath: string
+  relPath: string
+  ext: string
+  kind: 'image' | 'video'
+  canonicalKey: string
+  canonicalFilename: string
+  muxDocId: string
+}
+
+type LocalEntity = {
+  type: EntityType
+  code: EntityCode
+  slug: string
+  slugToken: string
+  folderAbsPath: string
+  mediaFiles: MediaFile[]
+  skippedArchiveFiles: number
+}
+
+type SyncEntity = LocalEntity & {
+  docIds: string[]
+}
+
+type RefObject = {
+  _type?: string
+  _ref?: string
+}
+
+type Stats = {
+  added: number
+  replaced: number
+  deleted: number
+  skippedArchive: number
+}
+
+type MuxDoc = {
+  _id: string
+  assetId?: string
+  filename?: string
+}
+
+type ImageAssetDoc = {
+  _id: string
+  originalFilename?: string
+}
+
+const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tif', '.tiff'])
+const VIDEO_EXTS = new Set(['.mp4', '.mov', '.m4v', '.webm', '.avi', '.mkv'])
+
+const IMAGE_MIME_BY_EXT: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.gif': 'image/gif',
+  '.tif': 'image/tiff',
+  '.tiff': 'image/tiff',
+}
+
+const VIDEO_MIME_BY_EXT: Record<string, string> = {
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.m4v': 'video/mp4',
+  '.webm': 'video/webm',
+  '.avi': 'video/x-msvideo',
+  '.mkv': 'video/x-matroska',
+}
+
+const client = getCliClient({
+  apiVersion: '2025-02-19',
+  token: process.env.SANITY_API_TOKEN,
+  useCdn: false,
+})
+
+function printUsage() {
+  console.log(`
+Usage:
+  pnpm media:ingest -- --root ./media [options]
+
+Folder layout:
+  <root>/projects/<project-slug>/*
+  <root>/experiments/<experiment-slug>/*
+
+Naming policy:
+  - Local original filename is ignored for canonical naming, except for alphabetical ordering.
+  - Index is derived from alphabetical file order inside each folder level.
+  - Any folder named "archive" is excluded from ingest and treated as deleted remotely.
+  - Segment normalization keeps only lowercase letters and digits.
+  - Subpath segments are joined with dashes.
+
+Canonical uploaded filename:
+  pr-<slug>-<subpath...>-<index>.<ext>
+  ex-<slug>-<subpath...>-<index>.<ext>
+
+Options:
+  --root <path>       Root media folder (default: ./media)
+  --dry-run           Analyze only, no upload/mutation
+`)
+}
+
+function parseArgs(argv: string[]): Args {
+  let root = './media'
+  let dryRun = false
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    const next = argv[i + 1]
+
+    if (arg === '--') continue
+    if (arg === '--help' || arg === '-h') {
+      printUsage()
+      process.exit(0)
+    }
+    if (arg === '--dry-run') {
+      dryRun = true
+      continue
+    }
+    if (arg === '--root') {
+      if (!next) throw new Error('Missing value for --root')
+      root = next
+      i += 1
+      continue
+    }
+    throw new Error(`Unknown argument: ${arg}`)
+  }
+
+  return {root, dryRun}
+}
+
+function codeForEntityType(type: EntityType): EntityCode {
+  return type === 'project' ? 'pr' : 'ex'
+}
+
+function extOf(filePath: string): string {
+  return path.extname(filePath).toLowerCase()
+}
+
+function kindForExt(ext: string): 'image' | 'video' | null {
+  if (IMAGE_EXTS.has(ext)) return 'image'
+  if (VIDEO_EXTS.has(ext)) return 'video'
+  return null
+}
+
+function sanitizeToken(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function ensureToken(raw: string, context: string): string {
+  const token = sanitizeToken(raw)
+  if (!token) {
+    throw new Error(`Cannot derive token from ${context}: "${raw}"`)
+  }
+  return token
+}
+
+function toEntityKey(type: EntityType, slug: string): string {
+  return `${type}:${slug}`
+}
+
+function toMuxVideoDocId(canonicalKey: string): string {
+  return `mux.videoAsset.${canonicalKey}`
+}
+
+async function sleep(ms: number) {
+  await new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function countMediaFilesRecursively(dir: string): Promise<number> {
+  const entries = await fs.readdir(dir, {withFileTypes: true})
+  let count = 0
+  for (const entry of entries) {
+    const abs = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      count += await countMediaFilesRecursively(abs)
+      continue
+    }
+    if (!entry.isFile()) continue
+    if (kindForExt(extOf(abs))) count += 1
+  }
+  return count
+}
+
+async function collectMediaFilesForEntity(entity: {
+  code: EntityCode
+  slugToken: string
+  folderAbsPath: string
+}): Promise<{mediaFiles: MediaFile[]; skippedArchiveFiles: number}> {
+  const mediaFiles: MediaFile[] = []
+  let skippedArchiveFiles = 0
+  const seenCanonicalFilenames = new Set<string>()
+
+  const walk = async (currentDir: string, subpathTokens: string[]) => {
+    const entries = await fs.readdir(currentDir, {withFileTypes: true})
+    const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name))
+
+    const files = sorted.filter((entry) => entry.isFile())
+    const mediaInCurrentDir = files
+      .map((entry) => {
+        const absPath = path.join(currentDir, entry.name)
+        const ext = extOf(absPath)
+        const kind = kindForExt(ext)
+        return kind ? {entry, absPath, ext, kind} : null
+      })
+      .filter((item): item is {entry: typeof files[number]; absPath: string; ext: string; kind: 'image' | 'video'} => Boolean(item))
+
+    mediaInCurrentDir.forEach((item, idx) => {
+      const index = String(idx + 1).padStart(3, '0')
+      const parts = [entity.code, entity.slugToken, ...subpathTokens, index]
+      const canonicalKey = parts.join('-')
+      const canonicalFilename = `${canonicalKey}${item.ext}`
+
+      if (seenCanonicalFilenames.has(canonicalFilename)) {
+        throw new Error(
+          `Canonical filename collision in ${entity.folderAbsPath}: ${canonicalFilename}. Adjust folder names or local ordering.`,
+        )
+      }
+      seenCanonicalFilenames.add(canonicalFilename)
+
+      mediaFiles.push({
+        absPath: item.absPath,
+        relPath: path.relative(entity.folderAbsPath, item.absPath),
+        ext: item.ext,
+        kind: item.kind,
+        canonicalKey,
+        canonicalFilename,
+        muxDocId: toMuxVideoDocId(canonicalKey),
+      })
+    })
+
+    const dirs = sorted.filter((entry) => entry.isDirectory())
+    for (const dir of dirs) {
+      const abs = path.join(currentDir, dir.name)
+      if (dir.name.toLowerCase() === 'archive') {
+        skippedArchiveFiles += await countMediaFilesRecursively(abs)
+        continue
+      }
+
+      const token = ensureToken(dir.name, `folder segment in ${abs}`)
+      await walk(abs, [...subpathTokens, token])
+    }
+  }
+
+  const folderStat = await fs.stat(entity.folderAbsPath).catch(() => null)
+  if (folderStat?.isDirectory()) {
+    await walk(entity.folderAbsPath, [])
+  }
+
+  return {mediaFiles, skippedArchiveFiles}
+}
+
+async function discoverLocalEntities(rootAbs: string): Promise<Map<string, LocalEntity>> {
+  const result = new Map<string, LocalEntity>()
+
+  const containers: Array<{dirname: 'projects' | 'experiments'; type: EntityType}> = [
+    {dirname: 'projects', type: 'project'},
+    {dirname: 'experiments', type: 'experiment'},
+  ]
+
+  for (const container of containers) {
+    const containerAbs = path.join(rootAbs, container.dirname)
+    const stat = await fs.stat(containerAbs).catch(() => null)
+    if (!stat?.isDirectory()) continue
+
+    const slugDirs = await fs.readdir(containerAbs, {withFileTypes: true})
+    for (const slugDir of slugDirs) {
+      if (!slugDir.isDirectory()) continue
+      const slug = slugDir.name.trim()
+      if (!slug) continue
+
+      const code = codeForEntityType(container.type)
+      const slugToken = ensureToken(slug, `slug folder in ${containerAbs}`)
+      const folderAbsPath = path.join(containerAbs, slug)
+      const {mediaFiles, skippedArchiveFiles} = await collectMediaFilesForEntity({
+        code,
+        slugToken,
+        folderAbsPath,
+      })
+
+      result.set(toEntityKey(container.type, slug), {
+        type: container.type,
+        code,
+        slug,
+        slugToken,
+        folderAbsPath,
+        mediaFiles,
+        skippedArchiveFiles,
+      })
+    }
+  }
+
+  return result
+}
+
+async function fetchDocIdsByEntity(): Promise<Map<string, string[]>> {
+  const docs = await client.fetch<Array<{_id: string; _type: EntityType; slug?: {current?: string}}>>(
+    '*[_type in ["project", "experiment"] && defined(slug.current)]{_id, _type, slug}',
+  )
+
+  const map = new Map<string, string[]>()
+  for (const doc of docs) {
+    const slug = doc.slug?.current?.trim()
+    if (!slug) continue
+    const key = toEntityKey(doc._type, slug)
+    const current = map.get(key) ?? []
+    current.push(doc._id)
+    map.set(key, current)
+  }
+  return map
+}
+
+function pathToJsonMatch(pathSegments: PathSegment[]): string {
+  return pathSegments
+    .map((segment) => {
+      if (typeof segment === 'string') return segment
+      if (typeof segment === 'number') return `[${segment}]`
+      const escapedKey = segment._key.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+      return `[_key==\"${escapedKey}\"]`
+    })
+    .join('.')
+    .replace(/\.\[/g, '[')
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value))
+}
+
+function walkForReferencePaths(
+  node: unknown,
+  matcher: (ref: RefObject) => boolean,
+  currentPath: PathSegment[],
+  outPaths: PathSegment[][],
+) {
+  if (Array.isArray(node)) {
+    node.forEach((item, index) => {
+      const keyed =
+        isObject(item) && typeof item._key === 'string' ? ({_key: item._key} as {_key: string}) : index
+      walkForReferencePaths(item, matcher, [...currentPath, keyed], outPaths)
+    })
+    return
+  }
+
+  if (!isObject(node)) return
+
+  const maybeRef = node as RefObject
+  if (maybeRef._type === 'reference' && typeof maybeRef._ref === 'string' && matcher(maybeRef)) {
+    outPaths.push(currentPath)
+  }
+
+  for (const [key, val] of Object.entries(node)) {
+    walkForReferencePaths(val, matcher, [...currentPath, key], outPaths)
+  }
+}
+
+async function replaceRefsInDocs(
+  docIds: string[],
+  oldRefIds: string[],
+  newRefId: string,
+  dryRun: boolean,
+) {
+  if (docIds.length === 0 || oldRefIds.length === 0) return
+  const oldSet = new Set(oldRefIds)
+
+  for (const docId of docIds) {
+    const doc = await client.fetch<Record<string, unknown> | null>('*[_id == $id][0]', {id: docId})
+    if (!doc) continue
+
+    const targetPaths: PathSegment[][] = []
+    walkForReferencePaths(doc, (ref) => Boolean(ref._ref && oldSet.has(ref._ref)), [], targetPaths)
+    if (targetPaths.length === 0) continue
+
+    if (dryRun) {
+      console.log(`[dry-run][replace-refs] doc=${docId} paths=${targetPaths.length}`)
+      continue
+    }
+
+    const setOps: Record<string, {_type: 'reference'; _ref: string}> = {}
+    for (const segments of targetPaths) {
+      setOps[pathToJsonMatch(segments)] = {_type: 'reference', _ref: newRefId}
+    }
+
+    await client.patch(docId).set(setOps).commit({autoGenerateArrayKeys: false})
+    console.log(`[replace-refs] doc=${docId} paths=${targetPaths.length}`)
+  }
+}
+
+async function unsetRefsInDocs(docIds: string[], refIds: string[], dryRun: boolean) {
+  if (docIds.length === 0 || refIds.length === 0) return
+  const refSet = new Set(refIds)
+
+  for (const docId of docIds) {
+    const doc = await client.fetch<Record<string, unknown> | null>('*[_id == $id][0]', {id: docId})
+    if (!doc) continue
+
+    const targetPaths: PathSegment[][] = []
+    walkForReferencePaths(doc, (ref) => Boolean(ref._ref && refSet.has(ref._ref)), [], targetPaths)
+    if (targetPaths.length === 0) continue
+
+    if (dryRun) {
+      console.log(`[dry-run][unset-refs] doc=${docId} paths=${targetPaths.length}`)
+      continue
+    }
+
+    const unsetPaths = targetPaths.map((segments) => pathToJsonMatch(segments))
+    await client.patch(docId).unset(unsetPaths).commit({autoGenerateArrayKeys: false})
+    console.log(`[unset-refs] doc=${docId} paths=${targetPaths.length}`)
+  }
+}
+
+async function uploadImageFile(file: MediaFile): Promise<string> {
+  const contentType = IMAGE_MIME_BY_EXT[file.ext] ?? 'application/octet-stream'
+  const uploaded = await client.assets.upload('image', createReadStream(file.absPath), {
+    filename: file.canonicalFilename,
+    contentType,
+  })
+  return uploaded._id
+}
+
+async function getImageAssetsByFilename(filename: string): Promise<ImageAssetDoc[]> {
+  return client.fetch<ImageAssetDoc[]>(
+    '*[_type == "sanity.imageAsset" && originalFilename == $filename]{_id, originalFilename}',
+    {filename},
+  )
+}
+
+async function getManagedImageAssets(entity: SyncEntity): Promise<ImageAssetDoc[]> {
+  const pattern = `${entity.code}-${entity.slugToken}-*`
+  return client.fetch<ImageAssetDoc[]>(
+    '*[_type == "sanity.imageAsset" && defined(originalFilename) && originalFilename match $pattern]{_id, originalFilename}',
+    {pattern},
+  )
+}
+
+async function uploadVideoAndUpsertMuxDoc(mux: Mux, file: MediaFile) {
+  const contentType = VIDEO_MIME_BY_EXT[file.ext] ?? 'application/octet-stream'
+
+  const directUpload = await mux.video.uploads.create({
+    cors_origin: '*',
+    new_asset_settings: {
+      playback_policies: ['public'],
+      max_resolution_tier: '1080p',
+      video_quality: 'plus',
+      static_renditions: [{resolution: 'highest'}],
+    },
+  })
+
+  const data = await fs.readFile(file.absPath)
+  const uploadResponse = await fetch(directUpload.url, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': contentType,
+      'Content-Length': String(data.byteLength),
+    },
+    body: data,
+  })
+  if (!uploadResponse.ok) {
+    throw new Error(`Mux direct upload failed (${uploadResponse.status}) for ${file.relPath}`)
+  }
+
+  let uploadStatus = directUpload
+  for (let i = 0; i < 60; i += 1) {
+    if (uploadStatus.status === 'asset_created' && uploadStatus.asset_id) break
+    if (
+      uploadStatus.status === 'errored'
+      || uploadStatus.status === 'cancelled'
+      || uploadStatus.status === 'timed_out'
+    ) {
+      throw new Error(`Mux upload failed for ${file.relPath} with status ${uploadStatus.status}`)
+    }
+    await sleep(2500)
+    uploadStatus = await mux.video.uploads.retrieve(directUpload.id)
+  }
+
+  if (!uploadStatus.asset_id) {
+    throw new Error(`Mux upload timed out for ${file.relPath}`)
+  }
+
+  const muxAsset = await mux.video.assets.retrieve(uploadStatus.asset_id)
+  let playbackId = muxAsset.playback_ids?.find((entry) => entry.policy === 'public')?.id
+
+  if (!playbackId) {
+    const createdPlayback = await mux.video.assets.createPlaybackId(muxAsset.id, {policy: 'public'})
+    playbackId = createdPlayback.id
+  }
+  if (!playbackId) {
+    throw new Error(`Missing playback ID after upload for ${file.relPath}`)
+  }
+
+  await client.createOrReplace({
+    _id: file.muxDocId,
+    _type: 'mux.videoAsset',
+    status: muxAsset.status,
+    assetId: muxAsset.id,
+    playbackId,
+    filename: file.canonicalFilename,
+    thumbTime: 1,
+    data: {
+      id: muxAsset.id,
+      status: muxAsset.status,
+      created_at: muxAsset.created_at,
+      upload_id: muxAsset.upload_id,
+      resolution_tier: muxAsset.resolution_tier,
+      max_resolution_tier: muxAsset.max_resolution_tier,
+      max_stored_resolution: muxAsset.max_stored_resolution,
+      max_stored_frame_rate: muxAsset.max_stored_frame_rate,
+      aspect_ratio: muxAsset.aspect_ratio,
+      duration: muxAsset.duration,
+      playback_ids: muxAsset.playback_ids,
+      static_renditions: muxAsset.static_renditions,
+      tracks: muxAsset.tracks,
+      video_quality: muxAsset.video_quality,
+      master_access: muxAsset.master_access,
+      mp4_support: muxAsset.mp4_support,
+      encoding_tier: muxAsset.encoding_tier,
+    },
+  })
+
+  return {playbackId, muxAssetId: muxAsset.id}
+}
+
+async function getMuxDocById(docId: string): Promise<MuxDoc | null> {
+  return client.fetch<MuxDoc | null>(
+    '*[_type == "mux.videoAsset" && _id == $id][0]{_id, assetId, filename}',
+    {id: docId},
+  )
+}
+
+async function getManagedMuxDocs(entity: SyncEntity): Promise<MuxDoc[]> {
+  const pattern = `mux.videoAsset.${entity.code}-${entity.slugToken}-*`
+  return client.fetch<MuxDoc[]>(
+    '*[_type == "mux.videoAsset" && _id match $pattern]{_id, assetId, filename}',
+    {pattern},
+  )
+}
+
+async function deleteImageAsset(docId: string, dryRun: boolean) {
+  if (dryRun) return
+  await client.delete(docId)
+}
+
+async function deleteMuxDocAndAsset(mux: Mux | null, doc: MuxDoc, dryRun: boolean) {
+  if (dryRun) return
+  if (doc.assetId && mux) {
+    try {
+      await mux.video.assets.delete(doc.assetId)
+    } catch {
+      // Ignore if already removed in Mux.
+    }
+  }
+  await client.delete(doc._id)
+}
+
+async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, stats: Stats) {
+  const localImageNames = new Set<string>()
+  const localMuxDocIds = new Set<string>()
+
+  console.log(
+    `[entity] ${entity.type}:${entity.slug} files=${entity.mediaFiles.length} docs=${entity.docIds.length}`,
+  )
+
+  for (const file of entity.mediaFiles) {
+    if (file.kind === 'image') {
+      localImageNames.add(file.canonicalFilename)
+      const existing = await getImageAssetsByFilename(file.canonicalFilename)
+      const existingIds = existing.map((doc) => doc._id)
+      const wasReplace = existingIds.length > 0
+
+      if (wasReplace) stats.replaced += 1
+      else stats.added += 1
+
+      if (args.dryRun) {
+        console.log(
+          `[dry-run][image][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename}`,
+        )
+        continue
+      }
+
+      const newImageId = await uploadImageFile(file)
+      console.log(
+        `[upload][image][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} id=${newImageId}`,
+      )
+
+      if (existingIds.length > 0) {
+        await replaceRefsInDocs(entity.docIds, existingIds, newImageId, args.dryRun)
+        for (const oldId of existingIds) {
+          await deleteImageAsset(oldId, args.dryRun)
+        }
+      }
+      continue
+    }
+
+    localMuxDocIds.add(file.muxDocId)
+    const existingMuxDoc = await getMuxDocById(file.muxDocId)
+    const wasReplace = Boolean(existingMuxDoc)
+    if (wasReplace) stats.replaced += 1
+    else stats.added += 1
+
+    if (args.dryRun) {
+      console.log(
+        `[dry-run][video][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId}`,
+      )
+      continue
+    }
+
+    if (!mux) {
+      throw new Error('Mux client is required for video ingest')
+    }
+
+    const oldAssetId = existingMuxDoc?.assetId
+    const {playbackId, muxAssetId} = await uploadVideoAndUpsertMuxDoc(mux, file)
+    console.log(
+      `[upload][video][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId} playbackId=${playbackId}`,
+    )
+
+    if (oldAssetId && oldAssetId !== muxAssetId) {
+      try {
+        await mux.video.assets.delete(oldAssetId)
+      } catch {
+        // Ignore if already removed in Mux.
+      }
+    }
+  }
+
+  const remoteImages = await getManagedImageAssets(entity)
+  for (const image of remoteImages) {
+    if (!image.originalFilename || localImageNames.has(image.originalFilename)) continue
+    stats.deleted += 1
+    if (args.dryRun) {
+      console.log(`[dry-run][delete][image] ${image.originalFilename} id=${image._id}`)
+      continue
+    }
+    await unsetRefsInDocs(entity.docIds, [image._id], args.dryRun)
+    await deleteImageAsset(image._id, args.dryRun)
+    console.log(`[delete][image] ${image.originalFilename} id=${image._id}`)
+  }
+
+  const remoteMuxDocs = await getManagedMuxDocs(entity)
+  for (const doc of remoteMuxDocs) {
+    if (localMuxDocIds.has(doc._id)) continue
+    stats.deleted += 1
+    if (args.dryRun) {
+      console.log(`[dry-run][delete][video] doc=${doc._id} filename=${doc.filename ?? '-'}`)
+      continue
+    }
+    await unsetRefsInDocs(entity.docIds, [doc._id], args.dryRun)
+    await deleteMuxDocAndAsset(mux, doc, args.dryRun)
+    console.log(`[delete][video] doc=${doc._id} filename=${doc.filename ?? '-'}`)
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2))
+  const rootAbs = path.resolve(args.root)
+  const rootStat = await fs.stat(rootAbs).catch(() => null)
+  if (!rootStat?.isDirectory()) {
+    throw new Error(`Media root does not exist: ${rootAbs}`)
+  }
+
+  if (!args.dryRun && !process.env.SANITY_API_TOKEN) {
+    throw new Error('SANITY_API_TOKEN is required for write mode')
+  }
+
+  const localMap = await discoverLocalEntities(rootAbs)
+  const docIdMap = await fetchDocIdsByEntity()
+
+  const allKeys = new Set<string>([...localMap.keys(), ...docIdMap.keys()])
+  if (allKeys.size === 0) {
+    console.log(`[done] No entities found under ${rootAbs}/projects or ${rootAbs}/experiments`)
+    return
+  }
+
+  const syncEntities: SyncEntity[] = []
+  let totalSkippedArchive = 0
+
+  for (const key of allKeys) {
+    const local = localMap.get(key)
+    const [type, slug] = key.split(':') as [EntityType, string]
+    const code = codeForEntityType(type)
+    const slugToken = ensureToken(slug, `entity slug "${slug}"`)
+    const folderAbsPath = path.join(rootAbs, type === 'project' ? 'projects' : 'experiments', slug)
+
+    const entity: SyncEntity = {
+      type,
+      code,
+      slug,
+      slugToken,
+      folderAbsPath,
+      mediaFiles: local?.mediaFiles ?? [],
+      skippedArchiveFiles: local?.skippedArchiveFiles ?? 0,
+      docIds: docIdMap.get(key) ?? [],
+    }
+    totalSkippedArchive += entity.skippedArchiveFiles
+    syncEntities.push(entity)
+  }
+
+  const hasVideos = syncEntities.some((entity) =>
+    entity.mediaFiles.some((file) => file.kind === 'video'),
+  )
+  const mux =
+    args.dryRun || !hasVideos
+      ? null
+      : new Mux({
+          tokenId: process.env.MUX_TOKEN_ID ?? '',
+          tokenSecret: process.env.MUX_TOKEN_SECRET ?? '',
+        })
+
+  if (!args.dryRun && hasVideos) {
+    if (!process.env.MUX_TOKEN_ID || !process.env.MUX_TOKEN_SECRET) {
+      throw new Error('MUX_TOKEN_ID and MUX_TOKEN_SECRET are required for video ingest')
+    }
+  }
+
+  const stats: Stats = {
+    added: 0,
+    replaced: 0,
+    deleted: 0,
+    skippedArchive: totalSkippedArchive,
+  }
+
+  console.log(`[start] root=${rootAbs} dryRun=${args.dryRun}`)
+  for (const entity of syncEntities.sort((a, b) => `${a.type}:${a.slug}`.localeCompare(`${b.type}:${b.slug}`))) {
+    await processEntity(entity, args, mux, stats)
+  }
+
+  console.log(
+    `[summary] added=${stats.added} replaced=${stats.replaced} deleted=${stats.deleted} skippedArchive=${stats.skippedArchive}`,
+  )
+  console.log('[done] Media ingest sync complete')
+}
+
+main().catch((error) => {
+  console.error('[fatal]', error)
+  process.exitCode = 1
+})

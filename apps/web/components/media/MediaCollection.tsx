@@ -4,7 +4,16 @@ import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import Image from "next/image";
 import gsap from "gsap";
 
-import {type MediaItem, urlForImage, fileUrlForRef, GRID_COLUMNS_CLASS} from "./types";
+import {AdaptiveVideo} from "./AdaptiveVideo";
+import {
+  type MediaItem,
+  buildMediaImageUrl,
+  getMediaVideoAspectRatio,
+  GRID_COLUMNS_CLASS,
+  resolveLegacyVideoUrl,
+  resolveMuxPlaybackId,
+  resolveVideoPosterUrl,
+} from "./types";
 import {MediaItemCard} from "./MediaItemCard";
 
 type MediaCollectionProps = {
@@ -475,7 +484,7 @@ export function MediaCollection(props: MediaCollectionProps) {
     };
 
     if (firstItem._type === "mediaImage") {
-      const imageUrl = firstItem.demoSrc ?? (firstItem.asset ? urlForImage(firstItem)?.width(2200).url() : null);
+      const imageUrl = firstItem.demoSrc ?? (firstItem.asset ? buildMediaImageUrl(firstItem, {width: 2200}) : null);
       if (!imageUrl) return;
 
       const image = new window.Image();
@@ -485,7 +494,18 @@ export function MediaCollection(props: MediaCollectionProps) {
         image.onload = null;
       };
     } else {
-      const posterUrl = firstItem.demoPosterSrc ?? (firstItem.poster ? urlForImage(firstItem.poster)?.width(2200).url() : null);
+      const knownRatio = getMediaVideoAspectRatio(firstItem);
+      if (knownRatio && Number.isFinite(knownRatio) && knownRatio > 0) {
+        const rafId = window.requestAnimationFrame(() => {
+          setGridAspectRatio(knownRatio);
+        });
+        cleanup = () => {
+          window.cancelAnimationFrame(rafId);
+        };
+        return;
+      }
+
+      const posterUrl = resolveVideoPosterUrl(firstItem, {width: 2200});
       if (posterUrl) {
         const image = new window.Image();
         image.onload = () => applyRatio(image.naturalWidth, image.naturalHeight);
@@ -494,7 +514,7 @@ export function MediaCollection(props: MediaCollectionProps) {
           image.onload = null;
         };
       } else {
-        const videoUrl = firstItem.demoSrc ?? fileUrlForRef(firstItem.asset?._ref);
+        const videoUrl = resolveLegacyVideoUrl(firstItem);
         if (!videoUrl) return;
 
         const video = document.createElement("video");
@@ -686,23 +706,26 @@ function LightboxMedia({
   previewAspectRatio?: number | null;
 }) {
   if (item._type === "mediaVideo") {
-    const videoUrl = item.demoSrc ?? fileUrlForRef(item.asset?._ref);
-    const posterUrl = item.demoPosterSrc ?? (item.poster ? urlForImage(item.poster)?.width(2400).url() : null);
+    const playbackId = resolveMuxPlaybackId(item);
+    const videoUrl = resolveLegacyVideoUrl(item);
+    const posterUrl = resolveVideoPosterUrl(item, {width: 2400});
     const mimeType = item.mimeType ?? "video/webm";
 
-    if (!videoUrl) return null;
+    if (!playbackId && !videoUrl) return null;
 
     return (
-      <video
+      <AdaptiveVideo
+        playbackId={playbackId}
+        src={videoUrl}
+        mimeType={mimeType}
         className="max-h-[85vh] max-w-[90vw] object-contain"
         controls
         autoPlay
         playsInline
+        preload="metadata"
         poster={posterUrl ?? undefined}
-        aria-label={item.accessibilityText || item.caption || "Video content"}
-      >
-        <source src={videoUrl} type={mimeType} />
-      </video>
+        ariaLabel={item.accessibilityText || item.caption || "Video content"}
+      />
     );
   }
 
@@ -768,9 +791,9 @@ function LightboxImage({
     && isAspectRatioClose(previewAspectRatio, imageAspectRatio);
   const previewCandidate = isPreviewAspectCompatible ? previewSrc : null;
 
-  const highResImageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.url() : null);
+  const highResImageUrl = item.demoSrc ?? (item.asset ? buildMediaImageUrl(item, {width: 2600}) : null);
   const lowResImageUrl =
-    item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1200).url() : null);
+    item.demoSrc ?? (item.asset ? buildMediaImageUrl(item, {width: 1200}) : null);
 
   const fallbackUrl = previewCandidate ?? lowResImageUrl ?? highResImageUrl;
   const shouldUpgrade = !!highResImageUrl && highResImageUrl !== fallbackUrl;

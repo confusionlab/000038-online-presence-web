@@ -3,27 +3,27 @@ import {getCliClient} from 'sanity/cli'
 type KeySegment = {_key: string}
 type PathSegment = string | KeySegment
 
-type RefAsset = {
-  _id?: string
-  originalFilename?: string
-}
-
 type MediaImageItem = {
   _key: string
   _type: 'mediaImage'
   alt?: string
-  asset?: RefAsset
 }
 
 type MediaVideoItem = {
   _key: string
   _type: 'mediaVideo'
   accessibilityText?: string
-  caption?: string
   needsAccessibilityReview?: boolean
-  asset?: RefAsset
   poster?: {
-    asset?: RefAsset
+    asset?: {
+      _id?: string
+    }
+  }
+  video?: {
+    asset?: {
+      _id?: string
+      playbackId?: string
+    }
   }
 }
 
@@ -40,28 +40,19 @@ type ProjectDoc = {
   body?: MultimediaBlock[]
 }
 
-type ImageAssetDoc = {
-  _id: string
-  originalFilename?: string
-}
-
 type ReportRow = {
   docId: string
   blockKey: string
   itemKey: string
   reason: string
-  expectedPoster?: string
-  videoFilename?: string
+  playbackId?: string
 }
 
 type Counters = {
   docsScanned: number
   mediaImagesSeen: number
   mediaVideosSeen: number
-  posterPatched: number
-  posterMissing: number
-  posterConflicts: number
-  posterNoVideoFilename: number
+  missingPosterForVideo: number
   altGenerated: number
   videoTextGenerated: number
   reviewFlagSet: number
@@ -89,10 +80,7 @@ const counters: Counters = {
   docsScanned: 0,
   mediaImagesSeen: 0,
   mediaVideosSeen: 0,
-  posterPatched: 0,
-  posterMissing: 0,
-  posterConflicts: 0,
-  posterNoVideoFilename: 0,
+  missingPosterForVideo: 0,
   altGenerated: 0,
   videoTextGenerated: 0,
   reviewFlagSet: 0,
@@ -102,8 +90,6 @@ const counters: Counters = {
 }
 
 const missingPosterRows: ReportRow[] = []
-const conflictRows: ReportRow[] = []
-const noVideoFilenameRows: ReportRow[] = []
 
 const projectQuery = `*[_type == "project" && count(body[_type == "multimediaComponent"]) > 0]{
   _id,
@@ -115,19 +101,12 @@ const projectQuery = `*[_type == "project" && count(body[_type == "multimediaCom
       _type,
       alt,
       accessibilityText,
-      caption,
       needsAccessibilityReview,
-      asset->{_id, originalFilename},
-      poster{asset->{_id, originalFilename}}
+      poster{asset->{_id}},
+      video{asset->{_id, playbackId}}
     }
   }
 }`
-
-const posterAssetsQuery = `*[_type == "sanity.imageAsset" && defined(originalFilename)]{_id, originalFilename}`
-
-function asLower(value: string): string {
-  return value.trim().toLowerCase()
-}
 
 function hasText(value: string | undefined): boolean {
   return typeof value === 'string' && value.trim().length > 0
@@ -142,15 +121,6 @@ function pathToJsonMatch(path: PathSegment[]): string {
     })
     .join('.')
     .replace(/\.\[/g, '[')
-}
-
-function normalizePosterNameFromVideo(videoFilename?: string): string | null {
-  if (!videoFilename) return null
-  const normalized = asLower(videoFilename)
-  if (!normalized.endsWith('.webm')) return null
-  const stem = normalized.slice(0, -'.webm'.length)
-  if (!stem) return null
-  return `${stem}_poster.webp`
 }
 
 function truncateRows(rows: ReportRow[], maxRows = 25): ReportRow[] {
@@ -203,19 +173,7 @@ async function main() {
 
   console.log(`[start] backfill-media-accessibility mode=${dryRun ? 'dry-run' : 'write'}`)
 
-  const [projects, imageAssets] = await Promise.all([
-    client.fetch<ProjectDoc[]>(projectQuery),
-    client.fetch<ImageAssetDoc[]>(posterAssetsQuery),
-  ])
-
-  const posterIndex = new Map<string, ImageAssetDoc[]>()
-  for (const asset of imageAssets) {
-    if (!asset.originalFilename) continue
-    const key = asLower(asset.originalFilename)
-    const entry = posterIndex.get(key) || []
-    entry.push(asset)
-    posterIndex.set(key, entry)
-  }
+  const projects = await client.fetch<ProjectDoc[]>(projectQuery)
 
   for (const project of projects) {
     counters.docsScanned += 1
@@ -250,71 +208,16 @@ async function main() {
 
           counters.mediaVideosSeen += 1
 
-          const itemPath: PathSegment[] = ['body', {_key: block._key}, 'items', {_key: item._key}]
-          const posterPath: PathSegment[] = [...itemPath, 'poster']
-          const hasPoster = Boolean(item.poster?.asset?._id)
-          let resolvedPosterExists = hasPoster
-
-          if (!hasPoster) {
-            const videoFilename = item.asset?.originalFilename
-            const expectedPoster = normalizePosterNameFromVideo(videoFilename)
-
-            if (!expectedPoster) {
-              counters.posterNoVideoFilename += 1
-              noVideoFilenameRows.push({
-                docId: project._id,
-                blockKey: block._key,
-                itemKey: item._key,
-                reason: 'missing or non-webm video filename',
-                videoFilename,
-              })
-            } else {
-              const matches = posterIndex.get(expectedPoster) || []
-
-              if (matches.length === 1 && matches[0]?._id) {
-                await maybePatchValue(
-                  project._id,
-                  posterPath,
-                  {
-                    _type: 'image',
-                    asset: {
-                      _type: 'reference',
-                      _ref: matches[0]._id,
-                    },
-                  },
-                  'posterPatched',
-                )
-                resolvedPosterExists = true
-              } else if (matches.length > 1) {
-                counters.posterConflicts += 1
-                conflictRows.push({
-                  docId: project._id,
-                  blockKey: block._key,
-                  itemKey: item._key,
-                  reason: 'multiple matching poster assets',
-                  expectedPoster,
-                  videoFilename,
-                })
-              } else {
-                counters.posterMissing += 1
-                missingPosterRows.push({
-                  docId: project._id,
-                  blockKey: block._key,
-                  itemKey: item._key,
-                  reason: 'no matching poster asset found',
-                  expectedPoster,
-                  videoFilename,
-                })
-              }
-            }
-          }
-
           if (hasText(item.accessibilityText)) {
             counters.skippedExistingVideoText += 1
             continue
           }
 
-          if (resolvedPosterExists) {
+          const itemPath: PathSegment[] = ['body', {_key: block._key}, 'items', {_key: item._key}]
+          const posterPath: PathSegment[] = [...itemPath, 'poster']
+          const hasPoster = Boolean(item.poster?.asset?._id)
+
+          if (hasPoster) {
             const targetPath: PathSegment[] = [...itemPath, 'accessibilityText']
             await maybeRunImageDescriptionTransform(
               project._id,
@@ -323,7 +226,19 @@ async function main() {
               VIDEO_A11Y_INSTRUCTION,
               'videoTextGenerated',
             )
-          } else if (!item.needsAccessibilityReview) {
+            continue
+          }
+
+          counters.missingPosterForVideo += 1
+          missingPosterRows.push({
+            docId: project._id,
+            blockKey: block._key,
+            itemKey: item._key,
+            reason: 'no poster image available for AI description',
+            playbackId: item.video?.asset?.playbackId,
+          })
+
+          if (!item.needsAccessibilityReview) {
             await maybePatchValue(
               project._id,
               [...itemPath, 'needsAccessibilityReview'],
@@ -346,12 +261,6 @@ async function main() {
 
   if (missingPosterRows.length > 0) {
     console.log('[missing-posters]', truncateRows(missingPosterRows))
-  }
-  if (conflictRows.length > 0) {
-    console.log('[conflict-posters]', truncateRows(conflictRows))
-  }
-  if (noVideoFilenameRows.length > 0) {
-    console.log('[missing-video-filename]', truncateRows(noVideoFilenameRows))
   }
 }
 

@@ -92,6 +92,20 @@ const pickStableMockImage = (seed: string) => {
   return MOCK_EXPERIMENT_IMAGES[hash % MOCK_EXPERIMENT_IMAGES.length] ?? null;
 };
 
+const optimizeSanityAssetImageUrl = (rawUrl?: string | null) => {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.set("auto", "format");
+    parsed.searchParams.set("fit", "max");
+    parsed.searchParams.set("w", "960");
+    parsed.searchParams.set("q", "75");
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+};
+
 export default async function ExperimentsPage() {
   const { data } = await sanityFetch({
     query: EXPERIMENTS_QUERY,
@@ -111,7 +125,7 @@ export default async function ExperimentsPage() {
         name,
         date: formatDate(date),
         tag: normalizeTags(experiment.tagTitles, experiment.tag),
-        imageUrl: experiment.imageUrl?.trim() || pickStableMockImage(experiment._id),
+        imageUrl: optimizeSanityAssetImageUrl(experiment.imageUrl?.trim()) || pickStableMockImage(experiment._id),
       },
     ];
   });

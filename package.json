@@ -8,6 +8,7 @@
     "dev:studio": "pnpm --filter studio dev",
     "build": "pnpm -r --filter web --filter studio build",
     "lint": "pnpm -r --if-present --filter web --filter studio lint",
-    "media:optimize": "python3 scripts/optimize_media.py"
+    "media:optimize": "python3 scripts/optimize_media.py",
+    "media:ingest": "pnpm --filter studio ingest:media"
   }
 }

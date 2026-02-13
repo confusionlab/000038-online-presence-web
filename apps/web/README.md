@@ -57,3 +57,11 @@ pnpm build
 - Project list page: `app/page.tsx`
 - Project detail page: `app/[slug]/page.tsx`
 - Sanity client: `sanity/client.ts`
+
+## Media Delivery
+
+- Sanity images are requested with URL transforms (`auto=format`, `fit=max`, quality settings).
+- Multimedia videos use Mux playback IDs (`mux.video`) and adaptive HLS delivery in the frontend.
+- Video poster behavior:
+  - Use `mediaVideo.poster` when explicitly set.
+  - Otherwise generate poster URL from Mux (`image.mux.com`) using `posterTime`.

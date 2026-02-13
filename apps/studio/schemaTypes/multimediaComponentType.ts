@@ -1,5 +1,4 @@
 import {defineField, defineType} from 'sanity'
-import {MultimediaComponentInput} from '../components/MultimediaComponentInput'
 import {WrappingPreview} from '../components/WrappingPreview'
 
 const isGridLayout = (value: {layout?: string} | undefined) => value?.layout === 'grid'
@@ -14,7 +13,6 @@ export const multimediaComponentType = defineType({
   title: 'Multimedia',
   type: 'object',
   components: {
-    input: MultimediaComponentInput,
     preview: WrappingPreview,
   },
   fields: [

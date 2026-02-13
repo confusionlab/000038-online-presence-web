@@ -6,7 +6,14 @@ import Image from "next/image";
 import {Line} from "@/components/Line";
 import {TaggedBody} from "@/components/TaggedBody";
 
-import {type MediaItem, fileUrlForRef, urlForImage} from "./types";
+import {AdaptiveVideo} from "./AdaptiveVideo";
+import {
+  type MediaItem,
+  buildMediaImageUrl,
+  resolveLegacyVideoUrl,
+  resolveMuxPlaybackId,
+  resolveVideoPosterUrl,
+} from "./types";
 
 type StickyScrollMultimediaProps = {
   title?: string;
@@ -105,15 +112,18 @@ export function StickyScrollMultimedia({
   if (!items.length || !activeItem) return null;
 
   const videoUrl = activeItem._type === "mediaVideo"
-    ? activeItem.demoSrc ?? fileUrlForRef(activeItem.asset?._ref)
+    ? resolveLegacyVideoUrl(activeItem)
+    : null;
+  const playbackId = activeItem._type === "mediaVideo"
+    ? resolveMuxPlaybackId(activeItem)
     : null;
   const videoPosterUrl = activeItem._type === "mediaVideo"
-    ? activeItem.demoPosterSrc ?? (activeItem.poster ? urlForImage(activeItem.poster)?.width(1800).url() : null)
+    ? resolveVideoPosterUrl(activeItem, {width: 1800})
     : null;
   const videoMimeType = activeItem._type === "mediaVideo" ? activeItem.mimeType ?? "video/webm" : null;
 
   const imageUrl = activeItem._type === "mediaImage"
-    ? activeItem.demoSrc ?? (activeItem.asset ? urlForImage(activeItem)?.width(2200).height(1400).url() : null)
+    ? activeItem.demoSrc ?? (activeItem.asset ? buildMediaImageUrl(activeItem, {width: 2200, height: 1400}) : null)
     : null;
   const stickyTextureStyle: CSSProperties = {
     backgroundImage: "url('/images/ui/paper-texture-seamless.jpeg')",
@@ -150,9 +160,12 @@ export function StickyScrollMultimedia({
             )}
 
             <div className="relative aspect-[7/5] w-full overflow-hidden bg-neutral-100">
-              {activeItem._type === "mediaVideo" && videoUrl ? (
-                <video
-                    key={`video-${safeActiveIndex}`}
+              {activeItem._type === "mediaVideo" && (playbackId || videoUrl) ? (
+                <AdaptiveVideo
+                  key={`video-${safeActiveIndex}`}
+                  playbackId={playbackId}
+                  src={videoUrl}
+                  mimeType={videoMimeType ?? "video/webm"}
                   className="h-full w-full object-cover"
                   autoPlay
                   loop
@@ -160,10 +173,8 @@ export function StickyScrollMultimedia({
                   playsInline
                   preload="metadata"
                   poster={videoPosterUrl ?? undefined}
-                  aria-label={activeItem.accessibilityText || activeItem.caption || "Sticky media video"}
-                >
-                  <source src={videoUrl} type={videoMimeType ?? "video/webm"} />
-                </video>
+                  ariaLabel={activeItem.accessibilityText || activeItem.caption || "Sticky media video"}
+                />
               ) : activeItem._type === "mediaImage" && imageUrl ? (
                 <Image
                   key={`image-${safeActiveIndex}`}

@@ -3,6 +3,7 @@ import {structureTool} from 'sanity/structure'
 import {presentationTool} from 'sanity/presentation'
 import {visionTool} from '@sanity/vision'
 import {assist, defineAssistFieldAction, type AssistFieldActionProps} from '@sanity/assist'
+import {muxInput} from 'sanity-plugin-mux-input'
 import {useCallback, useMemo} from 'react'
 import {schemaTypes} from './schemaTypes'
 
@@ -242,6 +243,12 @@ export default defineConfig({
   dataset,
 
   plugins: [
+    muxInput({
+      acceptedMimeTypes: ['video/*'],
+      static_renditions: ['highest'],
+      video_quality: 'plus',
+      maxAssetDuration: 120,
+    }),
     presentationTool({
       previewUrl: {
         initial: previewUrl,

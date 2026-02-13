@@ -1,6 +1,7 @@
 import { ProjectsViewport } from "@/components/projects/ProjectsViewport";
 
 import { sanityFetch } from "@/sanity/live";
+import { buildSanityImageUrl } from "@/sanity/image";
 
 const PROJECTS_QUERY = `*[
   _type == "project"
@@ -17,7 +18,7 @@ const PROJECTS_QUERY = `*[
   tags,
   "tagTitles": tags[]->title,
   notes,
-  "imageUrl": image.asset->url
+  image
 }`;
 
 type RawProject = {
@@ -32,7 +33,11 @@ type RawProject = {
   tags?: string | string[] | null;
   tagTitles?: string[] | null;
   notes?: string | null;
-  imageUrl?: string | null;
+  image?: {
+    asset?: {
+      _ref?: string;
+    };
+  } | null;
 };
 
 const normalizeText = (value: unknown, fallback = "") => {
@@ -97,7 +102,7 @@ export default async function ProjectsPage() {
         publishedAt: typeof project.publishedAt === "string" ? project.publishedAt : null,
         guidingQuestions: normalizeText(project.guidingQuestions, "No guiding questions yet."),
         notes: normalizeText(project.notes, "No notes yet."),
-        imageUrl: normalizeText(project.imageUrl, "") || null,
+        imageUrl: buildSanityImageUrl(project.image, {width: 1200, height: 2100}),
       },
     ];
   });

@@ -8,6 +8,7 @@ import { portableTextComponents } from '@/components/portableTextComponents';
 import { ProjectTitle } from '@/components/projects/ProjectTitle';
 import { RelatedProjectCard } from '@/components/projects/RelatedProjectCard';
 import { HorizontalLineSectionInfo } from '@/components/HorizontalLineSectionInfo';
+import { buildSanityImageUrl } from '@/sanity/image';
 
 const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]{
   _id,
@@ -15,14 +16,39 @@ const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]{
   fusionA,
   fusionB,
   guidingQuestions,
-  body,
+  body[]{
+    ...,
+    _type == "multimediaComponent" => {
+      ...,
+      items[]{
+        ...,
+        _type == "mediaVideo" => {
+          ...,
+          video{
+            ...,
+            asset->{
+              _id,
+              status,
+              playbackId,
+              thumbTime,
+              data{
+                duration,
+                aspect_ratio,
+                static_renditions
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "relatedProjects": relatedProjects[]->{
     _id,
     title,
     fusionA,
     fusionB,
     slug,
-    "imageUrl": image.asset->url
+    image
   },
   "fallbackProjects": *[
     _type == "project"
@@ -34,7 +60,7 @@ const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]{
     fusionA,
     fusionB,
     slug,
-    "imageUrl": image.asset->url
+    image
   }
 }`;
 
@@ -44,7 +70,11 @@ type RelatedProject = {
   fusionA?: string | null;
   fusionB?: string | null;
   slug?: { current?: string } | null;
-  imageUrl?: string | null;
+  image?: {
+    asset?: {
+      _ref?: string;
+    };
+  } | null;
 };
 
 type ProjectPageData = {
@@ -97,7 +127,7 @@ export default async function ProjectPage({
         title: typeof entry.title === 'string' ? entry.title : 'Untitled Project',
         fusionA: typeof entry.fusionA === 'string' ? entry.fusionA : null,
         fusionB: typeof entry.fusionB === 'string' ? entry.fusionB : null,
-        imageUrl: typeof entry.imageUrl === 'string' ? entry.imageUrl : null,
+        imageUrl: buildSanityImageUrl(entry.image, { width: 1200, height: 2100 }),
       },
     ];
   });
