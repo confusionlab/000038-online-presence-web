@@ -20,6 +20,12 @@ const GRID_SIZES_BY_COLUMNS: Record<number, string> = {
   3: "(min-width: 1280px) 32vw, (min-width: 768px) 33vw, 100vw",
   4: "(min-width: 1280px) 24vw, (min-width: 768px) 25vw, 100vw",
 };
+const GRID_SOURCE_WIDTH_BY_COLUMNS: Record<number, number> = {
+  1: 1400,
+  2: 960,
+  3: 720,
+  4: 560,
+};
 
 const CAROUSEL_SIZES = "(min-width: 1536px) 42vw, (min-width: 1024px) 55vw, (min-width: 768px) 68vw, 82vw";
 
@@ -179,10 +185,14 @@ export function MediaCollection(props: MediaCollectionProps) {
   }, [getTransitionSourceRect, lightboxIndex]);
 
   const prev = useCallback(() => {
+    setLightboxPreviewSrc(null);
+    setLightboxPreviewAspectRatio(null);
     setLightboxIndex((i) => (i === null ? null : (i - 1 + items.length) % items.length));
   }, [items.length]);
 
   const next = useCallback(() => {
+    setLightboxPreviewSrc(null);
+    setLightboxPreviewAspectRatio(null);
     setLightboxIndex((i) => (i === null ? null : (i + 1) % items.length));
   }, [items.length]);
 
@@ -434,6 +444,10 @@ export function MediaCollection(props: MediaCollectionProps) {
     props.layout === "grid"
       ? (isSingleMediaGrid ? "(min-width: 768px) 80vw, 100vw" : GRID_SIZES_BY_COLUMNS[props.columns] ?? GRID_SIZES_BY_COLUMNS[3])
       : undefined;
+  const gridImageSourceWidth =
+    props.layout === "grid"
+      ? (isSingleMediaGrid ? 1600 : GRID_SOURCE_WIDTH_BY_COLUMNS[props.columns] ?? GRID_SOURCE_WIDTH_BY_COLUMNS[3])
+      : undefined;
 
   return (
     <>
@@ -460,6 +474,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                 fillContainer
                 containInFill={isSingleMediaGrid}
                 imageSizes={gridImageSizes}
+                imageSourceWidth={gridImageSourceWidth}
                 onClick={isSingleMediaGrid ? undefined : (sourceEl) => open(index, sourceEl)}
               />
             </div>
@@ -661,7 +676,7 @@ function LightboxImage({
     && isAspectRatioClose(previewAspectRatio, imageAspectRatio);
   const previewCandidate = isPreviewAspectCompatible ? previewSrc : null;
 
-  const highResImageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.width(2400).url() : null);
+  const highResImageUrl = item.demoSrc ?? (item.asset ? urlForImage(item)?.url() : null);
   const lowResImageUrl =
     item.demoSrc ?? (item.asset ? urlForImage(item)?.width(1200).url() : null);
 
@@ -691,6 +706,7 @@ function LightboxImage({
           width={width}
           height={height}
           sizes="90vw"
+          unoptimized
           className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-100" : "opacity-0"}`}
           draggable={false}
           priority

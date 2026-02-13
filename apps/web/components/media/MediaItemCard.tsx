@@ -25,6 +25,7 @@ type MediaItemCardProps = {
   fillContainer?: boolean;
   containInFill?: boolean;
   imageSizes?: string;
+  imageSourceWidth?: number;
 };
 
 export function MediaItemCard({
@@ -35,6 +36,7 @@ export function MediaItemCard({
   fillContainer = false,
   containInFill = false,
   imageSizes,
+  imageSourceWidth,
 }: MediaItemCardProps) {
   const interactive = !!onClick;
   const interactiveProps = interactive
@@ -86,10 +88,12 @@ export function MediaItemCard({
   }
 
   const sourceWidth =
-    preserveAspectRatio
-      ? 1800
+    imageSourceWidth
+      ? imageSourceWidth
+      : preserveAspectRatio
+      ? 1600
       : containInFill
-        ? 1800
+        ? 1600
         : fillContainer
           ? 1200
           : 1400;
