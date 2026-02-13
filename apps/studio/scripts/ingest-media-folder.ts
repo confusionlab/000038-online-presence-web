@@ -1,6 +1,7 @@
 import path from 'node:path'
 import {createReadStream} from 'node:fs'
 import {promises as fs} from 'node:fs'
+import {existsSync, readFileSync} from 'node:fs'
 import Mux from '@mux/mux-node'
 import {getCliClient} from 'sanity/cli'
 
@@ -83,6 +84,66 @@ const VIDEO_MIME_BY_EXT: Record<string, string> = {
   '.mkv': 'video/x-matroska',
 }
 
+function parseDotenv(content: string): Record<string, string> {
+  const env: Record<string, string> = {}
+  const lines = content.split(/\r?\n/)
+  for (const rawLine of lines) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
+    if (!match) continue
+    const key = match[1]
+    let value = match[2] ?? ''
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1)
+    }
+    const current = env[key]
+    if (current && current.trim().length > 0 && value.trim().length === 0) {
+      continue
+    }
+    env[key] = value
+  }
+  return env
+}
+
+function loadEnvFile(filePath: string) {
+  if (!existsSync(filePath)) return
+  const parsed = parseDotenv(readFileSync(filePath, 'utf8'))
+  for (const [key, value] of Object.entries(parsed)) {
+    const current = process.env[key]
+    if (current === undefined || current.trim().length === 0) {
+      process.env[key] = value
+    }
+  }
+}
+
+function bootstrapEnv() {
+  const cwd = process.cwd()
+  const candidates = [
+    path.resolve(cwd, '.env.local'),
+    path.resolve(cwd, '.env'),
+    path.resolve(cwd, '../../.env.local'),
+    path.resolve(cwd, '../../.env'),
+  ]
+  for (const filePath of candidates) {
+    loadEnvFile(filePath)
+  }
+}
+
+bootstrapEnv()
+if (process.env.SANITY_API_TOKEN) {
+  process.env.SANITY_API_TOKEN = process.env.SANITY_API_TOKEN.trim()
+}
+if (process.env.MUX_TOKEN_ID) {
+  process.env.MUX_TOKEN_ID = process.env.MUX_TOKEN_ID.trim()
+}
+if (process.env.MUX_TOKEN_SECRET) {
+  process.env.MUX_TOKEN_SECRET = process.env.MUX_TOKEN_SECRET.trim()
+}
+
 const client = getCliClient({
   apiVersion: '2025-02-19',
   token: process.env.SANITY_API_TOKEN,
@@ -102,7 +163,8 @@ Naming policy:
   - Local original filename is ignored for canonical naming, except for alphabetical ordering.
   - Index is derived from alphabetical file order inside each folder level.
   - Any folder named "archive" is excluded from ingest and treated as deleted remotely.
-  - Segment normalization keeps only lowercase letters and digits.
+  - Slug normalization keeps lowercase letters, digits, and existing dashes.
+  - Subfolder segment normalization keeps only lowercase letters and digits.
   - Subpath segments are joined with dashes.
 
 Canonical uploaded filename:
@@ -162,10 +224,27 @@ function sanitizeToken(raw: string): string {
   return raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
+function sanitizeSlugToken(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 function ensureToken(raw: string, context: string): string {
   const token = sanitizeToken(raw)
   if (!token) {
     throw new Error(`Cannot derive token from ${context}: "${raw}"`)
+  }
+  return token
+}
+
+function ensureSlugToken(raw: string, context: string): string {
+  const token = sanitizeSlugToken(raw)
+  if (!token) {
+    throw new Error(`Cannot derive slug token from ${context}: "${raw}"`)
   }
   return token
 }
@@ -285,7 +364,7 @@ async function discoverLocalEntities(rootAbs: string): Promise<Map<string, Local
       if (!slug) continue
 
       const code = codeForEntityType(container.type)
-      const slugToken = ensureToken(slug, `slug folder in ${containerAbs}`)
+      const slugToken = ensureSlugToken(slug, `slug folder in ${containerAbs}`)
       const folderAbsPath = path.join(containerAbs, slug)
       const {mediaFiles, skippedArchiveFiles} = await collectMediaFilesForEntity({
         code,
@@ -692,7 +771,7 @@ async function main() {
     const local = localMap.get(key)
     const [type, slug] = key.split(':') as [EntityType, string]
     const code = codeForEntityType(type)
-    const slugToken = ensureToken(slug, `entity slug "${slug}"`)
+    const slugToken = ensureSlugToken(slug, `entity slug "${slug}"`)
     const folderAbsPath = path.join(rootAbs, type === 'project' ? 'projects' : 'experiments', slug)
 
     const entity: SyncEntity = {

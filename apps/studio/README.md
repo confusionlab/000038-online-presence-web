@@ -74,7 +74,8 @@ Naming + sync rules:
 - index is generated from alphabetical order within each folder level
 - nested folders are encoded into canonical filename tags
 - any folder named `archive` is ignored (its media is treated as deleted remotely)
-- segment normalization keeps only lowercase letters and digits
+- slug normalization keeps lowercase letters, digits, and existing dashes
+- subfolder segment normalization keeps only lowercase letters and digits
 - canonical filename format:
   - `pr-<slug>-<subpath...>-<index>.<ext>` for projects
   - `ex-<slug>-<subpath...>-<index>.<ext>` for experiments
