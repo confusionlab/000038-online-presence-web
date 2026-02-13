@@ -63,7 +63,7 @@ export const mediaVideoType = defineType({
       name: 'posterTime',
       title: 'Poster Time (seconds)',
       type: 'number',
-      initialValue: 1,
+      initialValue: 0,
       description: 'Used for automatic Mux poster extraction when custom poster is not provided.',
       validation: (rule) => rule.min(0).max(20),
     }),

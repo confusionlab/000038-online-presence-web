@@ -109,7 +109,7 @@ export const muxStreamUrlForPlaybackId = (playbackId: string) =>
 
 export const muxPosterUrlForPlaybackId = (
   playbackId: string,
-  {time = 1, width = 1800}: {time?: number; width?: number} = {},
+  {time = 0, width = 1800}: {time?: number; width?: number} = {},
 ) =>
   `https://image.mux.com/${encodeURIComponent(playbackId)}/thumbnail.webp?time=${time}&width=${width}&fit_mode=preserve`;
 
@@ -126,7 +126,7 @@ export const resolveVideoPosterUrl = (
 
   const playbackId = resolveMuxPlaybackId(item);
   if (!playbackId) return null;
-  return muxPosterUrlForPlaybackId(playbackId, {time: item.posterTime ?? item.video?.asset?.thumbTime ?? 1, width});
+  return muxPosterUrlForPlaybackId(playbackId, {time: item.posterTime ?? item.video?.asset?.thumbTime ?? 0, width});
 };
 
 export const getMediaVideoAspectRatio = (item: MediaVideo) => {

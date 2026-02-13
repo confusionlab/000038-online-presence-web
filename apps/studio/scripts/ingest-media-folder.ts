@@ -715,7 +715,7 @@ async function uploadVideoAndUpsertMuxDoc(mux: Mux, file: MediaFile) {
     assetId: muxAsset.id,
     playbackId,
     filename: file.canonicalFilename,
-    thumbTime: 1,
+    thumbTime: 0,
     data: {
       id: muxAsset.id,
       status: muxAsset.status,
