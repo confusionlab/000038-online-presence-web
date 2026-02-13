@@ -68,6 +68,7 @@ export const fileUrlForRef = (assetRef?: string) => {
 };
 
 export const GRID_COLUMNS_CLASS: Record<number, string> = {
+  1: "md:grid-cols-1",
   2: "md:grid-cols-2",
   3: "md:grid-cols-3",
   4: "md:grid-cols-4",

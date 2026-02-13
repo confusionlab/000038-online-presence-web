@@ -6,9 +6,32 @@ import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/co
 import {MediaCollection} from "@/components/media/MediaCollection";
 import {StickyScrollMultimedia} from "@/components/media/StickyScrollMultimedia";
 
-function renderCarousel(items: MediaItem[]) {
+const BODY_TEXT_WIDTH_CLASS = "mx-auto m-0 w-full max-w-[43rem]";
+
+function renderCarousel(
+  items: MediaItem[],
+  sectionInfo: MultimediaComponent["sectionInfo"],
+) {
+  const hasSectionInfo =
+    typeof sectionInfo?.heading === "string"
+    && sectionInfo.heading.trim().length > 0
+    && typeof sectionInfo?.body === "string"
+    && sectionInfo.body.trim().length > 0;
+  const position = sectionInfo?.position ?? "left";
+  const isRight = position === "right";
+
   return (
     <section className="not-prose relative left-1/2 my-[clamp(4.5rem,7.2vw,7.875rem)] w-screen -translate-x-1/2">
+      {hasSectionInfo && (
+        <div className={`mx-auto mb-4 flex w-full max-w-7xl px-4 ${isRight ? "justify-end" : "justify-start"}`}>
+          <SectionInfo
+            heading={sectionInfo?.heading ?? ""}
+            tag={sectionInfo?.tag ?? ""}
+            body={sectionInfo?.body ?? ""}
+            className="w-full max-w-[400px] min-w-0"
+          />
+        </div>
+      )}
       <MediaCollection items={items} layout="carousel" />
     </section>
   );
@@ -117,9 +140,44 @@ function parseVideoEmbedUrl(rawUrl: unknown) {
 export const portableTextComponents: PortableTextComponents = {
   block: {
     normal: ({children}) => (
-      <p className="mx-auto m-0 max-w-[68ch] text-left text-[clamp(1.12rem,0.4vw+1rem,1.33rem)] leading-[1.46] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+      <p className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.12rem,0.4vw+1rem,1.33rem)] leading-[1.46] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </p>
+    ),
+    h1: ({children}) => (
+      <h1 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+        {children}
+      </h1>
+    ),
+    h2: ({children}) => (
+      <h2 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.9rem,1.2vw+1.45rem,2.9rem)] leading-[1.1] tracking-[-0.008em] text-[#161615] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+        {children}
+      </h2>
+    ),
+    h3: ({children}) => (
+      <h3 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.62rem,0.9vw+1.25rem,2.35rem)] leading-[1.14] tracking-[-0.006em] text-[#181817] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+        {children}
+      </h3>
+    ),
+    h4: ({children}) => (
+      <h4 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.4rem,0.65vw+1.12rem,1.95rem)] leading-[1.18] tracking-[-0.004em] text-[#1a1a19] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+        {children}
+      </h4>
+    ),
+    h5: ({children}) => (
+      <h5 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.24rem,0.42vw+1.06rem,1.58rem)] leading-[1.25] tracking-[0.001em] text-[#1a1a19] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+        {children}
+      </h5>
+    ),
+    h6: ({children}) => (
+      <h6 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.16rem,0.32vw+1.02rem,1.42rem)] leading-[1.3] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+        {children}
+      </h6>
+    ),
+    blockquote: ({children}) => (
+      <blockquote className={`${BODY_TEXT_WIDTH_CLASS} relative text-left text-[clamp(1.18rem,0.5vw+1.02rem,1.42rem)] italic leading-[1.44] tracking-[0.003em] text-[#232322] [font-family:'EBGaramondCustom','EB_Garamond',serif] before:absolute before:bottom-[0.08em] before:left-[-0.9rem] before:top-[0.08em] before:w-[2.5px] before:bg-[#2f3334]/55`}>
+        {children}
+      </blockquote>
     ),
   },
   types: {
@@ -142,7 +200,7 @@ export const portableTextComponents: PortableTextComponents = {
               />
             </div>
             {caption && (
-              <p className="mx-auto mt-3 max-w-[68ch] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+              <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
                 {caption}
               </p>
             )}
@@ -170,7 +228,7 @@ export const portableTextComponents: PortableTextComponents = {
       const sectionInfo = value.sectionInfo;
       const stickyInfo = value.stickyInfo;
       const hasSectionInfo =
-        value.layout === "grid"
+        (value.layout === "grid" || value.layout === "carousel")
         && typeof sectionInfo?.heading === "string"
         && sectionInfo.heading.trim().length > 0
         && typeof sectionInfo?.body === "string"
@@ -193,7 +251,7 @@ export const portableTextComponents: PortableTextComponents = {
         return renderGrid(items, value.columns);
       }
 
-      return renderCarousel(items);
+      return renderCarousel(items, sectionInfo);
     },
   },
 };

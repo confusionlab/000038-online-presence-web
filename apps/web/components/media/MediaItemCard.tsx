@@ -8,6 +8,7 @@ type MediaItemCardProps = {
   onClick?: (sourceEl: HTMLElement) => void;
   preserveAspectRatio?: boolean;
   fillContainer?: boolean;
+  containInFill?: boolean;
 };
 
 export function MediaItemCard({
@@ -16,6 +17,7 @@ export function MediaItemCard({
   onClick,
   preserveAspectRatio = false,
   fillContainer = false,
+  containInFill = false,
 }: MediaItemCardProps) {
   const interactive = !!onClick;
   const interactiveProps = interactive
@@ -47,7 +49,11 @@ export function MediaItemCard({
         {...interactiveProps}
       >
         <video
-          className={preserveAspectRatio ? "block h-[40vh] w-auto object-contain object-top" : "h-full w-full object-cover"}
+          className={preserveAspectRatio
+            ? "block h-[40vh] w-auto object-contain object-top"
+            : containInFill
+              ? "h-full w-full object-contain object-top"
+              : "h-full w-full object-cover"}
           autoPlay
           loop
           muted
@@ -81,7 +87,11 @@ export function MediaItemCard({
         alt={item.alt ?? `Media item ${index + 1}`}
         width={1600}
         height={900}
-        className={preserveAspectRatio ? "block h-[40vh] w-auto object-contain object-top" : "h-full w-full object-cover"}
+        className={preserveAspectRatio
+          ? "block h-[40vh] w-auto object-contain object-top"
+          : containInFill
+            ? "h-full w-full object-contain object-top"
+            : "h-full w-full object-cover"}
       />
     </figure>
   );

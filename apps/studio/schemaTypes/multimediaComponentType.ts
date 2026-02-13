@@ -4,6 +4,9 @@ import {WrappingPreview} from '../components/WrappingPreview'
 
 const isGridLayout = (value: {layout?: string} | undefined) => value?.layout === 'grid'
 const isStickyScrollLayout = (value: {layout?: string} | undefined) => value?.layout === 'stickyScroll'
+const isCarouselLayout = (value: {layout?: string} | undefined) => value?.layout === 'carousel'
+const usesSectionInfo = (value: {layout?: string} | undefined) =>
+  isGridLayout(value) || isCarouselLayout(value)
 const normalizeText = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 export const multimediaComponentType = defineType({
@@ -42,6 +45,7 @@ export const multimediaComponentType = defineType({
       initialValue: 3,
       options: {
         list: [
+          {title: '1 column', value: 1},
           {title: '2 columns', value: 2},
           {title: '3 columns', value: 3},
           {title: '4 columns', value: 4},
@@ -51,16 +55,16 @@ export const multimediaComponentType = defineType({
       validation: (rule) =>
         rule.custom((value, context) => {
           if (!isGridLayout(context.parent as {layout?: string} | undefined)) return true
-          return typeof value === 'number' && value >= 2 && value <= 4
+          return typeof value === 'number' && value >= 1 && value <= 4
             ? true
-            : 'Grid layout requires columns between 2 and 4'
+            : 'Grid layout requires columns between 1 and 4'
         }),
     }),
     defineField({
       name: 'sectionInfo',
       title: 'Section Info (Optional)',
       type: 'object',
-      hidden: ({parent}) => !isGridLayout(parent as {layout?: string} | undefined),
+      hidden: ({parent}) => !usesSectionInfo(parent as {layout?: string} | undefined),
       fields: [
         defineField({
           name: 'heading',
@@ -82,15 +86,15 @@ export const multimediaComponentType = defineType({
           options: {
             layout: 'radio',
             list: [
-              {title: 'Left of grid', value: 'left'},
-              {title: 'Right of grid', value: 'right'},
+              {title: 'Left of media', value: 'left'},
+              {title: 'Right of media', value: 'right'},
             ],
           },
         }),
       ],
       validation: (rule) =>
         rule.custom((value, context) => {
-          if (!isGridLayout(context.parent as {layout?: string} | undefined)) return true
+          if (!usesSectionInfo(context.parent as {layout?: string} | undefined)) return true
           if (!value) return true
 
           const hasHeading = typeof value.heading === 'string' && value.heading.trim().length > 0
@@ -176,13 +180,13 @@ export const multimediaComponentType = defineType({
       const resolvedTitle =
         selection.layout === 'stickyScroll'
           ? selection.stickyTitle || selection.title
-          : selection.layout === 'grid'
+          : selection.layout === 'grid' || selection.layout === 'carousel'
             ? selection.sectionHeading || selection.title
             : selection.title
       const resolvedBody =
         selection.layout === 'stickyScroll'
           ? selection.stickyBody
-          : selection.layout === 'grid'
+          : selection.layout === 'grid' || selection.layout === 'carousel'
             ? selection.sectionBody
             : null
       const bodyText = normalizeText(resolvedBody)

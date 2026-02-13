@@ -322,6 +322,7 @@ export function MediaCollection(props: MediaCollectionProps) {
 
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
   const carouselItems = props.layout === "carousel" && items.length > 1 ? [...items, ...items] : items;
+  const isSingleMediaGrid = props.layout === "grid" && items.length === 1;
 
   return (
     <>
@@ -331,13 +332,22 @@ export function MediaCollection(props: MediaCollectionProps) {
             <div
               key={`${item._type}-${index}`}
               ref={(el) => setCardRef(index, el)}
-              className="relative overflow-hidden"
-              style={{aspectRatio: gridAspectRatio}}
+              className={`relative overflow-hidden${isSingleMediaGrid ? " mx-auto" : ""}`}
+              style={{
+                aspectRatio: gridAspectRatio,
+                ...(isSingleMediaGrid
+                  ? {
+                      maxHeight: "80vh",
+                      width: `min(100%, ${80 * gridAspectRatio}vh)`,
+                    }
+                  : {}),
+              }}
             >
               <MediaItemCard
                 item={item}
                 index={index}
                 fillContainer
+                containInFill={isSingleMediaGrid}
                 onClick={(sourceEl) => open(index, sourceEl)}
               />
             </div>
