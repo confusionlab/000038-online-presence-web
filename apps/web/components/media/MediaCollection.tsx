@@ -143,7 +143,7 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     const deltaX = cardRect.left + cardRect.width / 2 - (contentRect.left + contentRect.width / 2);
     const deltaY = cardRect.top + cardRect.height / 2 - (contentRect.top + contentRect.height / 2);
-    const scale = Math.min(
+    const scale = Math.max(
       cardRect.width / contentRect.width,
       cardRect.height / contentRect.height,
     );
@@ -201,13 +201,13 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     const deltaX = cardRect.left + cardRect.width / 2 - (contentRect.left + contentRect.width / 2);
     const deltaY = cardRect.top + cardRect.height / 2 - (contentRect.top + contentRect.height / 2);
-    const scale = Math.min(
+    const scale = Math.max(
       cardRect.width / contentRect.width,
       cardRect.height / contentRect.height,
     );
 
     gsap.set(dialog, {backgroundColor: "rgba(0,0,0,0)"});
-    gsap.set(animatedEl, {x: deltaX, y: deltaY, scale});
+    gsap.set(animatedEl, {x: deltaX, y: deltaY, scale, opacity: 1});
     if (ui) gsap.set(ui, {opacity: 0});
 
     const tl = gsap.timeline({
@@ -215,8 +215,9 @@ export function MediaCollection(props: MediaCollectionProps) {
     });
 
     tl.to(animatedEl, {
-      x: 0, y: 0, scale: 1,
-      duration: 0.2, ease: "power2.inOut",
+      x: 0, y: 0, scale: 1, opacity: 1,
+      duration: 0.2,
+      ease: "power2.inOut",
     }, 0);
     tl.to(dialog, {backgroundColor: "rgba(0,0,0,0.9)", duration: 0.2}, 0);
     if (ui) tl.to(ui, {opacity: 1, duration: 0.15}, 0.05);

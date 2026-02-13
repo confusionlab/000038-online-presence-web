@@ -19,6 +19,21 @@ export function MediaItemCard({
   fillContainer = false,
   containInFill = false,
 }: MediaItemCardProps) {
+  const getImageDimensionsFromAssetRef = (assetRef?: string) => {
+    if (!assetRef) return {width: 1600, height: 900};
+
+    const dims = assetRef.match(/-(\d+)x(\d+)-/);
+    if (!dims) return {width: 1600, height: 900};
+
+    const width = Number.parseInt(dims[1], 10);
+    const height = Number.parseInt(dims[2], 10);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      return {width: 1600, height: 900};
+    }
+
+    return {width, height};
+  };
+
   const interactive = !!onClick;
   const interactiveProps = interactive
     ? {
@@ -72,10 +87,11 @@ export function MediaItemCard({
     item.asset
       ? preserveAspectRatio
         ? urlForImage(item)?.width(1800).url()
-        : urlForImage(item)?.width(1600).height(900).url()
+        : urlForImage(item)?.width(1600).url()
       : null
   );
   if (!imageUrl) return null;
+  const {width: imageWidth, height: imageHeight} = getImageDimensionsFromAssetRef(item.asset?._ref);
 
   return (
     <figure
@@ -85,8 +101,8 @@ export function MediaItemCard({
       <Image
         src={imageUrl}
         alt={item.alt ?? `Media item ${index + 1}`}
-        width={1600}
-        height={900}
+        width={imageWidth}
+        height={imageHeight}
         className={preserveAspectRatio
           ? "block h-[40vh] w-auto object-contain object-top"
           : containInFill
