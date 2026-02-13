@@ -22,12 +22,12 @@ const GRID_SIZES_BY_COLUMNS: Record<number, string> = {
 };
 const GRID_SOURCE_WIDTH_BY_COLUMNS: Record<number, number> = {
   1: 1400,
-  2: 960,
-  3: 720,
-  4: 560,
+  2: 800,
+  3: 560,
+  4: 420,
 };
 
-const CAROUSEL_SIZES = "(min-width: 1536px) 42vw, (min-width: 1024px) 55vw, (min-width: 768px) 68vw, 82vw";
+const CAROUSEL_SIZES = "(min-width: 1536px) 36vw, (min-width: 1024px) 46vw, (min-width: 768px) 60vw, 78vw";
 
 export function MediaCollection(props: MediaCollectionProps) {
   const {items} = props;
@@ -35,6 +35,7 @@ export function MediaCollection(props: MediaCollectionProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxPreviewSrc, setLightboxPreviewSrc] = useState<string | null>(null);
   const [lightboxPreviewAspectRatio, setLightboxPreviewAspectRatio] = useState<number | null>(null);
+  const [carouselImageSourceWidth, setCarouselImageSourceWidth] = useState(1200);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -112,6 +113,65 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     const rect = sourceEl.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 ? rect : null;
+  }, []);
+
+  const isPointInsideVisibleMedia = useCallback((x: number, y: number) => {
+    const mediaRoot = mediaRef.current;
+    if (!mediaRoot) return false;
+
+    const mediaElements = mediaRoot.querySelectorAll("img, video");
+    for (const node of mediaElements) {
+      if (!(node instanceof HTMLElement)) continue;
+
+      const style = window.getComputedStyle(node);
+      if (style.display === "none" || Number.parseFloat(style.opacity || "1") <= 0.01) continue;
+
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+
+      let visibleLeft = rect.left;
+      let visibleTop = rect.top;
+      let visibleWidth = rect.width;
+      let visibleHeight = rect.height;
+
+      const isContainFit = style.objectFit === "contain" || style.objectFit === "scale-down";
+      if (isContainFit) {
+        let mediaWidth = 0;
+        let mediaHeight = 0;
+
+        if (node instanceof HTMLImageElement) {
+          mediaWidth = node.naturalWidth;
+          mediaHeight = node.naturalHeight;
+        } else if (node instanceof HTMLVideoElement) {
+          mediaWidth = node.videoWidth;
+          mediaHeight = node.videoHeight;
+        }
+
+        if (mediaWidth > 0 && mediaHeight > 0) {
+          const mediaRatio = mediaWidth / mediaHeight;
+          const rectRatio = rect.width / rect.height;
+
+          if (rectRatio > mediaRatio) {
+            visibleHeight = rect.height;
+            visibleWidth = visibleHeight * mediaRatio;
+            visibleLeft = rect.left + (rect.width - visibleWidth) / 2;
+          } else {
+            visibleWidth = rect.width;
+            visibleHeight = visibleWidth / mediaRatio;
+            visibleTop = rect.top + (rect.height - visibleHeight) / 2;
+          }
+        }
+      }
+
+      const insideVisibleRect =
+        x >= visibleLeft
+        && x <= visibleLeft + visibleWidth
+        && y >= visibleTop
+        && y <= visibleTop + visibleHeight;
+      if (insideVisibleRect) return true;
+    }
+
+    return false;
   }, []);
 
   const open = useCallback((index: number, sourceEl?: HTMLElement) => {
@@ -381,6 +441,25 @@ export function MediaCollection(props: MediaCollectionProps) {
   }, [items.length, props.layout, lightboxIndex]);
 
   useEffect(() => {
+    if (props.layout !== "carousel") return;
+
+    const updateCarouselSourceWidth = () => {
+      const vhPx = window.innerHeight * 0.4; // Carousel media uses h-[40vh].
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      // Aggressive cap for marquee while preserving acceptable sharpness.
+      const estimatedWidth = Math.round(vhPx * 2.0 * dpr);
+      const nextWidth = Math.max(520, Math.min(900, estimatedWidth));
+      setCarouselImageSourceWidth(nextWidth);
+    };
+
+    updateCarouselSourceWidth();
+    window.addEventListener("resize", updateCarouselSourceWidth);
+    return () => {
+      window.removeEventListener("resize", updateCarouselSourceWidth);
+    };
+  }, [props.layout]);
+
+  useEffect(() => {
     if (props.layout !== "grid" || items.length === 0) return;
 
     const firstItem = items[0];
@@ -501,6 +580,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                   index={baseIndex}
                   preserveAspectRatio
                   imageSizes={CAROUSEL_SIZES}
+                  imageSourceWidth={carouselImageSourceWidth}
                   onClick={(sourceEl) => open(baseIndex, sourceEl)}
                 />
               </div>
@@ -513,7 +593,16 @@ export function MediaCollection(props: MediaCollectionProps) {
         ref={dialogRef}
         className="fixed inset-0 m-0 h-dvh max-h-dvh w-dvw max-w-dvw select-none border-none bg-black/90 p-0 backdrop:bg-transparent"
         onClick={(e) => {
-          if (e.target === dialogRef.current && !isAnimating.current) close();
+          if (isAnimating.current) return;
+
+          const target = e.target;
+          if (!(target instanceof Element)) return;
+
+          if (target.closest("[data-lightbox-control='true']")) return;
+
+          if (isPointInsideVisibleMedia(e.clientX, e.clientY)) return;
+
+          close();
         }}
       >
         {activeItem && (
@@ -539,6 +628,7 @@ export function MediaCollection(props: MediaCollectionProps) {
             <div ref={uiRef} className="pointer-events-none absolute inset-0">
               <button
                 onClick={close}
+                data-lightbox-control="true"
                 className="pointer-events-auto absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white"
                 aria-label="Close lightbox"
               >
@@ -556,6 +646,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                 <>
                   <button
                     onClick={prev}
+                    data-lightbox-control="true"
                     className="pointer-events-auto absolute left-4 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white"
                     aria-label="Previous item"
                   >
@@ -565,6 +656,7 @@ export function MediaCollection(props: MediaCollectionProps) {
                   </button>
                   <button
                     onClick={next}
+                    data-lightbox-control="true"
                     className="pointer-events-auto absolute right-4 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white"
                     aria-label="Next item"
                   >
@@ -695,7 +787,7 @@ function LightboxImage({
         width={width}
         height={height}
         sizes="90vw"
-        className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-0" : "opacity-100"}`}
+        className="col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain opacity-100"
         draggable={false}
         priority
       />
@@ -707,7 +799,7 @@ function LightboxImage({
           height={height}
           sizes="90vw"
           unoptimized
-          className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-300 ${highResLoaded ? "opacity-100" : "opacity-0"}`}
+          className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-150 ease-out ${highResLoaded ? "opacity-100" : "opacity-0"}`}
           draggable={false}
           priority
           onLoadingComplete={() => setHighResLoaded(true)}
