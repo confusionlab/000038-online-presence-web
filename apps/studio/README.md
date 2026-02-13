@@ -74,6 +74,7 @@ Naming + sync rules:
 - index is generated from alphabetical order within each folder level
 - nested folders are encoded into canonical filename tags
 - any folder named `archive` is ignored (its media is treated as deleted remotely)
+- media root manifest: `<root>/hash-manifest.json` tracks per-file SHA-256 for day-to-day incremental ingest
 - slug normalization keeps lowercase letters, digits, and existing dashes
 - subfolder segment normalization keeps only lowercase letters and digits
 - canonical filename format:
@@ -83,10 +84,11 @@ Naming + sync rules:
 What sync ingest does:
 - uploads images to Sanity image assets
 - uploads videos to Mux and upserts stable `mux.videoAsset` docs
-- replaces existing matching canonical media by reuploading and patching refs
+- skips unchanged files when hash matches `hash-manifest.json` and remote canonical media exists
+- replaces matching canonical media when hash changed (or when forced)
 - deletes remote Sanity/Mux media that are no longer present in local source folders
 - does **not** auto-create or append multimedia blocks
-- prints sync summary counts: `added`, `replaced`, `deleted`, `skippedArchive`
+- prints sync summary counts: `added`, `replaced`, `unchanged`, `deleted`, `skippedArchive`, `manifestUpdated`
 
 Supported file extensions:
 - Images: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`, `.gif`, `.tif`, `.tiff`
@@ -96,6 +98,12 @@ Dry run:
 
 ```bash
 pnpm media:ingest -- --root ./media --dry-run
+```
+
+Force full reupload (ignores manifest skips):
+
+```bash
+pnpm media:ingest -- --root ./media --force
 ```
 
 ## Accessibility Backfill

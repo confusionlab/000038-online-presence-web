@@ -2,6 +2,7 @@ import path from 'node:path'
 import {createReadStream} from 'node:fs'
 import {promises as fs} from 'node:fs'
 import {existsSync, readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import Mux from '@mux/mux-node'
 import {getCliClient} from 'sanity/cli'
 
@@ -12,6 +13,7 @@ type PathSegment = string | number | {_key: string}
 type Args = {
   root: string
   dryRun: boolean
+  force: boolean
 }
 
 type MediaFile = {
@@ -46,8 +48,10 @@ type RefObject = {
 type Stats = {
   added: number
   replaced: number
+  unchanged: number
   deleted: number
   skippedArchive: number
+  manifestUpdated: boolean
 }
 
 type MuxDoc = {
@@ -59,6 +63,23 @@ type MuxDoc = {
 type ImageAssetDoc = {
   _id: string
   originalFilename?: string
+}
+
+type ManifestEntry = {
+  hash: string
+  kind: 'image' | 'video'
+  relPath: string
+  entityType: EntityType
+  entitySlug: string
+  size: number
+  mtimeMs: number
+  updatedAt: string
+}
+
+type ManifestData = {
+  version: 1
+  generatedAt: string
+  entries: Record<string, ManifestEntry>
 }
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tif', '.tiff'])
@@ -150,6 +171,8 @@ const client = getCliClient({
   useCdn: false,
 })
 
+const MANIFEST_FILENAME = 'hash-manifest.json'
+
 function printUsage() {
   console.log(`
 Usage:
@@ -163,6 +186,7 @@ Naming policy:
   - Local original filename is ignored for canonical naming, except for alphabetical ordering.
   - Index is derived from alphabetical file order inside each folder level.
   - Any folder named "archive" is excluded from ingest and treated as deleted remotely.
+  - Root manifest "hash-manifest.json" tracks file hashes for incremental uploads.
   - Slug normalization keeps lowercase letters, digits, and existing dashes.
   - Subfolder segment normalization keeps only lowercase letters and digits.
   - Subpath segments are joined with dashes.
@@ -174,12 +198,14 @@ Canonical uploaded filename:
 Options:
   --root <path>       Root media folder (default: ./media)
   --dry-run           Analyze only, no upload/mutation
+  --force             Reupload all local media and refresh manifest entries
 `)
 }
 
 function parseArgs(argv: string[]): Args {
   let root = './media'
   let dryRun = false
+  let force = false
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -194,6 +220,10 @@ function parseArgs(argv: string[]): Args {
       dryRun = true
       continue
     }
+    if (arg === '--force') {
+      force = true
+      continue
+    }
     if (arg === '--root') {
       if (!next) throw new Error('Missing value for --root')
       root = next
@@ -203,7 +233,7 @@ function parseArgs(argv: string[]): Args {
     throw new Error(`Unknown argument: ${arg}`)
   }
 
-  return {root, dryRun}
+  return {root, dryRun, force}
 }
 
 function codeForEntityType(type: EntityType): EntityCode {
@@ -259,6 +289,103 @@ function toMuxVideoDocId(canonicalKey: string): string {
 
 async function sleep(ms: number) {
   await new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function computeFileHash(filePath: string): Promise<string> {
+  const hash = createHash('sha256')
+  await new Promise<void>((resolve, reject) => {
+    const stream = createReadStream(filePath)
+    stream.on('data', (chunk) => hash.update(chunk))
+    stream.on('end', () => resolve())
+    stream.on('error', (error) => reject(error))
+  })
+  return hash.digest('hex')
+}
+
+function emptyManifest(): ManifestData {
+  return {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    entries: {},
+  }
+}
+
+async function readManifest(manifestPath: string): Promise<ManifestData> {
+  const raw = await fs.readFile(manifestPath, 'utf8').catch(() => null)
+  if (!raw) return emptyManifest()
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<ManifestData>
+    if (
+      parsed.version !== 1
+      || !parsed.entries
+      || typeof parsed.entries !== 'object'
+      || Array.isArray(parsed.entries)
+    ) {
+      console.warn(`[warn] Invalid manifest schema at ${manifestPath}; starting with empty manifest`)
+      return emptyManifest()
+    }
+
+    const entries: Record<string, ManifestEntry> = {}
+    for (const [key, value] of Object.entries(parsed.entries)) {
+      if (!value || typeof value !== 'object') continue
+      const entry = value as Partial<ManifestEntry>
+      if (entry.hash && (entry.kind === 'image' || entry.kind === 'video')) {
+        entries[key] = {
+          hash: entry.hash,
+          kind: entry.kind,
+          relPath: entry.relPath ?? '',
+          entityType: entry.entityType === 'experiment' ? 'experiment' : 'project',
+          entitySlug: entry.entitySlug ?? '',
+          size: typeof entry.size === 'number' ? entry.size : 0,
+          mtimeMs: typeof entry.mtimeMs === 'number' ? entry.mtimeMs : 0,
+          updatedAt: entry.updatedAt ?? '',
+        }
+      }
+    }
+
+    return {
+      version: 1,
+      generatedAt: parsed.generatedAt ?? '',
+      entries,
+    }
+  } catch {
+    console.warn(`[warn] Failed to parse manifest JSON at ${manifestPath}; starting with empty manifest`)
+    return emptyManifest()
+  }
+}
+
+function manifestsDiffer(a: Record<string, ManifestEntry>, b: Record<string, ManifestEntry>): boolean {
+  const aKeys = Object.keys(a).sort()
+  const bKeys = Object.keys(b).sort()
+  if (aKeys.length !== bKeys.length) return true
+  for (let i = 0; i < aKeys.length; i += 1) {
+    const key = aKeys[i]
+    if (key !== bKeys[i]) return true
+    const left = a[key]
+    const right = b[key]
+    if (
+      left.hash !== right.hash
+      || left.kind !== right.kind
+      || left.relPath !== right.relPath
+      || left.entityType !== right.entityType
+      || left.entitySlug !== right.entitySlug
+      || left.size !== right.size
+      || left.mtimeMs !== right.mtimeMs
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+async function writeManifest(manifestPath: string, entries: Record<string, ManifestEntry>) {
+  const payload: ManifestData = {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    entries,
+  }
+  await fs.writeFile(manifestPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
 }
 
 async function countMediaFilesRecursively(dir: string): Promise<number> {
@@ -645,7 +772,14 @@ async function deleteMuxDocAndAsset(mux: Mux | null, doc: MuxDoc, dryRun: boolea
   await client.delete(doc._id)
 }
 
-async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, stats: Stats) {
+async function processEntity(
+  entity: SyncEntity,
+  args: Args,
+  mux: Mux | null,
+  stats: Stats,
+  prevManifestEntries: Record<string, ManifestEntry>,
+  nextManifestEntries: Record<string, ManifestEntry>,
+) {
   const localImageNames = new Set<string>()
   const localMuxDocIds = new Set<string>()
 
@@ -654,11 +788,40 @@ async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, st
   )
 
   for (const file of entity.mediaFiles) {
+    const fileStat = await fs.stat(file.absPath)
+    const fileHash = await computeFileHash(file.absPath)
+    const previousManifestEntry = prevManifestEntries[file.canonicalFilename]
+    const hashUnchanged = Boolean(
+      previousManifestEntry
+      && previousManifestEntry.hash === fileHash
+      && previousManifestEntry.kind === file.kind,
+    )
+
+    const nextManifestEntry: ManifestEntry = {
+      hash: fileHash,
+      kind: file.kind,
+      relPath: file.relPath,
+      entityType: entity.type,
+      entitySlug: entity.slug,
+      size: fileStat.size,
+      mtimeMs: fileStat.mtimeMs,
+      updatedAt: new Date().toISOString(),
+    }
+
     if (file.kind === 'image') {
       localImageNames.add(file.canonicalFilename)
       const existing = await getImageAssetsByFilename(file.canonicalFilename)
       const existingIds = existing.map((doc) => doc._id)
       const wasReplace = existingIds.length > 0
+      const existsRemotely = wasReplace
+      const shouldUpload = args.force || !hashUnchanged || !existsRemotely
+
+      if (!shouldUpload) {
+        stats.unchanged += 1
+        nextManifestEntries[file.canonicalFilename] = nextManifestEntry
+        console.log(`[skip][image][unchanged] ${file.relPath} -> ${file.canonicalFilename}`)
+        continue
+      }
 
       if (wasReplace) stats.replaced += 1
       else stats.added += 1
@@ -667,6 +830,7 @@ async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, st
         console.log(
           `[dry-run][image][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename}`,
         )
+        nextManifestEntries[file.canonicalFilename] = nextManifestEntry
         continue
       }
 
@@ -681,12 +845,23 @@ async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, st
           await deleteImageAsset(oldId, args.dryRun)
         }
       }
+      nextManifestEntries[file.canonicalFilename] = nextManifestEntry
       continue
     }
 
     localMuxDocIds.add(file.muxDocId)
     const existingMuxDoc = await getMuxDocById(file.muxDocId)
     const wasReplace = Boolean(existingMuxDoc)
+    const existsRemotely = wasReplace
+    const shouldUpload = args.force || !hashUnchanged || !existsRemotely
+
+    if (!shouldUpload) {
+      stats.unchanged += 1
+      nextManifestEntries[file.canonicalFilename] = nextManifestEntry
+      console.log(`[skip][video][unchanged] ${file.relPath} -> ${file.canonicalFilename}`)
+      continue
+    }
+
     if (wasReplace) stats.replaced += 1
     else stats.added += 1
 
@@ -694,6 +869,7 @@ async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, st
       console.log(
         `[dry-run][video][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId}`,
       )
+      nextManifestEntries[file.canonicalFilename] = nextManifestEntry
       continue
     }
 
@@ -714,6 +890,7 @@ async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, st
         // Ignore if already removed in Mux.
       }
     }
+    nextManifestEntries[file.canonicalFilename] = nextManifestEntry
   }
 
   const remoteImages = await getManagedImageAssets(entity)
@@ -746,6 +923,7 @@ async function processEntity(entity: SyncEntity, args: Args, mux: Mux | null, st
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   const rootAbs = path.resolve(args.root)
+  const manifestPath = path.join(rootAbs, MANIFEST_FILENAME)
   const rootStat = await fs.stat(rootAbs).catch(() => null)
   if (!rootStat?.isDirectory()) {
     throw new Error(`Media root does not exist: ${rootAbs}`)
@@ -757,6 +935,8 @@ async function main() {
 
   const localMap = await discoverLocalEntities(rootAbs)
   const docIdMap = await fetchDocIdsByEntity()
+  const previousManifest = await readManifest(manifestPath)
+  const nextManifestEntries: Record<string, ManifestEntry> = {}
 
   const allKeys = new Set<string>([...localMap.keys(), ...docIdMap.keys()])
   if (allKeys.size === 0) {
@@ -808,17 +988,30 @@ async function main() {
   const stats: Stats = {
     added: 0,
     replaced: 0,
+    unchanged: 0,
     deleted: 0,
     skippedArchive: totalSkippedArchive,
-  }
-
-  console.log(`[start] root=${rootAbs} dryRun=${args.dryRun}`)
-  for (const entity of syncEntities.sort((a, b) => `${a.type}:${a.slug}`.localeCompare(`${b.type}:${b.slug}`))) {
-    await processEntity(entity, args, mux, stats)
+    manifestUpdated: false,
   }
 
   console.log(
-    `[summary] added=${stats.added} replaced=${stats.replaced} deleted=${stats.deleted} skippedArchive=${stats.skippedArchive}`,
+    `[start] root=${rootAbs} dryRun=${args.dryRun} force=${args.force} manifest=${manifestPath}`,
+  )
+  for (const entity of syncEntities.sort((a, b) => `${a.type}:${a.slug}`.localeCompare(`${b.type}:${b.slug}`))) {
+    await processEntity(entity, args, mux, stats, previousManifest.entries, nextManifestEntries)
+  }
+
+  const manifestChanged = manifestsDiffer(previousManifest.entries, nextManifestEntries)
+  if (!args.dryRun && manifestChanged) {
+    await writeManifest(manifestPath, nextManifestEntries)
+    stats.manifestUpdated = true
+    console.log(`[manifest][write] ${manifestPath} entries=${Object.keys(nextManifestEntries).length}`)
+  } else if (args.dryRun && manifestChanged) {
+    console.log('[manifest][dry-run] would update manifest entries')
+  }
+
+  console.log(
+    `[summary] added=${stats.added} replaced=${stats.replaced} unchanged=${stats.unchanged} deleted=${stats.deleted} skippedArchive=${stats.skippedArchive} manifestUpdated=${stats.manifestUpdated}`,
   )
   console.log('[done] Media ingest sync complete')
 }
