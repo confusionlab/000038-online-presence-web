@@ -12,6 +12,7 @@ import {
   buildMediaImageUrl,
   resolveLegacyVideoUrl,
   resolveMuxPlaybackId,
+  resolveMuxStaticMp4Url,
   resolveVideoPosterUrl,
 } from "./types";
 
@@ -117,6 +118,9 @@ export function StickyScrollMultimedia({
   const playbackId = activeItem._type === "mediaVideo"
     ? resolveMuxPlaybackId(activeItem)
     : null;
+  const staticMp4Url = activeItem._type === "mediaVideo"
+    ? resolveMuxStaticMp4Url(activeItem)
+    : null;
   const videoPosterUrl = activeItem._type === "mediaVideo"
     ? resolveVideoPosterUrl(activeItem, {width: 1800})
     : null;
@@ -164,6 +168,8 @@ export function StickyScrollMultimedia({
                 <AdaptiveVideo
                   key={`video-${safeActiveIndex}`}
                   playbackId={playbackId}
+                  mp4Src={staticMp4Url}
+                  preferMp4={Boolean(playbackId)}
                   src={videoUrl}
                   mimeType={videoMimeType ?? "video/webm"}
                   className="h-full w-full object-cover"

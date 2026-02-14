@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef} from "react";
+import {useEffect, useRef, useState} from "react";
 import type {ReactEventHandler} from "react";
 import Hls from "hls.js";
 
@@ -8,6 +8,8 @@ import {muxStreamUrlForPlaybackId} from "./types";
 
 type AdaptiveVideoProps = {
   playbackId?: string | null;
+  mp4Src?: string | null;
+  preferMp4?: boolean;
   src?: string | null;
   mimeType?: string;
   className?: string;
@@ -24,6 +26,8 @@ type AdaptiveVideoProps = {
 
 export function AdaptiveVideo({
   playbackId,
+  mp4Src,
+  preferMp4,
   src,
   mimeType,
   className,
@@ -38,14 +42,21 @@ export function AdaptiveVideo({
   onLoadedMetadata,
 }: AdaptiveVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [failedMp4Key, setFailedMp4Key] = useState<string | null>(null);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     let hls: Hls | null = null;
+    const currentMp4Key = playbackId && mp4Src ? `${playbackId}:${mp4Src}` : null;
+    const shouldUseMp4 = Boolean(
+      playbackId && preferMp4 && mp4Src && currentMp4Key && failedMp4Key !== currentMp4Key,
+    );
 
-    if (playbackId) {
+    if (shouldUseMp4 && mp4Src) {
+      video.src = mp4Src;
+    } else if (playbackId) {
       const hlsUrl = muxStreamUrlForPlaybackId(playbackId);
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
         video.src = hlsUrl;
@@ -70,7 +81,14 @@ export function AdaptiveVideo({
         video.load();
       }
     };
-  }, [playbackId]);
+  }, [failedMp4Key, playbackId, preferMp4, mp4Src, src]);
+
+  const onError: ReactEventHandler<HTMLVideoElement> = () => {
+    const currentMp4Key = playbackId && mp4Src ? `${playbackId}:${mp4Src}` : null;
+    if (playbackId && preferMp4 && mp4Src && currentMp4Key && failedMp4Key !== currentMp4Key) {
+      setFailedMp4Key(currentMp4Key);
+    }
+  };
 
   return (
     <video
@@ -85,6 +103,7 @@ export function AdaptiveVideo({
       aria-label={ariaLabel}
       controls={controls}
       onLoadedMetadata={onLoadedMetadata}
+      onError={onError}
     >
       {!playbackId && src ? <source src={src} type={mimeType ?? "video/webm"} /> : null}
     </video>

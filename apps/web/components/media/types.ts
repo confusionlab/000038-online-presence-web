@@ -4,6 +4,7 @@ import {client} from "@/sanity/client";
 import {buildSanityImageUrl, urlForImage} from "@/sanity/image";
 
 type MuxStaticRenditionFile = {
+  ext?: string;
   name?: string;
   status?: string;
 };
@@ -107,6 +108,9 @@ export const resolveLegacyVideoUrl = (item: MediaVideo) => item.demoSrc ?? fileU
 export const muxStreamUrlForPlaybackId = (playbackId: string) =>
   `https://stream.mux.com/${encodeURIComponent(playbackId)}.m3u8`;
 
+export const muxStaticMp4UrlForPlaybackId = (playbackId: string, filename: string) =>
+  `https://stream.mux.com/${encodeURIComponent(playbackId)}/${encodeURIComponent(filename)}`;
+
 export const muxPosterUrlForPlaybackId = (
   playbackId: string,
   {time = 0, width = 1800}: {time?: number; width?: number} = {},
@@ -127,6 +131,38 @@ export const resolveVideoPosterUrl = (
   const playbackId = resolveMuxPlaybackId(item);
   if (!playbackId) return null;
   return muxPosterUrlForPlaybackId(playbackId, {time: item.posterTime ?? item.video?.asset?.thumbTime ?? 0, width});
+};
+
+export const resolveMuxStaticMp4Url = (item: MediaVideo) => {
+  const playbackId = resolveMuxPlaybackId(item);
+  if (!playbackId) return null;
+
+  const files = item.video?.asset?.data?.static_renditions?.files;
+  if (!Array.isArray(files) || files.length === 0) return null;
+
+  const mp4Files = files.filter((file) => {
+    const name = typeof file?.name === "string" ? file.name : "";
+    const ext = typeof file?.ext === "string" ? file.ext.toLowerCase() : "";
+    return name.toLowerCase().endsWith(".mp4") || ext === "mp4";
+  });
+  if (mp4Files.length === 0) return null;
+
+  const readyFiles = mp4Files.filter((file) => {
+    if (typeof file.status !== "string") return true;
+    const status = file.status.toLowerCase();
+    return status === "ready" || status === "prepared";
+  });
+  const candidates = readyFiles.length > 0 ? readyFiles : mp4Files;
+
+  const priority = ["highest.mp4", "capped-1080p.mp4", "high.mp4", "medium.mp4", "low.mp4"];
+  for (const preferredName of priority) {
+    const match = candidates.find((file) => file.name?.toLowerCase() === preferredName);
+    if (match?.name) return muxStaticMp4UrlForPlaybackId(playbackId, match.name);
+  }
+
+  const first = candidates.find((file) => typeof file.name === "string" && file.name.length > 0);
+  if (!first?.name) return null;
+  return muxStaticMp4UrlForPlaybackId(playbackId, first.name);
 };
 
 export const getMediaVideoAspectRatio = (item: MediaVideo) => {

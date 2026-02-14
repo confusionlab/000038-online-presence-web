@@ -6,6 +6,7 @@ import {
   buildMediaImageUrl,
   resolveLegacyVideoUrl,
   resolveMuxPlaybackId,
+  resolveMuxStaticMp4Url,
   resolveVideoPosterUrl,
 } from "./types";
 
@@ -64,6 +65,7 @@ export function MediaItemCard({
 
   if (item._type === "mediaVideo") {
     const playbackId = resolveMuxPlaybackId(item);
+    const mp4Src = resolveMuxStaticMp4Url(item);
     const videoUrl = resolveLegacyVideoUrl(item);
     const posterUrl = resolveVideoPosterUrl(item, {width: 1400});
     const mimeType = item.mimeType ?? "video/webm";
@@ -77,6 +79,8 @@ export function MediaItemCard({
       >
         <AdaptiveVideo
           playbackId={playbackId}
+          mp4Src={mp4Src}
+          preferMp4={Boolean(playbackId)}
           src={videoUrl}
           mimeType={mimeType}
           className={preserveAspectRatio
