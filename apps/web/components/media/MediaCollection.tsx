@@ -37,6 +37,8 @@ const GRID_SOURCE_WIDTH_BY_COLUMNS: Record<number, number> = {
 };
 
 const CAROUSEL_SIZES = "(min-width: 1536px) 36vw, (min-width: 1024px) 46vw, (min-width: 768px) 60vw, 78vw";
+const MIN_CAROUSEL_LOOP_COPIES = 2;
+const MAX_CAROUSEL_LOOP_COPIES = 8;
 
 export function MediaCollection(props: MediaCollectionProps) {
   const {items} = props;
@@ -45,6 +47,7 @@ export function MediaCollection(props: MediaCollectionProps) {
   const [lightboxPreviewSrc, setLightboxPreviewSrc] = useState<string | null>(null);
   const [lightboxPreviewAspectRatio, setLightboxPreviewAspectRatio] = useState<number | null>(null);
   const [carouselImageSourceWidth, setCarouselImageSourceWidth] = useState(1200);
+  const [carouselLoopCopies, setCarouselLoopCopies] = useState(MIN_CAROUSEL_LOOP_COPIES);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -359,19 +362,60 @@ export function MediaCollection(props: MediaCollectionProps) {
     let period = 0;
     let rafId = 0;
     let lastTs = 0;
+    let maxScrollLeft = 0;
     let isHovered = false;
     let isPointerDown = false;
     let pauseUntilTs = 0;
     let ignoreScrollEventUntilTs = 0;
     let targetScrollLeft = 0;
+    let resizeObserver: ResizeObserver | null = null;
+    let resizeRafId = 0;
+
+    const getGapPx = () => {
+      const style = getComputedStyle(scroller);
+      return Number.parseFloat(style.columnGap || style.gap || "0") || 0;
+    };
+
+    const getBasePeriod = () => {
+      const sampleCount = Math.min(items.length, scroller.children.length);
+      if (sampleCount <= 0) return 0;
+
+      const gapPx = getGapPx();
+      let totalItemWidth = 0;
+      for (let index = 0; index < sampleCount; index += 1) {
+        const child = scroller.children[index];
+        if (!(child instanceof HTMLElement)) continue;
+        totalItemWidth += child.offsetWidth;
+      }
+
+      return totalItemWidth + (gapPx * sampleCount);
+    };
 
     const recalculatePeriod = () => {
-      const style = getComputedStyle(scroller);
-      const gapPx = Number.parseFloat(style.columnGap || style.gap || "0") || 0;
-      period = (scroller.scrollWidth + gapPx) / 2;
+      const basePeriod = getBasePeriod();
+      if (basePeriod <= 0) {
+        period = 0;
+        maxScrollLeft = 0;
+        return;
+      }
+
+      const requiredCopies = Math.max(
+        MIN_CAROUSEL_LOOP_COPIES,
+        Math.min(MAX_CAROUSEL_LOOP_COPIES, Math.ceil((scroller.clientWidth + basePeriod) / basePeriod)),
+      );
+      if (requiredCopies !== carouselLoopCopies) {
+        setCarouselLoopCopies(requiredCopies);
+        return;
+      }
+
+      period = basePeriod;
+      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
 
       if (period > 0 && scroller.scrollLeft >= period) {
         scroller.scrollLeft %= period;
+      }
+      if (scroller.scrollLeft > maxScrollLeft) {
+        scroller.scrollLeft = maxScrollLeft;
       }
 
       targetScrollLeft = scroller.scrollLeft;
@@ -397,6 +441,7 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     const onManualScroll = () => {
       if (performance.now() <= ignoreScrollEventUntilTs) return;
+      if (Math.abs(scroller.scrollLeft - targetScrollLeft) <= 1) return;
       targetScrollLeft = scroller.scrollLeft;
       pauseUntilTs = performance.now() + 1200;
     };
@@ -411,7 +456,7 @@ export function MediaCollection(props: MediaCollectionProps) {
       const deltaSeconds = (ts - lastTs) / 1000;
       lastTs = ts;
 
-      const shouldAutoplay = !isHovered && !isPointerDown && ts > pauseUntilTs && lightboxIndex === null && period > 0;
+      const shouldAutoplay = !isHovered && !isPointerDown && ts > pauseUntilTs && lightboxIndex === null && period > 0 && maxScrollLeft > 0;
 
       if (shouldAutoplay) {
         // Safari can quantize scrollLeft writes; keep an internal float position.
@@ -428,9 +473,23 @@ export function MediaCollection(props: MediaCollectionProps) {
     };
 
     recalculatePeriod();
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        if (resizeRafId) cancelAnimationFrame(resizeRafId);
+        resizeRafId = requestAnimationFrame(recalculatePeriod);
+      });
+      resizeObserver.observe(scroller);
+      Array.from(scroller.children).forEach((child) => {
+        if (child instanceof Element) {
+          resizeObserver?.observe(child);
+        }
+      });
+    }
     scroller.addEventListener("mouseenter", onMouseEnter);
     scroller.addEventListener("mouseleave", onMouseLeave);
     scroller.addEventListener("pointerdown", onPointerDown);
+    scroller.addEventListener("load", recalculatePeriod, true);
+    scroller.addEventListener("loadedmetadata", recalculatePeriod, true);
     scroller.addEventListener("scroll", onManualScroll, {passive: true});
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
@@ -439,15 +498,19 @@ export function MediaCollection(props: MediaCollectionProps) {
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
       scroller.removeEventListener("mouseenter", onMouseEnter);
       scroller.removeEventListener("mouseleave", onMouseLeave);
       scroller.removeEventListener("pointerdown", onPointerDown);
+      scroller.removeEventListener("load", recalculatePeriod, true);
+      scroller.removeEventListener("loadedmetadata", recalculatePeriod, true);
       scroller.removeEventListener("scroll", onManualScroll);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("resize", recalculatePeriod);
+      resizeObserver?.disconnect();
     };
-  }, [items.length, props.layout, lightboxIndex]);
+  }, [items.length, props.layout, lightboxIndex, carouselLoopCopies]);
 
   useEffect(() => {
     if (props.layout !== "carousel") return;
@@ -537,7 +600,8 @@ export function MediaCollection(props: MediaCollectionProps) {
   }, [props.layout, items]);
 
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
-  const carouselItems = props.layout === "carousel" && items.length > 1 ? [...items, ...items] : items;
+  const carouselItems =
+    props.layout === "carousel" && items.length > 1 ? Array.from({length: carouselLoopCopies}, () => items).flat() : items;
   const isSingleMediaGrid = props.layout === "grid" && items.length === 1;
   const gridImageSizes =
     props.layout === "grid"
