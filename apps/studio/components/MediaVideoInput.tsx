@@ -84,7 +84,7 @@ export function MediaVideoInput(props: FileInputProps) {
 
         if (posterMatches.length === 1) {
           onChange(
-            PatchEvent.from([
+            PatchEvent.from(
               set(
                 {
                   _type: 'image',
@@ -96,7 +96,7 @@ export function MediaVideoInput(props: FileInputProps) {
                 ['poster'],
               ),
               unset(['needsAccessibilityReview']),
-            ]),
+            ),
           )
           return
         }

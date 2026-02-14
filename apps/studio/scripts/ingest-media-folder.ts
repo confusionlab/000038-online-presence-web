@@ -14,6 +14,8 @@ type Args = {
   root: string
   dryRun: boolean
   force: boolean
+  verifyRemote: boolean
+  healthCheck: boolean
 }
 
 type MediaFile = {
@@ -164,6 +166,9 @@ if (process.env.MUX_TOKEN_ID) {
 if (process.env.MUX_TOKEN_SECRET) {
   process.env.MUX_TOKEN_SECRET = process.env.MUX_TOKEN_SECRET.trim()
 }
+if (process.env.MEDIA_INGEST_ROOT) {
+  process.env.MEDIA_INGEST_ROOT = process.env.MEDIA_INGEST_ROOT.trim()
+}
 
 const client = getCliClient({
   apiVersion: '2025-02-19',
@@ -172,11 +177,12 @@ const client = getCliClient({
 })
 
 const MANIFEST_FILENAME = 'hash-manifest.json'
+const DEFAULT_MEDIA_ROOT = process.env.MEDIA_INGEST_ROOT || './media'
 
 function printUsage() {
   console.log(`
 Usage:
-  pnpm media:ingest -- --root ./media [options]
+  pnpm media:ingest [-- [options]]
 
 Folder layout:
   <root>/projects/<project-slug>/*
@@ -187,6 +193,7 @@ Naming policy:
   - Index is derived from alphabetical file order inside each folder level.
   - Any folder named "archive" is excluded from ingest and treated as deleted remotely.
   - Root manifest "hash-manifest.json" tracks file hashes for incremental uploads.
+  - Unchanged files are skipped by manifest hash by default (no per-file remote existence check).
   - Slug normalization keeps lowercase letters, digits, and existing dashes.
   - Subfolder segment normalization keeps only lowercase letters and digits.
   - Subpath segments are joined with dashes.
@@ -196,16 +203,20 @@ Canonical uploaded filename:
   ex-<slug>-<subpath...>-<index>.<ext>
 
 Options:
-  --root <path>       Root media folder (default: ./media)
+  --root <path>       Root media folder (default: ${DEFAULT_MEDIA_ROOT})
   --dry-run           Analyze only, no upload/mutation
   --force             Reupload all local media and refresh manifest entries
+  --verify-remote     Verify remote canonical media/doc exists before skip (slower)
+  --health-check      Read-only remote verification (equivalent to --dry-run --verify-remote)
 `)
 }
 
 function parseArgs(argv: string[]): Args {
-  let root = './media'
+  let root = DEFAULT_MEDIA_ROOT
   let dryRun = false
   let force = false
+  let verifyRemote = false
+  let healthCheck = false
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -224,6 +235,16 @@ function parseArgs(argv: string[]): Args {
       force = true
       continue
     }
+    if (arg === '--verify-remote') {
+      verifyRemote = true
+      continue
+    }
+    if (arg === '--health-check') {
+      healthCheck = true
+      dryRun = true
+      verifyRemote = true
+      continue
+    }
     if (arg === '--root') {
       if (!next) throw new Error('Missing value for --root')
       root = next
@@ -233,7 +254,7 @@ function parseArgs(argv: string[]): Args {
     throw new Error(`Unknown argument: ${arg}`)
   }
 
-  return {root, dryRun, force}
+  return {root, dryRun, force, verifyRemote, healthCheck}
 }
 
 function codeForEntityType(type: EntityType): EntityCode {
@@ -810,25 +831,31 @@ async function processEntity(
 
     if (file.kind === 'image') {
       localImageNames.add(file.canonicalFilename)
-      const existing = await getImageAssetsByFilename(file.canonicalFilename)
-      const existingIds = existing.map((doc) => doc._id)
+      let existingIds: string[] = []
+      if (args.verifyRemote || args.force || !hashUnchanged) {
+        const existing = await getImageAssetsByFilename(file.canonicalFilename)
+        existingIds = existing.map((doc) => doc._id)
+      }
       const wasReplace = existingIds.length > 0
-      const existsRemotely = wasReplace
+      const existsRemotely = args.verifyRemote || args.force || !hashUnchanged ? wasReplace : hashUnchanged
       const shouldUpload = args.force || !hashUnchanged || !existsRemotely
 
       if (!shouldUpload) {
         stats.unchanged += 1
         nextManifestEntries[file.canonicalFilename] = nextManifestEntry
-        console.log(`[skip][image][unchanged] ${file.relPath} -> ${file.canonicalFilename}`)
+        const reason = args.verifyRemote ? 'verified' : 'manifest'
+        console.log(`[skip][image][unchanged][${reason}] ${file.relPath} -> ${file.canonicalFilename}`)
         continue
       }
 
-      if (wasReplace) stats.replaced += 1
+      const replaceAfterLookup = wasReplace
+
+      if (replaceAfterLookup) stats.replaced += 1
       else stats.added += 1
 
       if (args.dryRun) {
         console.log(
-          `[dry-run][image][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename}`,
+          `[dry-run][image][${replaceAfterLookup ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename}`,
         )
         nextManifestEntries[file.canonicalFilename] = nextManifestEntry
         continue
@@ -836,7 +863,7 @@ async function processEntity(
 
       const newImageId = await uploadImageFile(file)
       console.log(
-        `[upload][image][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} id=${newImageId}`,
+        `[upload][image][${replaceAfterLookup ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} id=${newImageId}`,
       )
 
       if (existingIds.length > 0) {
@@ -855,24 +882,30 @@ async function processEntity(
     }
 
     localMuxDocIds.add(file.muxDocId)
-    const existingMuxDoc = await getMuxDocById(file.muxDocId)
+    let existingMuxDoc: MuxDoc | null = null
+    if (args.verifyRemote || args.force || !hashUnchanged) {
+      existingMuxDoc = await getMuxDocById(file.muxDocId)
+    }
     const wasReplace = Boolean(existingMuxDoc)
-    const existsRemotely = wasReplace
+    const existsRemotely = args.verifyRemote || args.force || !hashUnchanged ? wasReplace : hashUnchanged
     const shouldUpload = args.force || !hashUnchanged || !existsRemotely
 
     if (!shouldUpload) {
       stats.unchanged += 1
       nextManifestEntries[file.canonicalFilename] = nextManifestEntry
-      console.log(`[skip][video][unchanged] ${file.relPath} -> ${file.canonicalFilename}`)
+      const reason = args.verifyRemote ? 'verified' : 'manifest'
+      console.log(`[skip][video][unchanged][${reason}] ${file.relPath} -> ${file.canonicalFilename}`)
       continue
     }
 
-    if (wasReplace) stats.replaced += 1
+    const replaceAfterLookup = wasReplace
+
+    if (replaceAfterLookup) stats.replaced += 1
     else stats.added += 1
 
     if (args.dryRun) {
       console.log(
-        `[dry-run][video][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId}`,
+        `[dry-run][video][${replaceAfterLookup ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId}`,
       )
       nextManifestEntries[file.canonicalFilename] = nextManifestEntry
       continue
@@ -885,7 +918,7 @@ async function processEntity(
     const oldAssetId = existingMuxDoc?.assetId
     const {playbackId, muxAssetId} = await uploadVideoAndUpsertMuxDoc(mux, file)
     console.log(
-      `[upload][video][${wasReplace ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId} playbackId=${playbackId}`,
+      `[upload][video][${replaceAfterLookup ? 'replace' : 'add'}] ${file.relPath} -> ${file.canonicalFilename} doc=${file.muxDocId} playbackId=${playbackId}`,
     )
 
     if (oldAssetId && oldAssetId !== muxAssetId) {
@@ -1000,7 +1033,7 @@ async function main() {
   }
 
   console.log(
-    `[start] root=${rootAbs} dryRun=${args.dryRun} force=${args.force} manifest=${manifestPath}`,
+    `[start] root=${rootAbs} dryRun=${args.dryRun} force=${args.force} verifyRemote=${args.verifyRemote} healthCheck=${args.healthCheck} manifest=${manifestPath}`,
   )
   for (const entity of syncEntities.sort((a, b) => `${a.type}:${a.slug}`.localeCompare(`${b.type}:${b.slug}`))) {
     await processEntity(entity, args, mux, stats, previousManifest.entries, nextManifestEntries)

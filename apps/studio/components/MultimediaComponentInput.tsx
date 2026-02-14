@@ -355,11 +355,11 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
       const nextTitle = ensureTitleWithFolderKey(current.title, folderKey)
 
       onChange(
-        PatchEvent.from([
+        PatchEvent.from(
           set(folderKey, ['sourceFolderKey']),
           set(nextTitle, ['title']),
           set(nextItems, ['items']),
-        ]),
+        ),
       )
 
       setFolderKeyInput(folderKey)

@@ -24,6 +24,7 @@ The Studio expects these values from root `.env`:
 - `SANITY_API_TOKEN` (write token for ingest/backfill scripts)
 - `MUX_TOKEN_ID` (for automated video ingest)
 - `MUX_TOKEN_SECRET` (for automated video ingest)
+- `MEDIA_INGEST_ROOT` (optional default root path for `pnpm media:ingest`)
 
 ## Run
 
@@ -52,6 +53,12 @@ On first use of the Studio uploader, the Mux plugin may prompt for Mux API crede
 ## Automated Folder Ingest (Sync Mode)
 
 Sync media from local folders:
+
+```bash
+pnpm media:ingest
+```
+
+Optional override:
 
 ```bash
 pnpm media:ingest -- --root ./media
@@ -84,7 +91,7 @@ Naming + sync rules:
 What sync ingest does:
 - uploads images to Sanity image assets
 - uploads videos to Mux and upserts stable `mux.videoAsset` docs
-- skips unchanged files when hash matches `hash-manifest.json` and remote canonical media exists
+- trusts `hash-manifest.json` by default and skips unchanged files without per-file remote existence checks
 - replaces matching canonical media when hash changed (or when forced)
 - deletes remote Sanity/Mux media that are no longer present in local source folders
 - does **not** auto-create or append multimedia blocks
@@ -97,13 +104,25 @@ Supported file extensions:
 Dry run:
 
 ```bash
-pnpm media:ingest -- --root ./media --dry-run
+pnpm media:ingest -- --dry-run
 ```
 
 Force full reupload (ignores manifest skips):
 
 ```bash
-pnpm media:ingest -- --root ./media --force
+pnpm media:ingest -- --force
+```
+
+Verify remote canonical media/doc existence before skipping unchanged files:
+
+```bash
+pnpm media:ingest -- --verify-remote
+```
+
+Health check (read-only remote verification):
+
+```bash
+pnpm media:ingest:health
 ```
 
 ## Accessibility Backfill
