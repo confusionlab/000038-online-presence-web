@@ -6,7 +6,7 @@ import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/co
 import {MediaCollection} from "@/components/media/MediaCollection";
 import {StickyScrollMultimedia} from "@/components/media/StickyScrollMultimedia";
 
-const BODY_TEXT_WIDTH_CLASS = "mx-auto m-0 w-full max-w-[43rem]";
+const BODY_TEXT_WIDTH_CLASS = "relative z-20 mx-auto m-0 w-full max-w-[43rem]";
 
 function renderCarousel(
   items: MediaItem[],
