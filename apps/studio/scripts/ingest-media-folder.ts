@@ -840,8 +840,13 @@ async function processEntity(
       )
 
       if (existingIds.length > 0) {
-        await replaceRefsInDocs(entity.docIds, existingIds, newImageId, args.dryRun)
-        for (const oldId of existingIds) {
+        // Sanity may deduplicate identical binaries and return an existing asset ID.
+        // Never delete the ID returned from this upload step.
+        const staleIds = existingIds.filter((oldId) => oldId !== newImageId)
+        if (staleIds.length > 0) {
+          await replaceRefsInDocs(entity.docIds, staleIds, newImageId, args.dryRun)
+        }
+        for (const oldId of staleIds) {
           await deleteImageAsset(oldId, args.dryRun)
         }
       }

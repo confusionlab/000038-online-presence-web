@@ -49,6 +49,7 @@ export async function sanityFetch<QueryString extends string>(
 
   const params = options.params ? await options.params : undefined;
   const fallbackClient = client.withConfig({
+    token: token || undefined,
     perspective: options.perspective ?? "published",
     stega: options.stega ?? false,
   });
