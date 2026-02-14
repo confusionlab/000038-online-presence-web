@@ -94,47 +94,122 @@ type VideoEmbedBlock = {
   caption?: unknown;
 };
 
-function parseVideoEmbedUrl(rawUrl: unknown) {
+type ParsedVideoEmbed = {
+  embedUrl: string;
+  provider: "youtube" | "vimeo";
+  sourceUrl: string;
+};
+
+function parseVideoEmbedUrl(rawUrl: unknown): ParsedVideoEmbed | null {
   if (typeof rawUrl !== "string" || rawUrl.trim().length === 0) return null;
+  const sourceUrl = rawUrl.trim();
 
   try {
-    const url = new URL(rawUrl);
+    const url = new URL(sourceUrl);
     const hostname = url.hostname.toLowerCase();
 
     if (hostname.includes("youtu.be")) {
       const id = url.pathname.split("/").filter(Boolean)[0];
-      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+      return id
+        ? {embedUrl: `https://www.youtube-nocookie.com/embed/${id}`, provider: "youtube", sourceUrl}
+        : null;
     }
 
     if (hostname.includes("youtube.com")) {
       if (url.pathname.startsWith("/embed/")) {
         const id = url.pathname.split("/").filter(Boolean)[1];
-        return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+        return id
+          ? {embedUrl: `https://www.youtube-nocookie.com/embed/${id}`, provider: "youtube", sourceUrl}
+          : null;
       }
 
       if (url.pathname.startsWith("/shorts/")) {
         const id = url.pathname.split("/").filter(Boolean)[1];
-        return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+        return id
+          ? {embedUrl: `https://www.youtube-nocookie.com/embed/${id}`, provider: "youtube", sourceUrl}
+          : null;
       }
 
       const id = url.searchParams.get("v");
-      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+      return id
+        ? {embedUrl: `https://www.youtube-nocookie.com/embed/${id}`, provider: "youtube", sourceUrl}
+        : null;
     }
 
     if (hostname.includes("vimeo.com")) {
       if (hostname.includes("player.vimeo.com") && url.pathname.startsWith("/video/")) {
         const id = url.pathname.split("/").filter(Boolean)[1];
-        return id ? `https://player.vimeo.com/video/${id}` : null;
+        return id
+          ? {embedUrl: `https://player.vimeo.com/video/${id}`, provider: "vimeo", sourceUrl}
+          : null;
       }
 
       const id = url.pathname.split("/").filter(Boolean)[0];
-      return id ? `https://player.vimeo.com/video/${id}` : null;
+      return id
+        ? {embedUrl: `https://player.vimeo.com/video/${id}`, provider: "vimeo", sourceUrl}
+        : null;
     }
   } catch {
     return null;
   }
 
   return null;
+}
+
+async function getVideoAspectRatio(parsed: ParsedVideoEmbed): Promise<number> {
+  const fallbackRatio = 16 / 9;
+  const oembedUrl = parsed.provider === "youtube"
+    ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(parsed.sourceUrl)}`
+    : `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(parsed.sourceUrl)}`;
+
+  try {
+    const response = await fetch(oembedUrl, {next: {revalidate: 3600}});
+    if (!response.ok) return fallbackRatio;
+    const payload = await response.json() as {width?: unknown; height?: unknown};
+    const width = typeof payload.width === "number" ? payload.width : Number(payload.width);
+    const height = typeof payload.height === "number" ? payload.height : Number(payload.height);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return fallbackRatio;
+    const ratio = width / height;
+    return ratio > 0.2 && ratio < 5 ? ratio : fallbackRatio;
+  } catch {
+    return fallbackRatio;
+  }
+}
+
+async function VideoEmbedSection({value}: {value: VideoEmbedBlock}) {
+  const parsed = parseVideoEmbedUrl(value?.url);
+  const caption = typeof value?.caption === "string" ? value.caption.trim() : "";
+  if (!parsed) return null;
+
+  const ratio = await getVideoAspectRatio(parsed);
+
+  return (
+    <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
+      <div className="w-full">
+        <div
+          className="relative mx-auto w-full overflow-hidden bg-black"
+          style={{
+            aspectRatio: `${ratio}`,
+            maxWidth: `min(100%, calc(90vh * ${ratio}))`,
+          }}
+        >
+          <iframe
+            src={parsed.embedUrl}
+            title={caption || "Embedded video"}
+            className="absolute inset-0 block h-full w-full border-0 bg-black"
+            loading="lazy"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+        {caption && (
+          <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+            {caption}
+          </p>
+        )}
+      </div>
+    </section>
+  );
 }
 
 export const portableTextComponents: PortableTextComponents = {
@@ -181,33 +256,7 @@ export const portableTextComponents: PortableTextComponents = {
     ),
   },
   types: {
-    videoEmbed: ({value}: {value: VideoEmbedBlock}) => {
-      const embedUrl = parseVideoEmbedUrl(value?.url);
-      const caption = typeof value?.caption === "string" ? value.caption.trim() : "";
-      if (!embedUrl) return null;
-
-      return (
-        <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
-          <div className="mx-auto w-full max-w-[1100px]">
-            <div className="relative aspect-video w-full overflow-hidden bg-neutral-100">
-              <iframe
-                src={embedUrl}
-                title={caption || "Embedded video"}
-                className="h-full w-full border-0"
-                loading="lazy"
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-            {caption && (
-              <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
-                {caption}
-              </p>
-            )}
-          </div>
-        </section>
-      );
-    },
+    videoEmbed: ({value}: {value: VideoEmbedBlock}) => <VideoEmbedSection value={value} />,
     sectionText: ({value}: {value: SectionTextBlock}) => {
       const headingLines = Array.isArray(value?.headingLines)
         ? value.headingLines.filter((line): line is string => typeof line === "string" && line.trim().length > 0).slice(0, 3)
