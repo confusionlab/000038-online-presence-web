@@ -844,6 +844,14 @@ async function processEntity(
 ) {
   const localImageNames = new Set<string>()
   const localMuxDocIds = new Set<string>()
+  const managedImagesAtStart = await getManagedImageAssets(entity)
+  const remoteImageNamesAtStart = new Set(
+    managedImagesAtStart
+      .map((image) => image.originalFilename?.trim())
+      .filter((filename): filename is string => Boolean(filename)),
+  )
+  const managedMuxDocsAtStart = await getManagedMuxDocs(entity)
+  const remoteMuxDocIdsAtStart = new Set(managedMuxDocsAtStart.map((doc) => doc._id))
 
   console.log(
     `[entity] ${entity.type}:${entity.slug} files=${entity.mediaFiles.length} docs=${entity.docIds.length}`,
@@ -878,7 +886,10 @@ async function processEntity(
         existingIds = existing.map((doc) => doc._id)
       }
       const wasReplace = existingIds.length > 0
-      const existsRemotely = args.verifyRemote || args.force || !hashUnchanged ? wasReplace : hashUnchanged
+      const existsRemotely =
+        args.verifyRemote || args.force || !hashUnchanged
+          ? wasReplace
+          : hashUnchanged && remoteImageNamesAtStart.has(file.canonicalFilename)
       const shouldUpload = args.force || !hashUnchanged || !existsRemotely
 
       if (!shouldUpload) {
@@ -933,7 +944,10 @@ async function processEntity(
       existingMuxDoc = await getMuxDocById(file.muxDocId)
     }
     const wasReplace = Boolean(existingMuxDoc)
-    const existsRemotely = args.verifyRemote || args.force || !hashUnchanged ? wasReplace : hashUnchanged
+    const existsRemotely =
+      args.verifyRemote || args.force || !hashUnchanged
+        ? wasReplace
+        : hashUnchanged && remoteMuxDocIdsAtStart.has(file.muxDocId)
     const shouldUpload = args.force || !hashUnchanged || !existsRemotely
 
     if (!shouldUpload) {

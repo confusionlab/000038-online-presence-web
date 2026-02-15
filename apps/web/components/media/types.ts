@@ -69,8 +69,11 @@ export type MultimediaComponent = {
   title?: string;
   columns?: number;
   gridSlots?: {
+    heading?: string;
     topLeftText?: string;
     topRightText?: string;
+    bottomText?: string;
+    // Legacy fields kept for backward-compatibility.
     bottomLeftText?: string;
     bottomRightText?: string;
   };

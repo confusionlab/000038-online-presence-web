@@ -5,9 +5,11 @@ import {Line} from "@/components/Line";
 import {urlForImage} from "@/sanity/image";
 
 type GridBlockProps = {
-  title?: string;
+  heading?: string;
   topLeftText?: string;
   topRightText?: string;
+  bottomText?: string;
+  // Legacy fallback fields.
   bottomLeftText?: string;
   bottomRightText?: string;
   backgroundStyle?: "noneFill" | "none/fill" | "none" | "fill" | "grid" | "dotted";
@@ -17,9 +19,10 @@ type GridBlockProps = {
 };
 
 export function GridBlock({
-  title,
+  heading,
   topLeftText,
   topRightText,
+  bottomText,
   bottomLeftText,
   bottomRightText,
   backgroundStyle = "grid",
@@ -27,7 +30,7 @@ export function GridBlock({
   centerImage,
   centerImageAlt,
 }: GridBlockProps) {
-  const resolvedTitle = typeof title === "string" && title.trim().length > 0 ? title : "Confusion Lab";
+  const resolvedHeading = typeof heading === "string" && heading.trim().length > 0 ? heading : "Confusion Lab";
   const resolvedTopLeft = typeof topLeftText === "string" && topLeftText.trim().length > 0 ? topLeftText : "Type";
   const resolvedTopRight = typeof topRightText === "string" && topRightText.trim().length > 0 ? topRightText : "Ver. 01";
   const resolvedBottomLeft = typeof bottomLeftText === "string" && bottomLeftText.trim().length > 0
@@ -36,7 +39,10 @@ export function GridBlock({
   const resolvedBottomRight = typeof bottomRightText === "string" && bottomRightText.trim().length > 0
     ? bottomRightText
     : "Lab";
-  const resolvedBottomRowText = `${resolvedBottomLeft} ${resolvedBottomRight}`.trim();
+  const resolvedBottomRowText =
+    typeof bottomText === "string" && bottomText.trim().length > 0
+      ? bottomText.trim()
+      : `${resolvedBottomLeft} ${resolvedBottomRight}`.trim();
   const resolvedCenterImageUrl =
     (typeof centerImageUrl === "string" && centerImageUrl.length > 0
       ? centerImageUrl
@@ -79,12 +85,12 @@ export function GridBlock({
             <Line className="pointer-events-none absolute inset-x-0 top-0" />
             <Line className="pointer-events-none absolute inset-x-0 bottom-0" />
             <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0" />
-            <h3 className="m-0 text-center text-[clamp(1rem,2.3vw,2.35rem)] leading-[0.9] tracking-[-0.012em] text-[#2d3031] [font-family:var(--font-confusion-sans)]">
-              {resolvedTitle}
+            <h3 className="m-0 text-center text-[35px] leading-[0.9] tracking-[-0.012em] text-[#2d3031] [font-family:var(--font-confusion-sans)]">
+              {resolvedHeading}
             </h3>
           </div>
 
-          <div className="relative w-[min(44vw,13.2rem)] text-[#17191a] [font-family:'TypewriterCustom',monospace]">
+          <div className="relative w-fit shrink-0 text-[#17191a] [font-family:'TypewriterCustom',monospace]">
             <Line className="pointer-events-none absolute inset-x-0 top-0 z-20" />
             <Line className="pointer-events-none absolute inset-x-0 bottom-0 z-20" />
             <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0 z-20" />
@@ -94,15 +100,14 @@ export function GridBlock({
               direction="vertical"
               className="pointer-events-none absolute left-1/2 top-0 z-20 h-1/2 -translate-x-1/2"
             />
-
             <div className="grid h-full grid-cols-2 grid-rows-2">
-              <div className="col-start-1 row-start-1 flex items-center justify-center px-0.5 py-0.5 text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
+              <div className="col-start-1 row-start-1 flex min-w-[clamp(3.2rem,7.2vw,5.6rem)] items-center justify-center px-[0.45em] py-[0.14em] text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
                 {resolvedTopLeft}
               </div>
-              <div className="col-start-2 row-start-1 flex items-center justify-center px-0.5 py-0.5 text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
+              <div className="col-start-2 row-start-1 flex min-w-[clamp(3.2rem,7.2vw,5.6rem)] items-center justify-center px-[0.45em] py-[0.14em] text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
                 {resolvedTopRight}
               </div>
-              <div className="col-span-2 row-start-2 flex items-center justify-center px-0.5 py-0.5 text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
+              <div className="col-span-2 row-start-2 flex items-center justify-center px-[0.55em] py-[0.14em] text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
                 {resolvedBottomRowText}
               </div>
             </div>

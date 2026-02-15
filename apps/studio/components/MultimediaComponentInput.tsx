@@ -46,6 +46,8 @@ type MediaVideoValue = {
 type MediaItemValue = MediaImageValue | MediaVideoValue
 
 type MultimediaValue = {
+  layout?: string
+  backgroundStyle?: string
   title?: string
   sourceFolderKey?: string
   items?: MediaItemValue[]
@@ -166,6 +168,14 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
   const current = (value || {}) as MultimediaValue
   const items = Array.isArray(current.items) ? current.items : []
   const {imageRefs, videoRefs} = useMemo(() => getExistingRefs(items), [items])
+
+  useEffect(() => {
+    if (current.layout !== 'gridFrame') return
+    const backgroundStyle =
+      typeof current.backgroundStyle === 'string' ? current.backgroundStyle.trim() : ''
+    if (backgroundStyle.length > 0) return
+    onChange([set('grid', ['backgroundStyle'])])
+  }, [current.backgroundStyle, current.layout, onChange])
 
   useEffect(() => {
     if (!dialogOpen) return

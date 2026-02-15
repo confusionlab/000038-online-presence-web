@@ -279,12 +279,16 @@ export const portableTextComponents: PortableTextComponents = {
         const centerImage = first && first._type === "mediaImage" ? first : null;
         return (
           <GridBlock
-            title={value?.title}
+            heading={value?.gridSlots?.heading ?? value?.title}
             topLeftText={value?.gridSlots?.topLeftText}
             topRightText={value?.gridSlots?.topRightText}
-            bottomLeftText={value?.gridSlots?.bottomLeftText}
-            bottomRightText={value?.gridSlots?.bottomRightText}
-            backgroundStyle={value?.backgroundStyle ?? (value?.hideGrid ? "noneFill" : "grid")}
+            bottomText={
+              value?.gridSlots?.bottomText
+              ?? [value?.gridSlots?.bottomLeftText, value?.gridSlots?.bottomRightText]
+                .filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
+                .join(" ")
+            }
+            backgroundStyle={value?.backgroundStyle ?? "grid"}
             centerImage={centerImage}
             centerImageUrl={centerImage?.demoSrc ?? null}
             centerImageAlt={centerImage?.alt}

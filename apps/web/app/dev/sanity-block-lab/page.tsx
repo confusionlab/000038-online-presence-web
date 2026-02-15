@@ -40,10 +40,10 @@ const portableTextDemoBody = [
     layout: "gridFrame",
     title: "Confusion Lab",
     gridSlots: {
+      heading: "Confusion Lab",
       topLeftText: "Type",
       topRightText: "Ver. 01",
-      bottomLeftText: "ConFusion",
-      bottomRightText: "Lab",
+      bottomText: "ConFusion Lab",
     },
     items: [
       {

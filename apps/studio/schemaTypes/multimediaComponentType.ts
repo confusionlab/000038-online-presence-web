@@ -48,6 +48,13 @@ export const multimediaComponentType = defineType({
       hidden: ({parent}) => !isGridFrameLayout(parent as {layout?: string} | undefined),
       fields: [
         defineField({
+          name: 'heading',
+          title: 'Heading',
+          type: 'string',
+          initialValue: 'Confusion Lab',
+          validation: (rule) => rule.required(),
+        }),
+        defineField({
           name: 'topLeftText',
           title: 'Top Left Text',
           type: 'string',
@@ -62,17 +69,10 @@ export const multimediaComponentType = defineType({
           validation: (rule) => rule.required(),
         }),
         defineField({
-          name: 'bottomLeftText',
-          title: 'Bottom Left Text',
+          name: 'bottomText',
+          title: 'Bottom Text',
           type: 'string',
-          initialValue: 'Confusion',
-          validation: (rule) => rule.required(),
-        }),
-        defineField({
-          name: 'bottomRightText',
-          title: 'Bottom Right Text',
-          type: 'string',
-          initialValue: 'Lab',
+          initialValue: 'Confusion Lab',
           validation: (rule) => rule.required(),
         }),
       ],
@@ -90,7 +90,13 @@ export const multimediaComponentType = defineType({
           {title: 'Dotted', value: 'dotted'},
         ],
       },
-      validation: (rule) => rule.required(),
+      validation: (rule) =>
+        rule.custom((value, context) => {
+          if (!isGridFrameLayout(context.parent as {layout?: string} | undefined)) return true
+          return typeof value === 'string' && value.trim().length > 0
+            ? true
+            : 'Background style is required for Grid Frame'
+        }),
     }),
     defineField({
       name: 'columns',
@@ -233,10 +239,12 @@ export const multimediaComponentType = defineType({
       title: 'title',
       stickyTitle: 'stickyInfo.title',
       stickyBody: 'stickyInfo.body',
+      gridHeading: 'gridSlots.heading',
       gridTopLeft: 'gridSlots.topLeftText',
       gridTopRight: 'gridSlots.topRightText',
-      gridBottomLeft: 'gridSlots.bottomLeftText',
-      gridBottomRight: 'gridSlots.bottomRightText',
+      gridBottom: 'gridSlots.bottomText',
+      legacyGridBottomLeft: 'gridSlots.bottomLeftText',
+      legacyGridBottomRight: 'gridSlots.bottomRightText',
       sectionHeading: 'sectionInfo.heading',
       sectionBody: 'sectionInfo.body',
       columns: 'columns',
@@ -256,7 +264,7 @@ export const multimediaComponentType = defineType({
         selection.layout === 'stickyScroll'
           ? selection.stickyTitle || selection.title
           : selection.layout === 'gridFrame'
-            ? selection.title
+            ? selection.gridHeading || selection.title
           : selection.layout === 'grid' || selection.layout === 'carousel'
             ? selection.sectionHeading || selection.title
             : selection.title
@@ -264,7 +272,15 @@ export const multimediaComponentType = defineType({
         selection.layout === 'stickyScroll'
           ? selection.stickyBody
           : selection.layout === 'gridFrame'
-            ? [selection.gridTopLeft, selection.gridTopRight, selection.gridBottomLeft, selection.gridBottomRight]
+            ? [
+                selection.gridTopLeft,
+                selection.gridTopRight,
+                selection.gridBottom ||
+                  [selection.legacyGridBottomLeft, selection.legacyGridBottomRight]
+                    .map((entry) => normalizeText(entry))
+                    .filter(Boolean)
+                    .join(' '),
+              ]
                 .map((entry) => normalizeText(entry))
                 .filter(Boolean)
                 .join(' | ')
