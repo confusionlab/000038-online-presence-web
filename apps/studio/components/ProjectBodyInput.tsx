@@ -114,7 +114,7 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
         return
       }
 
-      onChange(set(body))
+      onChange(set(body, []))
       setMessage(
         `Synced ${sortedFolderEntries.length} folder key(s): created ${created}, updated ${updated}, added ${totalAddedItems} item(s)`,
       )

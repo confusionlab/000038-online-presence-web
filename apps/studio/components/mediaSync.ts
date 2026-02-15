@@ -153,6 +153,39 @@ export function appendMissingItems(existingItems: unknown[], candidates: SyncCan
   return [...existingItems, ...missing.map((candidate) => toMediaItem(candidate))]
 }
 
+function matchesCandidate(item: unknown, candidate: SyncCandidate): boolean {
+  if (!item || typeof item !== 'object') return false
+  const record = item as Record<string, unknown>
+
+  if (candidate.kind === 'image') {
+    if (record._type !== 'mediaImage') return false
+    const asset = record.asset as {_ref?: unknown} | undefined
+    return asset?._ref === candidate.id
+  }
+
+  if (record._type !== 'mediaVideo') return false
+  const video = record.video as {asset?: {_ref?: unknown}} | undefined
+  return video?.asset?._ref === candidate.id
+}
+
+export function forceSyncItems(existingItems: unknown[], candidates: SyncCandidate[]) {
+  const remaining = [...existingItems]
+  const nextItems = candidates.map((candidate) => {
+    const existingIndex = remaining.findIndex((item) => matchesCandidate(item, candidate))
+    if (existingIndex >= 0) {
+      const [existing] = remaining.splice(existingIndex, 1)
+      return existing
+    }
+    return toMediaItem(candidate)
+  })
+
+  return {
+    items: nextItems,
+    added: Math.max(nextItems.length - (existingItems.length - remaining.length), 0),
+    removed: remaining.length,
+  }
+}
+
 export async function fetchManagedCandidatesForEntity(
   client: SanityClient,
   code: EntityCode,

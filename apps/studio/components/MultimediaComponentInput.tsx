@@ -16,9 +16,9 @@ import {
 import {ObjectInputProps, PatchEvent, set, useClient, useFormValue} from 'sanity'
 
 import {
-  appendMissingItems,
   ensureTitleWithFolderKey,
   fetchManagedCandidatesForEntity,
+  forceSyncItems,
   sanitizeFolderKey,
   sanitizeSlugToken,
 } from './mediaSync'
@@ -350,20 +350,21 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
         return
       }
 
-      const nextItems = appendMissingItems(items, matching) as MediaItemValue[]
-      const added = nextItems.length - items.length
+      const {items: nextItems, added, removed} = forceSyncItems(items, matching)
       const nextTitle = ensureTitleWithFolderKey(current.title, folderKey)
+      const nextValue: MultimediaValue = {
+        ...current,
+        sourceFolderKey: folderKey,
+        title: nextTitle,
+        items: nextItems as MediaItemValue[],
+      }
 
-      onChange(
-        PatchEvent.from(
-          set(folderKey, ['sourceFolderKey']),
-          set(nextTitle, ['title']),
-          set(nextItems, ['items']),
-        ),
-      )
+      onChange(PatchEvent.from(set(nextValue, [])))
 
       setFolderKeyInput(folderKey)
-      setSyncMessage(`Synced ${matching.length} item(s), added ${Math.max(added, 0)} new item(s)`)
+      setSyncMessage(
+        `Force synced ${matching.length} item(s): added ${added}, removed ${removed}, final ${nextItems.length}`,
+      )
     } catch (error) {
       setSyncMessage(error instanceof Error ? error.message : 'Failed to sync folder key media')
     } finally {
@@ -392,7 +393,8 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
             />
           </Flex>
           <Text muted size={1}>
-            Appends missing items only, sets `sourceFolderKey`, and prefixes title as `folderKey - title`.
+            Force syncs this component to managed assets for the folder key, sets `sourceFolderKey`,
+            and prefixes title as `folderKey - title`.
           </Text>
           {syncMessage ? (
             <Text size={1} muted>
