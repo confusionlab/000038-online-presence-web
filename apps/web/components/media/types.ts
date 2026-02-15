@@ -74,6 +74,9 @@ export type MultimediaComponent = {
     bottomLeftText?: string;
     bottomRightText?: string;
   };
+  backgroundStyle?: "noneFill" | "grid" | "dotted";
+  // Legacy field, kept for backward-compatibility with older documents.
+  hideGrid?: boolean;
   sectionInfo?: {
     heading?: string;
     tag?: string;

@@ -2,7 +2,7 @@ import Image from "next/image";
 import type {SanityImageSource} from "@sanity/image-url";
 
 import {Line} from "@/components/Line";
-import {buildSanityImageUrl} from "@/sanity/image";
+import {urlForImage} from "@/sanity/image";
 
 type GridBlockProps = {
   title?: string;
@@ -10,6 +10,7 @@ type GridBlockProps = {
   topRightText?: string;
   bottomLeftText?: string;
   bottomRightText?: string;
+  backgroundStyle?: "noneFill" | "none/fill" | "none" | "fill" | "grid" | "dotted";
   centerImageUrl?: string | null;
   centerImage?: SanityImageSource | null;
   centerImageAlt?: string;
@@ -21,6 +22,7 @@ export function GridBlock({
   topRightText,
   bottomLeftText,
   bottomRightText,
+  backgroundStyle = "grid",
   centerImageUrl,
   centerImage,
   centerImageAlt,
@@ -38,27 +40,46 @@ export function GridBlock({
   const resolvedCenterImageUrl =
     (typeof centerImageUrl === "string" && centerImageUrl.length > 0
       ? centerImageUrl
-      : null) ?? buildSanityImageUrl(centerImage, {width: 1600, height: 1600, quality: 82});
+      : null)
+    ?? (centerImage
+      ? urlForImage(centerImage)?.ignoreImageParams().auto("format").quality(82).url() ?? null
+      : null);
   const imageAlt = typeof centerImageAlt === "string" && centerImageAlt.trim().length > 0
     ? centerImageAlt
     : "Grid center image";
+  const normalizedBackgroundStyle = String(backgroundStyle).trim().toLowerCase().replace(/\s+/g, "");
+  const overlayStyle: "noneFill" | "grid" | "dotted" =
+    normalizedBackgroundStyle.includes("none") || normalizedBackgroundStyle === "fill"
+      ? "noneFill"
+      : normalizedBackgroundStyle.includes("dot")
+        ? "dotted"
+        : "grid";
+  const imageWrapperClass = overlayStyle === "noneFill"
+    ? "absolute inset-0 z-10 flex items-center justify-center p-0"
+    : "absolute inset-0 z-10 flex items-center justify-center px-5 pb-5 pt-7 sm:px-8 sm:pb-8 sm:pt-10 md:px-10 md:pb-10 md:pt-12";
+  const imageClass = overlayStyle === "noneFill" ? "object-cover object-center" : "object-contain object-center";
 
   return (
     <section className="not-prose relative left-1/2 my-[clamp(4.5rem,7.2vw,7.875rem)] w-screen -translate-x-1/2 px-4">
-      <div className="relative mx-auto aspect-[16/9] w-full max-w-7xl overflow-hidden">
-        <div className="absolute inset-0 bg-[url('/images/ui/grid.webp')] bg-repeat opacity-[0.68] mix-blend-multiply" />
+      <div className="relative isolate mx-auto aspect-[16/9] w-full max-w-[70vw] max-h-[70vh] overflow-hidden">
+        {overlayStyle === "grid" ? (
+          <div className="pointer-events-none absolute inset-0 z-20 bg-[url('/images/ui/grid.webp')] bg-repeat bg-[length:700px_700px]" />
+        ) : null}
+        {overlayStyle === "dotted" ? (
+          <div className="pointer-events-none absolute inset-0 z-20 bg-[url('/images/ui/dotted.webp')] bg-repeat bg-[length:700px_700px]" />
+        ) : null}
 
         <Line className="pointer-events-none absolute inset-x-0 top-0 z-30" />
         <Line className="pointer-events-none absolute inset-x-0 bottom-0 z-30" />
         <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0 z-30" />
         <Line direction="vertical" className="pointer-events-none absolute inset-y-0 right-0 z-30" />
 
-        <div className="absolute right-0 top-0 z-40 flex h-[clamp(4.35rem,7.2vw,6rem)] w-[min(92%,46rem)]">
-          <div className="relative flex grow items-center justify-center px-4">
+        <div className="absolute right-0 top-0 z-40 inline-flex h-[clamp(3.4rem,5.5vw,4.75rem)] w-fit max-w-[92%] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-repeat bg-[length:680px_680px]">
+          <div className="relative flex grow items-center justify-center px-8 py-1">
             <Line className="pointer-events-none absolute inset-x-0 top-0" />
             <Line className="pointer-events-none absolute inset-x-0 bottom-0" />
             <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0" />
-            <h3 className="m-0 text-center text-[clamp(1.3rem,3.5vw,3.45rem)] leading-[0.94] tracking-[-0.012em] text-[#2d3031] [font-family:var(--font-confusion-sans)]">
+            <h3 className="m-0 text-center text-[clamp(1rem,2.3vw,2.35rem)] leading-[0.9] tracking-[-0.012em] text-[#2d3031] [font-family:var(--font-confusion-sans)]">
               {resolvedTitle}
             </h3>
           </div>
@@ -75,13 +96,13 @@ export function GridBlock({
             />
 
             <div className="grid h-full grid-cols-2 grid-rows-2">
-              <div className="col-start-1 row-start-1 flex items-center justify-center px-1 text-center text-[clamp(0.62rem,1vw,1.16rem)] leading-[1.05]">
+              <div className="col-start-1 row-start-1 flex items-center justify-center px-0.5 py-0.5 text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
                 {resolvedTopLeft}
               </div>
-              <div className="col-start-2 row-start-1 flex items-center justify-center px-1 text-center text-[clamp(0.62rem,1vw,1.16rem)] leading-[1.05]">
+              <div className="col-start-2 row-start-1 flex items-center justify-center px-0.5 py-0.5 text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
                 {resolvedTopRight}
               </div>
-              <div className="col-span-2 row-start-2 flex items-center justify-center px-1 text-center text-[clamp(0.62rem,1vw,1.16rem)] leading-[1.05]">
+              <div className="col-span-2 row-start-2 flex items-center justify-center px-0.5 py-0.5 text-center text-[clamp(0.93rem,1.5vw,1.74rem)] leading-[0.95]">
                 {resolvedBottomRowText}
               </div>
             </div>
@@ -92,14 +113,14 @@ export function GridBlock({
         <Line direction="vertical" className="pointer-events-none absolute right-0 top-0 z-50 h-[3.2rem]" />
 
         {resolvedCenterImageUrl ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center p-5 sm:p-8 md:p-10">
-            <div className="relative h-[min(64%,34rem)] w-[min(64%,34rem)] max-h-full max-w-full overflow-hidden">
+          <div className={imageWrapperClass}>
+            <div className="relative h-full w-full">
               <Image
                 src={resolvedCenterImageUrl}
                 alt={imageAlt}
                 fill
                 sizes="(max-width: 768px) 65vw, (max-width: 1280px) 44vw, 38vw"
-                className="object-contain"
+                className={imageClass}
               />
             </div>
           </div>

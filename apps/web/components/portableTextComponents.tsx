@@ -284,6 +284,7 @@ export const portableTextComponents: PortableTextComponents = {
             topRightText={value?.gridSlots?.topRightText}
             bottomLeftText={value?.gridSlots?.bottomLeftText}
             bottomRightText={value?.gridSlots?.bottomRightText}
+            backgroundStyle={value?.backgroundStyle ?? (value?.hideGrid ? "noneFill" : "grid")}
             centerImage={centerImage}
             centerImageUrl={centerImage?.demoSrc ?? null}
             centerImageAlt={centerImage?.alt}

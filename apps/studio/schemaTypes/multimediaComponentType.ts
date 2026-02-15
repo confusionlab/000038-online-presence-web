@@ -78,6 +78,21 @@ export const multimediaComponentType = defineType({
       ],
     }),
     defineField({
+      name: 'backgroundStyle',
+      title: 'Background Style',
+      type: 'string',
+      initialValue: 'grid',
+      hidden: ({parent}) => !isGridFrameLayout(parent as {layout?: string} | undefined),
+      options: {
+        list: [
+          {title: 'None / Fill', value: 'noneFill'},
+          {title: 'Grid', value: 'grid'},
+          {title: 'Dotted', value: 'dotted'},
+        ],
+      },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
       name: 'columns',
       type: 'number',
       initialValue: 3,
