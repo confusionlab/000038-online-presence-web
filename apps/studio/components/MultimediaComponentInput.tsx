@@ -13,7 +13,7 @@ import {
   Text,
   TextInput,
 } from '@sanity/ui'
-import {ObjectInputProps, PatchEvent, set, useClient, useFormValue} from 'sanity'
+import {ObjectInputProps, set, useClient, useFormValue} from 'sanity'
 
 import {
   ensureTitleWithFolderKey,
@@ -299,7 +299,7 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
     }
 
     const nextItems = [...items, ...toAdd.map((candidate) => toMediaItem(candidate))]
-    onChange(PatchEvent.from(set(nextItems, ['items'])))
+    onChange(set(nextItems, ['items']))
 
     setDialogOpen(false)
     setSelectedKeys(new Set())
@@ -352,14 +352,11 @@ export function MultimediaComponentInput(props: ObjectInputProps) {
 
       const {items: nextItems, added, removed} = forceSyncItems(items, matching)
       const nextTitle = ensureTitleWithFolderKey(current.title, folderKey)
-      const nextValue: MultimediaValue = {
-        ...current,
-        sourceFolderKey: folderKey,
-        title: nextTitle,
-        items: nextItems as MediaItemValue[],
-      }
-
-      onChange(PatchEvent.from(set(nextValue, [])))
+      onChange([
+        set(folderKey, ['sourceFolderKey']),
+        set(nextTitle, ['title']),
+        set(nextItems as MediaItemValue[], ['items']),
+      ])
 
       setFolderKeyInput(folderKey)
       setSyncMessage(
