@@ -77,6 +77,7 @@ type MuxDoc = {
 type ImageAssetDoc = {
   _id: string
   originalFilename?: string
+  _updatedAt?: string
 }
 
 type ManifestEntry = {
@@ -187,6 +188,7 @@ const client = getCliClient({
   token: process.env.SANITY_API_TOKEN,
   useCdn: false,
 })
+const rawClient = client.withConfig({perspective: 'raw'})
 
 const MANIFEST_FILENAME = 'hash-manifest.json'
 const DEFAULT_MEDIA_ROOT = process.env.MEDIA_INGEST_ROOT || './media'
@@ -621,7 +623,7 @@ async function replaceRefsInDocs(
   const oldSet = new Set(oldRefIds)
 
   for (const docId of docIds) {
-    const doc = await client.fetch<Record<string, unknown> | null>('*[_id == $id][0]', {id: docId})
+    const doc = await rawClient.fetch<Record<string, unknown> | null>('*[_id == $id][0]', {id: docId})
     if (!doc) continue
 
     const targetPaths: PathSegment[][] = []
@@ -648,7 +650,7 @@ async function unsetRefsInDocs(docIds: string[], refIds: string[], dryRun: boole
   const refSet = new Set(refIds)
 
   for (const docId of docIds) {
-    const doc = await client.fetch<Record<string, unknown> | null>('*[_id == $id][0]', {id: docId})
+    const doc = await rawClient.fetch<Record<string, unknown> | null>('*[_id == $id][0]', {id: docId})
     if (!doc) continue
 
     const targetPaths: PathSegment[][] = []
@@ -667,7 +669,7 @@ async function unsetRefsInDocs(docIds: string[], refIds: string[], dryRun: boole
 }
 
 async function getReferencingDocIds(refId: string): Promise<string[]> {
-  return client.fetch<string[]>('*[references($id)]._id', {id: refId})
+  return rawClient.fetch<string[]>('*[references($id)]._id', {id: refId})
 }
 
 async function uploadImageFile(file: MediaFile): Promise<string> {
@@ -689,7 +691,7 @@ async function getImageAssetsByFilename(filename: string): Promise<ImageAssetDoc
 async function getManagedImageAssets(entity: SyncEntity): Promise<ImageAssetDoc[]> {
   const pattern = `${entity.code}-${entity.slugToken}-*`
   return client.fetch<ImageAssetDoc[]>(
-    '*[_type == "sanity.imageAsset" && defined(originalFilename) && originalFilename match $pattern]{_id, originalFilename}',
+    '*[_type == "sanity.imageAsset" && defined(originalFilename) && originalFilename match $pattern] | order(_updatedAt desc){_id, originalFilename, _updatedAt}',
     {pattern},
   )
 }
@@ -976,11 +978,57 @@ async function processEntity(
   }
 
   const remoteImages = await getManagedImageAssets(entity)
+  const remoteImagesByFilename = new Map<string, ImageAssetDoc[]>()
   for (const image of remoteImages) {
-    if (!image.originalFilename || localImageNames.has(image.originalFilename)) continue
+    const filename = image.originalFilename?.trim()
+    if (!filename) continue
+    const current = remoteImagesByFilename.get(filename) ?? []
+    current.push(image)
+    remoteImagesByFilename.set(filename, current)
+  }
+
+  const duplicateKeepByFilename = new Map<string, string>()
+  const duplicateDeleteByFilename = new Map<string, string[]>()
+  for (const [filename, assets] of remoteImagesByFilename.entries()) {
+    if (!localImageNames.has(filename)) continue
+    if (assets.length <= 1) continue
+    const [keep, ...stale] = assets
+    duplicateKeepByFilename.set(filename, keep._id)
+    duplicateDeleteByFilename.set(
+      filename,
+      stale.map((item) => item._id),
+    )
+  }
+
+  for (const [filename, staleIds] of duplicateDeleteByFilename.entries()) {
+    const keepId = duplicateKeepByFilename.get(filename)
+    if (!keepId || staleIds.length === 0) continue
+    stats.deleted += staleIds.length
+    if (args.dryRun) {
+      console.log(
+        `[dry-run][dedupe][image] filename=${filename} keep=${keepId} delete=${staleIds.join(',')}`,
+      )
+      continue
+    }
+    const allDocIds = new Set(entity.docIds)
+    for (const staleId of staleIds) {
+      const referencingDocIds = await getReferencingDocIds(staleId)
+      for (const docId of referencingDocIds) allDocIds.add(docId)
+    }
+    await replaceRefsInDocs(Array.from(allDocIds), staleIds, keepId, args.dryRun)
+    for (const staleId of staleIds) {
+      await deleteImageAsset(staleId, args.dryRun)
+    }
+    console.log(`[dedupe][image] filename=${filename} keep=${keepId} deleted=${staleIds.length}`)
+  }
+
+  for (const image of remoteImages) {
+    const filename = image.originalFilename?.trim()
+    if (!filename) continue
+    if (localImageNames.has(filename)) continue
     stats.deleted += 1
     if (args.dryRun) {
-      console.log(`[dry-run][delete][image] ${image.originalFilename} id=${image._id}`)
+      console.log(`[dry-run][delete][image] ${filename} id=${image._id}`)
       continue
     }
     const allDocIds = new Set(entity.docIds)
@@ -988,7 +1036,7 @@ async function processEntity(
     for (const docId of referencingDocIds) allDocIds.add(docId)
     await unsetRefsInDocs(Array.from(allDocIds), [image._id], args.dryRun)
     await deleteImageAsset(image._id, args.dryRun)
-    console.log(`[delete][image] ${image.originalFilename} id=${image._id}`)
+    console.log(`[delete][image] ${filename} id=${image._id}`)
   }
 
   const remoteMuxDocs = await getManagedMuxDocs(entity)
