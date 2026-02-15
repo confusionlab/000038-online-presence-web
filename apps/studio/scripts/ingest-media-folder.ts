@@ -47,6 +47,18 @@ type RefObject = {
   _ref?: string
 }
 
+type SanityMutationError = Error & {
+  details?: {
+    type?: string
+    items?: Array<{
+      error?: {
+        type?: string
+        referencingIDs?: string[]
+      }
+    }>
+  }
+}
+
 type Stats = {
   added: number
   replaced: number
@@ -535,19 +547,23 @@ async function discoverLocalEntities(rootAbs: string): Promise<Map<string, Local
   return result
 }
 
-async function fetchDocIdsByEntity(): Promise<Map<string, string[]>> {
-  const docs = await client.fetch<Array<{_id: string; _type: EntityType; slug?: {current?: string}}>>(
-    '*[_type in ["project", "experiment"] && defined(slug.current)]{_id, _type, slug}',
+async function fetchDocIdsByLocalSlugs(localSlugs: string[]): Promise<Map<string, Map<EntityType, string[]>>> {
+  if (localSlugs.length === 0) return new Map()
+
+  const docs = await client.fetch<Array<{_id: string; _type: EntityType; slug: string}>>(
+    '*[_type in ["project", "experiment"] && slug.current in $slugs]{_id, _type, "slug": slug.current}',
+    {slugs: localSlugs},
   )
 
-  const map = new Map<string, string[]>()
+  const map = new Map<string, Map<EntityType, string[]>>()
   for (const doc of docs) {
-    const slug = doc.slug?.current?.trim()
+    const slug = doc.slug.trim()
     if (!slug) continue
-    const key = toEntityKey(doc._type, slug)
-    const current = map.get(key) ?? []
-    current.push(doc._id)
-    map.set(key, current)
+    const byType = map.get(slug) ?? new Map<EntityType, string[]>()
+    const ids = byType.get(doc._type) ?? []
+    ids.push(doc._id)
+    byType.set(doc._type, ids)
+    map.set(slug, byType)
   }
   return map
 }
@@ -648,6 +664,10 @@ async function unsetRefsInDocs(docIds: string[], refIds: string[], dryRun: boole
     await client.patch(docId).unset(unsetPaths).commit({autoGenerateArrayKeys: false})
     console.log(`[unset-refs] doc=${docId} paths=${targetPaths.length}`)
   }
+}
+
+async function getReferencingDocIds(refId: string): Promise<string[]> {
+  return client.fetch<string[]>('*[references($id)]._id', {id: refId})
 }
 
 async function uploadImageFile(file: MediaFile): Promise<string> {
@@ -778,7 +798,26 @@ async function getManagedMuxDocs(entity: SyncEntity): Promise<MuxDoc[]> {
 
 async function deleteImageAsset(docId: string, dryRun: boolean) {
   if (dryRun) return
-  await client.delete(docId)
+  try {
+    await client.delete(docId)
+  } catch (error) {
+    const sanityError = error as SanityMutationError
+    const isRefConflict =
+      sanityError?.details?.type === 'mutationError'
+      && sanityError?.details?.items?.some(
+        (item) => item?.error?.type === 'documentHasExistingReferencesError',
+      )
+    if (!isRefConflict) throw error
+
+    const referencingIds = Array.from(
+      new Set(
+        sanityError.details?.items?.flatMap((item) => item.error?.referencingIDs ?? []) ?? [],
+      ),
+    )
+    console.warn(
+      `[warn][delete][image][skipped] id=${docId} reason=existing-references refs=${referencingIds.join(',') || '-'}`,
+    )
+  }
 }
 
 async function deleteMuxDocAndAsset(mux: Mux | null, doc: MuxDoc, dryRun: boolean) {
@@ -871,7 +910,12 @@ async function processEntity(
         // Never delete the ID returned from this upload step.
         const staleIds = existingIds.filter((oldId) => oldId !== newImageId)
         if (staleIds.length > 0) {
-          await replaceRefsInDocs(entity.docIds, staleIds, newImageId, args.dryRun)
+          const allDocIds = new Set(entity.docIds)
+          for (const staleId of staleIds) {
+            const referencingDocIds = await getReferencingDocIds(staleId)
+            for (const docId of referencingDocIds) allDocIds.add(docId)
+          }
+          await replaceRefsInDocs(Array.from(allDocIds), staleIds, newImageId, args.dryRun)
         }
         for (const oldId of staleIds) {
           await deleteImageAsset(oldId, args.dryRun)
@@ -939,7 +983,10 @@ async function processEntity(
       console.log(`[dry-run][delete][image] ${image.originalFilename} id=${image._id}`)
       continue
     }
-    await unsetRefsInDocs(entity.docIds, [image._id], args.dryRun)
+    const allDocIds = new Set(entity.docIds)
+    const referencingDocIds = await getReferencingDocIds(image._id)
+    for (const docId of referencingDocIds) allDocIds.add(docId)
+    await unsetRefsInDocs(Array.from(allDocIds), [image._id], args.dryRun)
     await deleteImageAsset(image._id, args.dryRun)
     console.log(`[delete][image] ${image.originalFilename} id=${image._id}`)
   }
@@ -972,36 +1019,75 @@ async function main() {
   }
 
   const localMap = await discoverLocalEntities(rootAbs)
-  const docIdMap = await fetchDocIdsByEntity()
+  const localSlugs = Array.from(new Set(Array.from(localMap.values(), (entity) => entity.slug)))
+  const docIdMapBySlug = await fetchDocIdsByLocalSlugs(localSlugs)
   const previousManifest = await readManifest(manifestPath)
   const nextManifestEntries: Record<string, ManifestEntry> = {}
 
-  const allKeys = new Set<string>([...localMap.keys(), ...docIdMap.keys()])
-  if (allKeys.size === 0) {
+  if (localMap.size === 0) {
     console.log(`[done] No entities found under ${rootAbs}/projects or ${rootAbs}/experiments`)
     return
   }
 
   const syncEntities: SyncEntity[] = []
+  const seenSyncTargets = new Set<string>()
   let totalSkippedArchive = 0
 
-  for (const key of allKeys) {
-    const local = localMap.get(key)
-    const [type, slug] = key.split(':') as [EntityType, string]
-    const code = codeForEntityType(type)
-    const slugToken = ensureSlugToken(slug, `entity slug "${slug}"`)
-    const folderAbsPath = path.join(rootAbs, type === 'project' ? 'projects' : 'experiments', slug)
+  for (const local of localMap.values()) {
+    const docsByType = docIdMapBySlug.get(local.slug)
+    if (!docsByType) {
+      totalSkippedArchive += local.skippedArchiveFiles
+      console.log(`[skip][entity] ${local.type}:${local.slug} reason=no-matching-sanity-doc`)
+      continue
+    }
+
+    const localTypeDocs = docsByType.get(local.type)
+    const targetType: EntityType =
+      localTypeDocs && localTypeDocs.length > 0
+        ? local.type
+        : local.type === 'project'
+          ? 'experiment'
+          : 'project'
+    const docIds = docsByType.get(targetType) ?? []
+
+    if (docIds.length === 0) {
+      totalSkippedArchive += local.skippedArchiveFiles
+      console.log(`[skip][entity] ${local.type}:${local.slug} reason=no-matching-sanity-doc`)
+      continue
+    }
+
+    const targetCode = codeForEntityType(targetType)
+    let mediaFiles = local.mediaFiles
+    if (targetType !== local.type) {
+      const recollected = await collectMediaFilesForEntity({
+        code: targetCode,
+        slugToken: local.slugToken,
+        folderAbsPath: local.folderAbsPath,
+      })
+      mediaFiles = recollected.mediaFiles
+    }
 
     const entity: SyncEntity = {
-      type,
-      code,
-      slug,
-      slugToken,
-      folderAbsPath,
-      mediaFiles: local?.mediaFiles ?? [],
-      skippedArchiveFiles: local?.skippedArchiveFiles ?? 0,
-      docIds: docIdMap.get(key) ?? [],
+      type: targetType,
+      code: targetCode,
+      slug: local.slug,
+      slugToken: local.slugToken,
+      folderAbsPath: local.folderAbsPath,
+      mediaFiles,
+      skippedArchiveFiles: local.skippedArchiveFiles,
+      docIds,
     }
+
+    const syncTargetKey = toEntityKey(entity.type, entity.slug)
+    if (seenSyncTargets.has(syncTargetKey)) {
+      totalSkippedArchive += entity.skippedArchiveFiles
+      console.log(
+        `[skip][entity] ${local.type}:${local.slug} reason=duplicate-target target=${syncTargetKey}`,
+      )
+      continue
+    }
+    seenSyncTargets.add(syncTargetKey)
+
     totalSkippedArchive += entity.skippedArchiveFiles
     syncEntities.push(entity)
   }

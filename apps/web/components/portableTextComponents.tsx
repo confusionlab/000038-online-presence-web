@@ -1,5 +1,6 @@
 import {type PortableTextComponents} from "next-sanity";
 
+import {GridBlock} from "@/components/GridBlock";
 import {HorizontalLineSectionInfo} from "@/components/HorizontalLineSectionInfo";
 import {SectionInfo} from "@/components/SectionInfo";
 import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/components/media/types";
@@ -273,6 +274,23 @@ export const portableTextComponents: PortableTextComponents = {
     },
     multimediaComponent: ({value}: {value: MultimediaComponent}) => {
       const items = Array.isArray(value?.items) ? value.items : [];
+      if (value.layout === "gridFrame") {
+        const first = items[0];
+        const centerImage = first && first._type === "mediaImage" ? first : null;
+        return (
+          <GridBlock
+            title={value?.title}
+            topLeftText={value?.gridSlots?.topLeftText}
+            topRightText={value?.gridSlots?.topRightText}
+            bottomLeftText={value?.gridSlots?.bottomLeftText}
+            bottomRightText={value?.gridSlots?.bottomRightText}
+            centerImage={centerImage}
+            centerImageUrl={centerImage?.demoSrc ?? null}
+            centerImageAlt={centerImage?.alt}
+          />
+        );
+      }
+
       if (!items.length) return null;
       const sectionInfo = value.sectionInfo;
       const stickyInfo = value.stickyInfo;

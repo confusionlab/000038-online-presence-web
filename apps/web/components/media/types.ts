@@ -65,9 +65,15 @@ export type MediaItem = MediaImage | MediaVideo;
 
 export type MultimediaComponent = {
   _type: "multimediaComponent";
-  layout?: "carousel" | "grid" | "stickyScroll";
+  layout?: "carousel" | "grid" | "gridFrame" | "stickyScroll";
   title?: string;
   columns?: number;
+  gridSlots?: {
+    topLeftText?: string;
+    topRightText?: string;
+    bottomLeftText?: string;
+    bottomRightText?: string;
+  };
   sectionInfo?: {
     heading?: string;
     tag?: string;

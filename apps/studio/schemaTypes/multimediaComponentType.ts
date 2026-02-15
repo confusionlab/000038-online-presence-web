@@ -5,6 +5,7 @@ import {MultimediaComponentInput} from '../components/MultimediaComponentInput'
 const isGridLayout = (value: {layout?: string} | undefined) => value?.layout === 'grid'
 const isStickyScrollLayout = (value: {layout?: string} | undefined) => value?.layout === 'stickyScroll'
 const isCarouselLayout = (value: {layout?: string} | undefined) => value?.layout === 'carousel'
+const isGridFrameLayout = (value: {layout?: string} | undefined) => value?.layout === 'gridFrame'
 const usesSectionInfo = (value: {layout?: string} | undefined) =>
   isGridLayout(value) || isCarouselLayout(value)
 const normalizeText = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
@@ -28,6 +29,7 @@ export const multimediaComponentType = defineType({
         list: [
           {title: 'Carousel', value: 'carousel'},
           {title: 'Grid', value: 'grid'},
+          {title: 'Grid Frame', value: 'gridFrame'},
           {title: 'Sticky Scroll', value: 'stickyScroll'},
         ],
       },
@@ -38,6 +40,42 @@ export const multimediaComponentType = defineType({
       title: 'Title (Ref Only)',
       type: 'string',
       hidden: ({parent}) => isStickyScrollLayout(parent as {layout?: string} | undefined),
+    }),
+    defineField({
+      name: 'gridSlots',
+      title: 'Grid Corner Text',
+      type: 'object',
+      hidden: ({parent}) => !isGridFrameLayout(parent as {layout?: string} | undefined),
+      fields: [
+        defineField({
+          name: 'topLeftText',
+          title: 'Top Left Text',
+          type: 'string',
+          initialValue: 'Type',
+          validation: (rule) => rule.required(),
+        }),
+        defineField({
+          name: 'topRightText',
+          title: 'Top Right Text',
+          type: 'string',
+          initialValue: 'Ver. 01',
+          validation: (rule) => rule.required(),
+        }),
+        defineField({
+          name: 'bottomLeftText',
+          title: 'Bottom Left Text',
+          type: 'string',
+          initialValue: 'Confusion',
+          validation: (rule) => rule.required(),
+        }),
+        defineField({
+          name: 'bottomRightText',
+          title: 'Bottom Right Text',
+          type: 'string',
+          initialValue: 'Lab',
+          validation: (rule) => rule.required(),
+        }),
+      ],
     }),
     defineField({
       name: 'columns',
@@ -152,7 +190,16 @@ export const multimediaComponentType = defineType({
       type: 'array',
       of: [{type: 'mediaImage'}, {type: 'mediaVideo'}],
       validation: (rule) =>
-        rule.required().custom((value) => {
+        rule.custom((value, context) => {
+          if (isGridFrameLayout(context.parent as {layout?: string} | undefined)) {
+            if (!Array.isArray(value) || value.length !== 1) {
+              return 'Grid Frame requires exactly 1 item'
+            }
+            const first = value[0] as {_type?: string} | undefined
+            return first?._type === 'mediaImage'
+              ? true
+              : 'Grid Frame only supports 1 image item'
+          }
           const count = Array.isArray(value) ? value.length : 0
           return count >= 1 ? true : 'Multimedia requires at least 1 item'
         }),
@@ -171,6 +218,10 @@ export const multimediaComponentType = defineType({
       title: 'title',
       stickyTitle: 'stickyInfo.title',
       stickyBody: 'stickyInfo.body',
+      gridTopLeft: 'gridSlots.topLeftText',
+      gridTopRight: 'gridSlots.topRightText',
+      gridBottomLeft: 'gridSlots.bottomLeftText',
+      gridBottomRight: 'gridSlots.bottomRightText',
       sectionHeading: 'sectionInfo.heading',
       sectionBody: 'sectionInfo.body',
       columns: 'columns',
@@ -181,18 +232,27 @@ export const multimediaComponentType = defineType({
       const label =
         selection.layout === 'grid'
           ? 'Grid'
+          : selection.layout === 'gridFrame'
+            ? 'Grid Frame'
           : selection.layout === 'stickyScroll'
             ? 'Sticky Scroll'
             : 'Carousel'
       const resolvedTitle =
         selection.layout === 'stickyScroll'
           ? selection.stickyTitle || selection.title
+          : selection.layout === 'gridFrame'
+            ? selection.title
           : selection.layout === 'grid' || selection.layout === 'carousel'
             ? selection.sectionHeading || selection.title
             : selection.title
       const resolvedBody =
         selection.layout === 'stickyScroll'
           ? selection.stickyBody
+          : selection.layout === 'gridFrame'
+            ? [selection.gridTopLeft, selection.gridTopRight, selection.gridBottomLeft, selection.gridBottomRight]
+                .map((entry) => normalizeText(entry))
+                .filter(Boolean)
+                .join(' | ')
           : selection.layout === 'grid' || selection.layout === 'carousel'
             ? selection.sectionBody
             : null

@@ -36,6 +36,25 @@ const portableTextDemoBody = [
   },
   {
     _type: "multimediaComponent",
+    _key: "grid-component",
+    layout: "gridFrame",
+    title: "Confusion Lab",
+    gridSlots: {
+      topLeftText: "Type",
+      topRightText: "Ver. 01",
+      bottomLeftText: "ConFusion",
+      bottomRightText: "Lab",
+    },
+    items: [
+      {
+        _type: "mediaImage",
+        demoSrc: "/watercolor/map.png",
+        alt: "Grid center placeholder",
+      },
+    ],
+  },
+  {
+    _type: "multimediaComponent",
     _key: "carousel-mixed",
     layout: "carousel",
     title: "Carousel Layout (Mixed Media)",
