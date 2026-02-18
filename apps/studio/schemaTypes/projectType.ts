@@ -19,8 +19,8 @@ export const projectType = defineType({
     }),
     defineField({
       name: 'publishedAt',
-      type: 'datetime',
-      initialValue: () => new Date().toISOString(),
+      type: 'date',
+      initialValue: () => new Date().toISOString().slice(0, 10),
       validation: (rule) => rule.required(),
     }),
     defineField({
