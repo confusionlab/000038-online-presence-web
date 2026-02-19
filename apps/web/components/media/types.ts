@@ -177,6 +177,12 @@ export const resolveMuxStaticMp4Url = (item: MediaVideo) => {
   return muxStaticMp4UrlForPlaybackId(playbackId, first.name);
 };
 
+export const resolveVideoDurationSeconds = (item: MediaVideo) => {
+  const duration = item.video?.asset?.data?.duration;
+  if (!Number.isFinite(duration) || (duration ?? 0) <= 0) return null;
+  return Number(duration);
+};
+
 export const getMediaVideoAspectRatio = (item: MediaVideo) => {
   const ratio = item.video?.asset?.data?.aspect_ratio;
   if (typeof ratio !== "string") return null;
