@@ -58,12 +58,14 @@ export const experimentType = defineType({
       rows: 4,
     }),
     defineField({
-      name: 'failure',
+      name: 'challenges',
+      title: 'Challenges',
       type: 'text',
       rows: 4,
     }),
     defineField({
-      name: 'lesson',
+      name: 'lessons',
+      title: 'Lessons',
       type: 'text',
       rows: 4,
     }),

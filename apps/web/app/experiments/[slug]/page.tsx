@@ -21,7 +21,9 @@ const EXPERIMENTS_QUERY = `*[
   "tagTitles": tags[]->title,
   tag,
   attempt,
+  challenges,
   failure,
+  lessons,
   lesson
 }`;
 
@@ -33,7 +35,9 @@ type RawExperiment = {
   tagTitles?: string[] | null;
   tag?: string | null;
   attempt?: string | null;
+  challenges?: string | null;
   failure?: string | null;
+  lessons?: string | null;
   lesson?: string | null;
 };
 
@@ -44,8 +48,8 @@ type ExperimentListItem = {
   date: string;
   tag: string;
   attempt: string;
-  failure: string;
-  lesson: string;
+  challenges: string;
+  lessons: string;
 };
 
 const cleanText = (value?: string | null, fallback = '') => {
@@ -84,8 +88,8 @@ const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailP
   date: formatDate(item.date),
   tag: item.tag,
   attempt: item.attempt,
-  failure: item.failure,
-  lesson: item.lesson,
+  challenges: item.challenges,
+  lessons: item.lessons,
 });
 
 export default async function ExperimentPage({
@@ -116,8 +120,8 @@ export default async function ExperimentPage({
         date: nextDate,
         tag: normalizeTags(experiment.tagTitles, experiment.tag),
         attempt: cleanText(experiment.attempt, '-'),
-        failure: cleanText(experiment.failure, '-'),
-        lesson: cleanText(experiment.lesson, '-'),
+        challenges: cleanText(experiment.challenges ?? experiment.failure, '-'),
+        lessons: cleanText(experiment.lessons ?? experiment.lesson, '-'),
       },
     ];
   });

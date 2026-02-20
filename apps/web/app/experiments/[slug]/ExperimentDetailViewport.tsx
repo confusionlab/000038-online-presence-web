@@ -17,8 +17,8 @@ type ExperimentDetailPanelItem = {
   date: string;
   tag: string;
   attempt: string;
-  failure: string;
-  lesson: string;
+  challenges: string;
+  lessons: string;
 };
 
 type ExperimentDetailViewportProps = {
@@ -31,7 +31,7 @@ type ExperimentDetailViewportProps = {
 
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
 type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
-type TypedField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'failure' | 'lesson';
+type TypedField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'challenges' | 'lessons';
 type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
   nameChars: HTMLElement[];
@@ -351,8 +351,8 @@ function ExperimentColumn({
 
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
-            tag={<TypedText value="FAILURE" id={`${item.slug}-${panelKey}-failure-tag`} field="failure" kind="tag" />}
-            body={<TypedText value={toDisplayText(item.failure)} id={`${item.slug}-${panelKey}-failure`} field="failure" />}
+            tag={<TypedText value="CHALLENGES" id={`${item.slug}-${panelKey}-challenges-tag`} field="challenges" kind="tag" />}
+            body={<TypedText value={toDisplayText(item.challenges)} id={`${item.slug}-${panelKey}-challenges`} field="challenges" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
           />
@@ -360,8 +360,8 @@ function ExperimentColumn({
 
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
-            tag={<TypedText value="LESSON" id={`${item.slug}-${panelKey}-lesson-tag`} field="lesson" kind="tag" />}
-            body={<TypedText value={toDisplayText(item.lesson)} id={`${item.slug}-${panelKey}-lesson`} field="lesson" />}
+            tag={<TypedText value="LESSONS" id={`${item.slug}-${panelKey}-lessons-tag`} field="lessons" kind="tag" />}
+            body={<TypedText value={toDisplayText(item.lessons)} id={`${item.slug}-${panelKey}-lessons`} field="lessons" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
           />
