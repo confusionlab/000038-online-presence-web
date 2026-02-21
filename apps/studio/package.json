@@ -11,6 +11,7 @@
     "deploy": "sanity deploy",
     "deploy-graphql": "sanity graphql deploy",
     "ingest:media": "sanity exec scripts/ingest-media-folder.ts",
+    "populate:folders": "sanity exec scripts/populate-media-folders.ts",
     "backfill:media:a11y:dry": "sanity exec scripts/backfill-media-accessibility.ts -- --dry-run",
     "backfill:media:a11y:write": "sanity exec scripts/backfill-media-accessibility.ts -- --write"
   },

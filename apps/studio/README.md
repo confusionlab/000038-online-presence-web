@@ -24,7 +24,7 @@ The Studio expects these values from root `.env`:
 - `SANITY_API_TOKEN` (write token for ingest/backfill scripts)
 - `MUX_TOKEN_ID` (for automated video ingest)
 - `MUX_TOKEN_SECRET` (for automated video ingest)
-- `MEDIA_INGEST_ROOT` (optional default root path for `pnpm media:ingest`)
+- `MEDIA_INGEST_ROOT` (optional default root path for `pnpm media:ingest` and `pnpm populate-folders`)
 
 ## Run
 
@@ -123,6 +123,28 @@ Health check (read-only remote verification):
 
 ```bash
 pnpm media:ingest:health
+```
+
+## Populate Missing Media Folders
+
+Create missing local media folders from Sanity `project` and `experiment` docs (including drafts), without deleting anything:
+
+```bash
+pnpm populate-folders
+```
+
+Behavior:
+- uses `MEDIA_INGEST_ROOT` (or `--root`) as the media root
+- reads Sanity with `raw` perspective so draft docs are included
+- deduplicates draft/published docs by `type + slug`
+- creates missing `<root>/projects/<slug>` and `<root>/experiments/<slug>` folders
+- ensures each target folder has an `archive/` subfolder
+- never deletes folders
+
+Dry run:
+
+```bash
+pnpm populate-folders -- --dry-run
 ```
 
 ## Accessibility Backfill

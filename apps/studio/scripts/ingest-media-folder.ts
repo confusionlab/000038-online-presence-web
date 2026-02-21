@@ -552,7 +552,7 @@ async function discoverLocalEntities(rootAbs: string): Promise<Map<string, Local
 async function fetchDocIdsByLocalSlugs(localSlugs: string[]): Promise<Map<string, Map<EntityType, string[]>>> {
   if (localSlugs.length === 0) return new Map()
 
-  const docs = await client.fetch<Array<{_id: string; _type: EntityType; slug: string}>>(
+  const docs = await rawClient.fetch<Array<{_id: string; _type: EntityType; slug: string}>>(
     '*[_type in ["project", "experiment"] && slug.current in $slugs]{_id, _type, "slug": slug.current}',
     {slugs: localSlugs},
   )
@@ -563,7 +563,7 @@ async function fetchDocIdsByLocalSlugs(localSlugs: string[]): Promise<Map<string
     if (!slug) continue
     const byType = map.get(slug) ?? new Map<EntityType, string[]>()
     const ids = byType.get(doc._type) ?? []
-    ids.push(doc._id)
+    if (!ids.includes(doc._id)) ids.push(doc._id)
     byType.set(doc._type, ids)
     map.set(slug, byType)
   }
