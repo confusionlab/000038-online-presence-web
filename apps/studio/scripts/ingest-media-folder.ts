@@ -16,6 +16,8 @@ type Args = {
   force: boolean
   verifyRemote: boolean
   healthCheck: boolean
+  projectSlug: string | null
+  experimentSlug: string | null
 }
 
 type MediaFile = {
@@ -222,6 +224,8 @@ Options:
   --force             Reupload all local media and refresh manifest entries
   --verify-remote     Verify remote canonical media/doc exists before skip (slower)
   --health-check      Read-only remote verification (equivalent to --dry-run --verify-remote)
+  --project-slug <s>  Ingest only this project slug
+  --experiment-slug <s> Ingest only this experiment slug
 `)
 }
 
@@ -231,6 +235,8 @@ function parseArgs(argv: string[]): Args {
   let force = false
   let verifyRemote = false
   let healthCheck = false
+  let projectSlug: string | null = null
+  let experimentSlug: string | null = null
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -265,10 +271,26 @@ function parseArgs(argv: string[]): Args {
       i += 1
       continue
     }
+    if (arg === '--project-slug') {
+      if (!next) throw new Error('Missing value for --project-slug')
+      const slug = next.trim()
+      if (!slug) throw new Error('Empty value for --project-slug')
+      projectSlug = slug
+      i += 1
+      continue
+    }
+    if (arg === '--experiment-slug') {
+      if (!next) throw new Error('Missing value for --experiment-slug')
+      const slug = next.trim()
+      if (!slug) throw new Error('Empty value for --experiment-slug')
+      experimentSlug = slug
+      i += 1
+      continue
+    }
     throw new Error(`Unknown argument: ${arg}`)
   }
 
-  return {root, dryRun, force, verifyRemote, healthCheck}
+  return {root, dryRun, force, verifyRemote, healthCheck, projectSlug, experimentSlug}
 }
 
 function codeForEntityType(type: EntityType): EntityCode {
@@ -547,6 +569,36 @@ async function discoverLocalEntities(rootAbs: string): Promise<Map<string, Local
   }
 
   return result
+}
+
+function filterLocalEntities(localMap: Map<string, LocalEntity>, args: Args): Map<string, LocalEntity> {
+  if (!args.projectSlug && !args.experimentSlug) return localMap
+
+  const filtered = new Map<string, LocalEntity>()
+  for (const entity of localMap.values()) {
+    if (entity.type === 'project' && args.projectSlug && entity.slug !== args.projectSlug) continue
+    if (entity.type === 'experiment' && args.experimentSlug && entity.slug !== args.experimentSlug) continue
+    if (entity.type === 'project' && !args.projectSlug && args.experimentSlug) continue
+    if (entity.type === 'experiment' && !args.experimentSlug && args.projectSlug) continue
+    filtered.set(toEntityKey(entity.type, entity.slug), entity)
+  }
+  return filtered
+}
+
+function stripManifestEntriesForEntity(
+  entries: Record<string, ManifestEntry>,
+  entity: {type: EntityType; slug: string; code: EntityCode; slugToken: string},
+) {
+  const keyPrefix = `${entity.code}-${entity.slugToken}-`
+  for (const [key, entry] of Object.entries(entries)) {
+    if (entry.entityType === entity.type && entry.entitySlug === entity.slug) {
+      delete entries[key]
+      continue
+    }
+    if (key.startsWith(keyPrefix)) {
+      delete entries[key]
+    }
+  }
 }
 
 async function fetchDocIdsByLocalSlugs(localSlugs: string[]): Promise<Map<string, Map<EntityType, string[]>>> {
@@ -1080,11 +1132,12 @@ async function main() {
     throw new Error('SANITY_API_TOKEN is required for write mode')
   }
 
-  const localMap = await discoverLocalEntities(rootAbs)
+  const discoveredLocalMap = await discoverLocalEntities(rootAbs)
+  const localMap = filterLocalEntities(discoveredLocalMap, args)
   const localSlugs = Array.from(new Set(Array.from(localMap.values(), (entity) => entity.slug)))
   const docIdMapBySlug = await fetchDocIdsByLocalSlugs(localSlugs)
   const previousManifest = await readManifest(manifestPath)
-  const nextManifestEntries: Record<string, ManifestEntry> = {}
+  const nextManifestEntries: Record<string, ManifestEntry> = {...previousManifest.entries}
 
   if (localMap.size === 0) {
     console.log(`[done] No entities found under ${rootAbs}/projects or ${rootAbs}/experiments`)
@@ -1181,9 +1234,10 @@ async function main() {
   }
 
   console.log(
-    `[start] root=${rootAbs} dryRun=${args.dryRun} force=${args.force} verifyRemote=${args.verifyRemote} healthCheck=${args.healthCheck} manifest=${manifestPath}`,
+    `[start] root=${rootAbs} dryRun=${args.dryRun} force=${args.force} verifyRemote=${args.verifyRemote} healthCheck=${args.healthCheck} projectSlug=${args.projectSlug ?? '-'} experimentSlug=${args.experimentSlug ?? '-'} manifest=${manifestPath}`,
   )
   for (const entity of syncEntities.sort((a, b) => `${a.type}:${a.slug}`.localeCompare(`${b.type}:${b.slug}`))) {
+    stripManifestEntriesForEntity(nextManifestEntries, entity)
     await processEntity(entity, args, mux, stats, previousManifest.entries, nextManifestEntries)
   }
 

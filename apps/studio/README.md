@@ -119,6 +119,18 @@ Verify remote canonical media/doc existence before skipping unchanged files:
 pnpm media:ingest -- --verify-remote
 ```
 
+Ingest only one project slug:
+
+```bash
+pnpm media:ingest -- --project-slug chessmith
+```
+
+Ingest only one experiment slug:
+
+```bash
+pnpm media:ingest -- --experiment-slug my-experiment
+```
+
 Health check (read-only remote verification):
 
 ```bash
