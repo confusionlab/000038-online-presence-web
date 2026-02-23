@@ -21,13 +21,26 @@ function createKey(): string {
 export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
   const {value, onChange, renderDefault} = props
   const client = useClient({apiVersion: API_VERSION})
+  const documentTypeValue = useFormValue(['_type'])
   const slugValue = useFormValue(['slug', 'current'])
 
+  const documentType = typeof documentTypeValue === 'string' ? documentTypeValue : null
   const slug = typeof slugValue === 'string' ? slugValue.trim() : ''
+  const syncTarget: {code: 'pr' | 'ex'; label: string} | null =
+    documentType === 'project'
+      ? {code: 'pr', label: 'Project'}
+      : documentType === 'experiment'
+        ? {code: 'ex', label: 'Experiment'}
+        : null
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
   const runSyncAll = async () => {
+    if (!syncTarget) {
+      setMessage('Sync is only available for project and experiment documents')
+      return
+    }
+
     if (!slug) {
       setMessage('Save a slug first, then run sync')
       return
@@ -45,7 +58,7 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
     setMessage(null)
 
     try {
-      const candidates = await fetchManagedCandidatesForEntity(client, 'pr', slugToken)
+      const candidates = await fetchManagedCandidatesForEntity(client, syncTarget.code, slugToken)
       const byFolder = groupCandidatesByFolderKey(candidates)
       if (byFolder.size === 0) {
         setMessage('No managed media found for this slug')
@@ -128,14 +141,7 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
   return (
     <Stack space={4}>
       <Card border padding={3} radius={2} tone="transparent">
-        <Flex align="center" justify="space-between" gap={3}>
-          <Box>
-            <Text size={1}>Project-wide multimedia sync</Text>
-            <Text muted size={1}>
-              Generates/resyncs multimedia components by folder key. Appends only missing items and
-              never removes existing components/items.
-            </Text>
-          </Box>
+        <Flex align="center" justify="flex-end" gap={3}>
           <Button
             mode="ghost"
             text={loading ? 'Syncing...' : 'Generate/Resync All Components'}
