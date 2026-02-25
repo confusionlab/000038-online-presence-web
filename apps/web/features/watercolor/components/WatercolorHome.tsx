@@ -16,8 +16,8 @@ interface MenuItem {
 
 const MENU_ITEMS: MenuItem[] = [
   { index: '(01)', label: 'Manifesto', href: '/manifesto' },
-  { index: '(02)', label: 'Experiments', href: '/experiments' },
-  { index: '(03)', label: 'Projects', href: '/projects' },
+  { index: '(02)', label: 'Projects', href: '/projects' },
+  { index: '(03)', label: 'Experiments', href: '/experiments' },
   { index: '(04)', label: 'Collaborate', href: '/collaborate' },
 ];
 

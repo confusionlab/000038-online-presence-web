@@ -177,7 +177,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const previewModeRef = useRef<"none" | "enter" | "instant">("none");
   const previewPhaseRef = useRef<PreviewPhase>("hidden");
   const previewTitleContainerRef = useRef<HTMLDivElement | null>(null);
-  const previewTitleRef = useRef<HTMLSpanElement | null>(null);
+  const previewTitleRef = useRef<HTMLHeadingElement | null>(null);
   const dateMetaMeasureRef = useRef<HTMLDivElement | null>(null);
   const [previewMetaHeight, setPreviewMetaHeight] = useState(0);
   const projectsTitle = "Projects";
@@ -591,7 +591,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
             {previewProject ? (
               <div ref={previewRootRef} className="h-full w-full overflow-hidden">
                 <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
-                  <ApothecarySlot direction="col" width="30%" className="overflow-hidden">
+                  <ApothecarySlot direction="col" width="26%" className="overflow-hidden">
                     <ApothecarySlot
                       direction="row"
                       className="overflow-hidden"
@@ -630,14 +630,12 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         ref={previewTitleContainerRef}
                         className="flex h-full w-full items-center justify-center overflow-visible"
                       >
-                        <h2 className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
-                          <span
-                            ref={previewTitleRef}
-                            data-project-preview-text
-                            className="inline-block"
-                          >
-                            {previewProject.title}
-                          </span>
+                        <h2
+                          ref={previewTitleRef}
+                          data-project-preview-text
+                          className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]"
+                        >
+                          {previewProject.title}
                         </h2>
                       </div>
                     </ApothecarySlot>

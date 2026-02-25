@@ -30,6 +30,14 @@ type MediaFile = {
   muxDocId: string
 }
 
+type PosterFile = {
+  absPath: string
+  relPath: string
+  ext: string
+  manifestKey: string
+  canonicalFilename: string
+}
+
 type LocalEntity = {
   type: EntityType
   code: EntityCode
@@ -37,6 +45,7 @@ type LocalEntity = {
   slugToken: string
   folderAbsPath: string
   mediaFiles: MediaFile[]
+  posterFile: PosterFile | null
   skippedArchiveFiles: number
 }
 
@@ -82,6 +91,12 @@ type ImageAssetDoc = {
   _updatedAt?: string
 }
 
+type FileAssetDoc = {
+  _id: string
+  originalFilename?: string
+  _updatedAt?: string
+}
+
 type ManifestEntry = {
   hash: string
   kind: 'image' | 'video'
@@ -101,6 +116,8 @@ type ManifestData = {
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tif', '.tiff'])
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.m4v', '.webm', '.avi', '.mkv'])
+const ROOT_POSTER_EXTS = new Set(['.png', '.jpeg', '.jpg', '.webp'])
+const ROOT_POSTER_EXT_PRIORITY = ['.png', '.jpeg', '.jpg', '.webp']
 
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
   '.jpg': 'image/jpeg',
@@ -206,6 +223,8 @@ Folder layout:
 
 Naming policy:
   - Local original filename is ignored for canonical naming, except for alphabetical ordering.
+  - Root-level poster image is optional: use project.png / project.jpeg / project.jpg / project.webp.
+  - Root-level poster image is synced to document-level image for both project + experiment docs.
   - Index is derived from alphabetical file order inside each folder level.
   - Any folder named "archive" is excluded from ingest and treated as deleted remotely.
   - Root manifest "hash-manifest.json" tracks file hashes for incremental uploads.
@@ -461,13 +480,63 @@ async function countMediaFilesRecursively(dir: string): Promise<number> {
 }
 
 async function collectMediaFilesForEntity(entity: {
+  type: EntityType
   code: EntityCode
+  slug: string
   slugToken: string
   folderAbsPath: string
-}): Promise<{mediaFiles: MediaFile[]; skippedArchiveFiles: number}> {
+}): Promise<{mediaFiles: MediaFile[]; posterFile: PosterFile | null; skippedArchiveFiles: number}> {
   const mediaFiles: MediaFile[] = []
+  let posterFile: PosterFile | null = null
   let skippedArchiveFiles = 0
   const seenCanonicalFilenames = new Set<string>()
+  const ignoredAbsPaths = new Set<string>()
+
+  const topEntries = await fs.readdir(entity.folderAbsPath, {withFileTypes: true}).catch(() => [])
+  const posterCandidates = topEntries
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const ext = extOf(entry.name)
+      const base = path.basename(entry.name, ext).toLowerCase()
+      if (base !== 'project' || !ROOT_POSTER_EXTS.has(ext)) return null
+      const priority = ROOT_POSTER_EXT_PRIORITY.indexOf(ext)
+      const sortPriority = priority === -1 ? Number.MAX_SAFE_INTEGER : priority
+      return {
+        absPath: path.join(entity.folderAbsPath, entry.name),
+        relPath: entry.name,
+        ext,
+        sortPriority,
+      }
+    })
+    .filter(
+      (
+        candidate,
+      ): candidate is {absPath: string; relPath: string; ext: string; sortPriority: number} =>
+        Boolean(candidate),
+    )
+    .sort((a, b) => {
+      if (a.sortPriority !== b.sortPriority) return a.sortPriority - b.sortPriority
+      return a.relPath.localeCompare(b.relPath)
+    })
+
+  const selectedPoster = posterCandidates[0] ?? null
+  if (selectedPoster) {
+    ignoredAbsPaths.add(selectedPoster.absPath)
+    const posterBase = `poster-${entity.code}-${entity.slugToken}`
+    posterFile = {
+      absPath: selectedPoster.absPath,
+      relPath: selectedPoster.relPath,
+      ext: selectedPoster.ext,
+      manifestKey: `${posterBase}`,
+      canonicalFilename: `${posterBase}${selectedPoster.ext}`,
+    }
+    if (posterCandidates.length > 1) {
+      const ignoredList = posterCandidates.slice(1).map((item) => item.relPath).join(', ')
+      console.warn(
+        `[warn][poster] ${entity.type}:${entity.slug} found multiple root project.* images, using ${selectedPoster.relPath}, ignoring ${ignoredList}`,
+      )
+    }
+  }
 
   const walk = async (currentDir: string, subpathTokens: string[]) => {
     const entries = await fs.readdir(currentDir, {withFileTypes: true})
@@ -477,6 +546,7 @@ async function collectMediaFilesForEntity(entity: {
     const mediaInCurrentDir = files
       .map((entry) => {
         const absPath = path.join(currentDir, entry.name)
+        if (ignoredAbsPaths.has(absPath)) return null
         const ext = extOf(absPath)
         const kind = kindForExt(ext)
         return kind ? {entry, absPath, ext, kind} : null
@@ -525,7 +595,7 @@ async function collectMediaFilesForEntity(entity: {
     await walk(entity.folderAbsPath, [])
   }
 
-  return {mediaFiles, skippedArchiveFiles}
+  return {mediaFiles, posterFile, skippedArchiveFiles}
 }
 
 async function discoverLocalEntities(rootAbs: string): Promise<Map<string, LocalEntity>> {
@@ -550,8 +620,10 @@ async function discoverLocalEntities(rootAbs: string): Promise<Map<string, Local
       const code = codeForEntityType(container.type)
       const slugToken = ensureSlugToken(slug, `slug folder in ${containerAbs}`)
       const folderAbsPath = path.join(containerAbs, slug)
-      const {mediaFiles, skippedArchiveFiles} = await collectMediaFilesForEntity({
+      const {mediaFiles, posterFile, skippedArchiveFiles} = await collectMediaFilesForEntity({
+        type: container.type,
         code,
+        slug,
         slugToken,
         folderAbsPath,
       })
@@ -563,6 +635,7 @@ async function discoverLocalEntities(rootAbs: string): Promise<Map<string, Local
         slugToken,
         folderAbsPath,
         mediaFiles,
+        posterFile,
         skippedArchiveFiles,
       })
     }
@@ -733,10 +806,42 @@ async function uploadImageFile(file: MediaFile): Promise<string> {
   return uploaded._id
 }
 
+async function uploadImageAsset(absPath: string, ext: string, filename: string): Promise<string> {
+  const contentType = IMAGE_MIME_BY_EXT[ext] ?? 'application/octet-stream'
+  const uploaded = await client.assets.upload('image', createReadStream(absPath), {
+    filename,
+    contentType,
+  })
+  return uploaded._id
+}
+
+async function uploadFileAsset(absPath: string, ext: string, filename: string): Promise<string> {
+  const contentType = IMAGE_MIME_BY_EXT[ext] ?? 'application/octet-stream'
+  const uploaded = await client.assets.upload('file', createReadStream(absPath), {
+    filename,
+    contentType,
+  })
+  return uploaded._id
+}
+
 async function getImageAssetsByFilename(filename: string): Promise<ImageAssetDoc[]> {
   return client.fetch<ImageAssetDoc[]>(
     '*[_type == "sanity.imageAsset" && originalFilename == $filename]{_id, originalFilename}',
     {filename},
+  )
+}
+
+async function getImageAssetsByFilenamePattern(pattern: string): Promise<ImageAssetDoc[]> {
+  return client.fetch<ImageAssetDoc[]>(
+    '*[_type == "sanity.imageAsset" && defined(originalFilename) && originalFilename match $pattern] | order(_updatedAt desc){_id, originalFilename, _updatedAt}',
+    {pattern},
+  )
+}
+
+async function getFileAssetsByFilenamePattern(pattern: string): Promise<FileAssetDoc[]> {
+  return client.fetch<FileAssetDoc[]>(
+    '*[_type == "sanity.fileAsset" && defined(originalFilename) && originalFilename match $pattern] | order(_updatedAt desc){_id, originalFilename, _updatedAt}',
+    {pattern},
   )
 }
 
@@ -850,7 +955,7 @@ async function getManagedMuxDocs(entity: SyncEntity): Promise<MuxDoc[]> {
   )
 }
 
-async function deleteImageAsset(docId: string, dryRun: boolean) {
+async function deleteAssetDoc(docId: string, dryRun: boolean, kind: 'image' | 'file') {
   if (dryRun) return
   try {
     await client.delete(docId)
@@ -869,9 +974,185 @@ async function deleteImageAsset(docId: string, dryRun: boolean) {
       ),
     )
     console.warn(
-      `[warn][delete][image][skipped] id=${docId} reason=existing-references refs=${referencingIds.join(',') || '-'}`,
+      `[warn][delete][${kind}][skipped] id=${docId} reason=existing-references refs=${referencingIds.join(',') || '-'}`,
     )
   }
+}
+
+async function deleteImageAsset(docId: string, dryRun: boolean) {
+  await deleteAssetDoc(docId, dryRun, 'image')
+}
+
+async function deleteFileAsset(docId: string, dryRun: boolean) {
+  await deleteAssetDoc(docId, dryRun, 'file')
+}
+
+async function setEntityPosterRef(entity: SyncEntity, assetId: string, dryRun: boolean) {
+  if (entity.docIds.length === 0) return
+  const docs = await rawClient.fetch<Array<{_id: string; posterRef?: string | null}>>(
+    '*[_id in $ids]{_id, "posterRef": image.asset._ref}',
+    {ids: entity.docIds},
+  )
+  const docsNeedingUpdate = docs
+    .filter((doc) => doc.posterRef !== assetId)
+    .map((doc) => doc._id)
+  if (docsNeedingUpdate.length === 0) return
+
+  const fieldValue =
+    entity.type === 'project'
+      ? ({_type: 'image', asset: {_type: 'reference', _ref: assetId}} as const)
+      : ({_type: 'file', asset: {_type: 'reference', _ref: assetId}} as const)
+
+  for (const docId of docsNeedingUpdate) {
+    if (dryRun) {
+      console.log(`[dry-run][poster][set-ref] doc=${docId} asset=${assetId}`)
+      continue
+    }
+    await client.patch(docId).set({image: fieldValue}).commit({autoGenerateArrayKeys: false})
+    console.log(`[poster][set-ref] doc=${docId} asset=${assetId}`)
+  }
+}
+
+async function unsetEntityPosterRefs(docIds: string[], dryRun: boolean) {
+  for (const docId of docIds) {
+    if (dryRun) {
+      console.log(`[dry-run][poster][unset-ref] doc=${docId}`)
+      continue
+    }
+    await client.patch(docId).unset(['image']).commit({autoGenerateArrayKeys: false})
+    console.log(`[poster][unset-ref] doc=${docId}`)
+  }
+}
+
+async function syncEntityPoster(
+  entity: SyncEntity,
+  args: Args,
+  stats: Stats,
+  prevManifestEntries: Record<string, ManifestEntry>,
+  nextManifestEntries: Record<string, ManifestEntry>,
+) {
+  const posterPattern = `poster-${entity.code}-${entity.slugToken}.*`
+  const previousPosterEntry = entity.posterFile ? prevManifestEntries[entity.posterFile.manifestKey] : null
+
+  if (!entity.posterFile) {
+    const managedAssets =
+      entity.type === 'project'
+        ? await getImageAssetsByFilenamePattern(posterPattern)
+        : await getFileAssetsByFilenamePattern(posterPattern)
+
+    if (managedAssets.length === 0) return
+
+    const managedIds = managedAssets.map((asset) => asset._id)
+    stats.deleted += managedIds.length
+    if (args.dryRun) {
+      console.log(
+        `[dry-run][poster][delete] ${entity.type}:${entity.slug} assets=${managedIds.join(',')}`,
+      )
+      return
+    }
+
+    for (const managedId of managedIds) {
+      const referencingDocIds = await getReferencingDocIds(managedId)
+      if (referencingDocIds.length > 0) {
+        await unsetRefsInDocs(Array.from(new Set(referencingDocIds)), [managedId], args.dryRun)
+      }
+      if (entity.type === 'project') await deleteImageAsset(managedId, args.dryRun)
+      else await deleteFileAsset(managedId, args.dryRun)
+    }
+    console.log(`[poster][delete] ${entity.type}:${entity.slug} assets=${managedIds.length}`)
+    return
+  }
+
+  const posterFile = entity.posterFile
+  const fileStat = await fs.stat(posterFile.absPath)
+  const fileHash = await computeFileHash(posterFile.absPath)
+  const hashUnchanged = Boolean(
+    previousPosterEntry && previousPosterEntry.hash === fileHash && previousPosterEntry.kind === 'image',
+  )
+  const nextManifestEntry: ManifestEntry = {
+    hash: fileHash,
+    kind: 'image',
+    relPath: posterFile.relPath,
+    entityType: entity.type,
+    entitySlug: entity.slug,
+    size: fileStat.size,
+    mtimeMs: fileStat.mtimeMs,
+    updatedAt: new Date().toISOString(),
+  }
+
+  const managedAssets =
+    entity.type === 'project'
+      ? await getImageAssetsByFilenamePattern(posterPattern)
+      : await getFileAssetsByFilenamePattern(posterPattern)
+
+  const exactAssets = managedAssets.filter((asset) => asset.originalFilename === posterFile.canonicalFilename)
+  const targetExistingId = exactAssets[0]?._id ?? null
+  const shouldUpload = args.force || !hashUnchanged || !targetExistingId
+  const hadExisting = managedAssets.length > 0
+
+  let targetAssetId = targetExistingId
+  if (!shouldUpload) {
+    stats.unchanged += 1
+    console.log(`[skip][poster][unchanged] ${entity.type}:${entity.slug} file=${posterFile.relPath}`)
+  } else {
+    if (hadExisting) stats.replaced += 1
+    else stats.added += 1
+
+    if (args.dryRun) {
+      console.log(
+        `[dry-run][poster][${hadExisting ? 'replace' : 'add'}] ${entity.type}:${entity.slug} ${posterFile.relPath} -> ${posterFile.canonicalFilename}`,
+      )
+    } else {
+      const uploadedId =
+        entity.type === 'project'
+          ? await uploadImageAsset(posterFile.absPath, posterFile.ext, posterFile.canonicalFilename)
+          : await uploadFileAsset(posterFile.absPath, posterFile.ext, posterFile.canonicalFilename)
+      targetAssetId = uploadedId
+      console.log(
+        `[upload][poster][${hadExisting ? 'replace' : 'add'}] ${entity.type}:${entity.slug} ${posterFile.relPath} -> ${posterFile.canonicalFilename} id=${uploadedId}`,
+      )
+    }
+  }
+
+  if (targetAssetId) {
+    await setEntityPosterRef(entity, targetAssetId, args.dryRun)
+  }
+
+  const staleIds = managedAssets
+    .map((asset) => asset._id)
+    .filter((id) => (targetAssetId ? id !== targetAssetId : true))
+  if (staleIds.length > 0) {
+    stats.deleted += staleIds.length
+    if (args.dryRun) {
+      console.log(`[dry-run][poster][dedupe-delete] ${entity.type}:${entity.slug} ids=${staleIds.join(',')}`)
+    } else if (targetAssetId) {
+      const allDocIds = new Set(entity.docIds)
+      for (const staleId of staleIds) {
+        const referencingDocIds = await getReferencingDocIds(staleId)
+        for (const docId of referencingDocIds) allDocIds.add(docId)
+      }
+      await replaceRefsInDocs(Array.from(allDocIds), staleIds, targetAssetId, args.dryRun)
+      for (const staleId of staleIds) {
+        if (entity.type === 'project') await deleteImageAsset(staleId, args.dryRun)
+        else await deleteFileAsset(staleId, args.dryRun)
+      }
+      console.log(`[poster][dedupe-delete] ${entity.type}:${entity.slug} count=${staleIds.length}`)
+    } else {
+      const allDocIds = new Set(entity.docIds)
+      for (const staleId of staleIds) {
+        const referencingDocIds = await getReferencingDocIds(staleId)
+        for (const docId of referencingDocIds) allDocIds.add(docId)
+      }
+      await unsetEntityPosterRefs(Array.from(allDocIds), args.dryRun)
+      for (const staleId of staleIds) {
+        if (entity.type === 'project') await deleteImageAsset(staleId, args.dryRun)
+        else await deleteFileAsset(staleId, args.dryRun)
+      }
+      console.log(`[poster][delete] ${entity.type}:${entity.slug} count=${staleIds.length}`)
+    }
+  }
+
+  nextManifestEntries[posterFile.manifestKey] = nextManifestEntry
 }
 
 async function deleteMuxDocAndAsset(mux: Mux | null, doc: MuxDoc, dryRun: boolean) {
@@ -906,8 +1187,10 @@ async function processEntity(
   const remoteMuxDocIdsAtStart = new Set(managedMuxDocsAtStart.map((doc) => doc._id))
 
   console.log(
-    `[entity] ${entity.type}:${entity.slug} files=${entity.mediaFiles.length} docs=${entity.docIds.length}`,
+    `[entity] ${entity.type}:${entity.slug} files=${entity.mediaFiles.length} docs=${entity.docIds.length} poster=${entity.posterFile ? entity.posterFile.relPath : '-'}`,
   )
+
+  await syncEntityPoster(entity, args, stats, prevManifestEntries, nextManifestEntries)
 
   for (const file of entity.mediaFiles) {
     const fileStat = await fs.stat(file.absPath)
@@ -1173,13 +1456,17 @@ async function main() {
 
     const targetCode = codeForEntityType(targetType)
     let mediaFiles = local.mediaFiles
+    let posterFile = local.posterFile
     if (targetType !== local.type) {
       const recollected = await collectMediaFilesForEntity({
+        type: targetType,
         code: targetCode,
+        slug: local.slug,
         slugToken: local.slugToken,
         folderAbsPath: local.folderAbsPath,
       })
       mediaFiles = recollected.mediaFiles
+      posterFile = recollected.posterFile
     }
 
     const entity: SyncEntity = {
@@ -1189,6 +1476,7 @@ async function main() {
       slugToken: local.slugToken,
       folderAbsPath: local.folderAbsPath,
       mediaFiles,
+      posterFile,
       skippedArchiveFiles: local.skippedArchiveFiles,
       docIds,
     }
