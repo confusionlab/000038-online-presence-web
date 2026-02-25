@@ -176,6 +176,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const previewTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const previewModeRef = useRef<"none" | "enter" | "instant">("none");
   const previewPhaseRef = useRef<PreviewPhase>("hidden");
+  const previewTitleContainerRef = useRef<HTMLDivElement | null>(null);
+  const previewTitleRef = useRef<HTMLSpanElement | null>(null);
   const projectsTitle = "Projects";
 
   const findProjectById = useCallback(
@@ -202,6 +204,49 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
 
     return { lines, texts, images };
   }, []);
+
+  const fitPreviewTitle = useCallback(() => {
+    const container = previewTitleContainerRef.current;
+    const title = previewTitleRef.current;
+    if (!container || !title) return;
+
+    const baseFontSize = Number.parseFloat(title.dataset.baseFontSize ?? "");
+    if (!Number.isFinite(baseFontSize)) {
+      title.dataset.baseFontSize = window.getComputedStyle(title).fontSize;
+      title.style.fontSize = "";
+    }
+
+    const measuredBaseFont = Number.parseFloat(title.dataset.baseFontSize ?? "0");
+    if (!Number.isFinite(measuredBaseFont) || measuredBaseFont <= 0) return;
+
+    const available = container.clientWidth;
+    title.style.fontSize = "";
+    const needed = title.scrollWidth;
+    if (available <= 0 || needed <= 0) return;
+
+    const scale = Math.min(1, available / needed);
+    const clampedScale = Math.max(0.55, scale);
+    title.style.fontSize = `${Math.floor(measuredBaseFont * clampedScale)}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!previewProject) return;
+
+    fitPreviewTitle();
+    const container = previewTitleContainerRef.current;
+    if (!container) return;
+
+    const onResize = () => requestAnimationFrame(fitPreviewTitle);
+    const resizeObserver = new ResizeObserver(() => onResize());
+
+    resizeObserver.observe(container);
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [fitPreviewTitle, previewProject]);
 
   const clearPreviewAnimation = useCallback(() => {
     previewTimelineRef.current?.kill();
@@ -529,39 +574,45 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                     </ApothecarySlot>
                   </ApothecarySlot>
 
-                  <ApothecarySlot direction="col" width="flex" className="overflow-hidden">
-                    <ApothecarySlot direction="row" className="shrink-0 items-center justify-center px-6 py-3">
-                      <h2 className="m-0 text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
-                        <span data-project-preview-text>{previewProject.title}</span>
-                      </h2>
+                    <ApothecarySlot direction="col" width="flex" className="overflow-visible">
+                      <ApothecarySlot direction="row" className="shrink-0 items-center justify-center overflow-visible px-6 py-3">
+                      <div ref={previewTitleContainerRef} className="w-full overflow-visible">
+                        <h2 className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
+                          <span
+                            ref={previewTitleRef}
+                            data-project-preview-text
+                            className="inline-block"
+                          >
+                            {previewProject.title}
+                          </span>
+                        </h2>
+                      </div>
                     </ApothecarySlot>
 
                     <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
-                      <ApothecarySlot direction="col" width="56%">
+                      <ApothecarySlot direction="col" className="overflow-hidden shrink-0">
                         <div
                           data-project-preview-image
-                          className="flex h-full w-full items-center justify-center overflow-hidden bg-[#d8d1bf]"
+                          className="relative h-full w-auto overflow-hidden bg-[#d8d1bf] aspect-[3/4]"
                         >
-                          <div className="relative h-full w-auto aspect-[2/3] max-w-full overflow-hidden bg-[#d8d1bf]">
-                            {previewProject.imageUrl ? (
-                              <Image
-                                src={previewProject.imageUrl}
-                                alt={previewProject.title}
-                                fill
-                                sizes="(max-width: 900px) 100vw, 45vw"
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
-                                No Image
-                              </div>
-                            )}
-                          </div>
+                          {previewProject.imageUrl ? (
+                            <Image
+                              src={previewProject.imageUrl}
+                              alt={previewProject.title}
+                              fill
+                              sizes="(max-width: 900px) 100vw, 45vw"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
+                              No Image
+                            </div>
+                          )}
                         </div>
                       </ApothecarySlot>
 
-                      <ApothecarySlot direction="col" width="44%" className="overflow-hidden">
-                        <ApothecarySlot direction="row" height="38%" className="overflow-hidden">
+                      <ApothecarySlot direction="col" width="flex" className="min-w-0 overflow-hidden">
+                        <ApothecarySlot direction="row" height="auto" className="overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Date</span>}
                             body={
@@ -572,7 +623,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             className="pt-5"
                           />
                         </ApothecarySlot>
-                        <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
+                        <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
