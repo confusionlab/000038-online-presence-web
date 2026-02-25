@@ -15,7 +15,7 @@ export type ProjectsListItem = {
   tags: string;
   publishedAt: string | null;
   guidingQuestions: string;
-  notes: string;
+  abstract: string;
   imageUrl: string | null;
 };
 

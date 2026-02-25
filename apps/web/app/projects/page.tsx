@@ -17,7 +17,7 @@ const PROJECTS_QUERY = `*[
   kind,
   tags,
   "tagTitles": tags[]->title,
-  notes,
+  "abstract": coalesce(abstract, notes),
   image
 }`;
 
@@ -32,7 +32,7 @@ type RawProject = {
   kind?: string | null;
   tags?: string | string[] | null;
   tagTitles?: string[] | null;
-  notes?: string | null;
+  abstract?: string | null;
   image?: {
     asset?: {
       _ref?: string;
@@ -101,7 +101,7 @@ export default async function ProjectsPage() {
         tags,
         publishedAt: typeof project.publishedAt === "string" ? project.publishedAt : null,
         guidingQuestions: normalizeText(project.guidingQuestions, "No guiding questions yet."),
-        notes: normalizeText(project.notes, "No notes yet."),
+        abstract: normalizeText(project.abstract, "No abstract yet."),
         imageUrl: buildSanityImageUrl(project.image, {width: 1200, height: 2100}),
       },
     ];

@@ -43,6 +43,12 @@ export const projectType = defineType({
       type: 'string',
     }),
     defineField({
+      name: 'abstract',
+      title: 'Abstract',
+      type: 'text',
+      rows: 4,
+    }),
+    defineField({
       name: 'tags',
       type: 'array',
       of: [{type: 'reference', to: [{type: 'tag'}]}],

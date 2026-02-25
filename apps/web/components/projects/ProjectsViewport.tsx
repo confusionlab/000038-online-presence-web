@@ -575,7 +575,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         <ApothecarySlot direction="row" height="62%" className="overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
-                            body={<span data-project-preview-text>{previewProject.notes}</span>}
+                            body={<span data-project-preview-text>{previewProject.abstract}</span>}
                             className="pt-5"
                           />
                         </ApothecarySlot>
