@@ -178,12 +178,46 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const previewPhaseRef = useRef<PreviewPhase>("hidden");
   const previewTitleContainerRef = useRef<HTMLDivElement | null>(null);
   const previewTitleRef = useRef<HTMLSpanElement | null>(null);
+  const dateMetaMeasureRef = useRef<HTMLDivElement | null>(null);
+  const [previewMetaHeight, setPreviewMetaHeight] = useState(0);
   const projectsTitle = "Projects";
 
   const findProjectById = useCallback(
     (projectId: string) => projects.find((project) => project._id === projectId) ?? null,
     [projects]
   );
+
+  const syncPreviewMetaHeight = useCallback(() => {
+    const dateMetaMeasureElement = dateMetaMeasureRef.current;
+    if (!dateMetaMeasureElement) return;
+
+    const measuredHeight = dateMetaMeasureElement.getBoundingClientRect().height;
+    const nextHeight = Math.ceil(measuredHeight);
+    if (nextHeight <= 0) return;
+
+    setPreviewMetaHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!previewProject) return;
+
+    syncPreviewMetaHeight();
+
+    const resizeTarget = dateMetaMeasureRef.current;
+    if (!resizeTarget) return;
+
+    const resizeObserver = new ResizeObserver(() => {
+      syncPreviewMetaHeight();
+    });
+
+    resizeObserver.observe(resizeTarget);
+    window.addEventListener("resize", syncPreviewMetaHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", syncPreviewMetaHeight);
+    };
+  }, [previewProject, syncPreviewMetaHeight]);
 
   const collectPreviewTargets = useCallback(() => {
     const lines: HTMLElement[] = [];
@@ -557,26 +591,45 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
             {previewProject ? (
               <div ref={previewRootRef} className="h-full w-full overflow-hidden">
                 <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
-                  <ApothecarySlot direction="col" width="24%" className="overflow-hidden">
-                    <ApothecarySlot direction="row" height="30%" className="overflow-hidden">
-                      <ApothecaryTaggedText
-                        tag={<span data-project-preview-text>Kind</span>}
-                        body={<span data-project-preview-text>{previewProject.kind}</span>}
-                        className="pt-5"
-                      />
+                  <ApothecarySlot direction="col" width="30%" className="overflow-hidden">
+                    <ApothecarySlot
+                      direction="row"
+                      className="overflow-hidden"
+                      style={previewMetaHeight > 0 ? { height: `${previewMetaHeight}px` } : undefined}
+                    >
+                      <div ref={dateMetaMeasureRef}>
+                        <ApothecaryTaggedText
+                          tag={<span data-project-preview-text>Date</span>}
+                          body={
+                            <span data-project-preview-text>
+                              {formatPublishedDate(previewProject.publishedAt)}
+                            </span>
+                          }
+                          size="compact"
+                          className="pt-5"
+                        />
+                      </div>
                     </ApothecarySlot>
-                    <ApothecarySlot direction="row" height="70%" className="overflow-hidden">
+                    <ApothecarySlot direction="row" className="overflow-hidden h-fit">
                       <ApothecaryTaggedText
                         tag={<span data-project-preview-text>Tags</span>}
                         body={<span data-project-preview-text>{previewProject.tags}</span>}
+                        size="compact"
                         className="pt-5"
                       />
                     </ApothecarySlot>
                   </ApothecarySlot>
 
                     <ApothecarySlot direction="col" width="flex" className="overflow-visible">
-                      <ApothecarySlot direction="row" className="shrink-0 items-center justify-center overflow-visible px-6 py-3">
-                      <div ref={previewTitleContainerRef} className="w-full overflow-visible">
+                      <ApothecarySlot
+                        direction="row"
+                        className="shrink-0 items-center justify-center overflow-visible px-6 py-0"
+                        style={previewMetaHeight > 0 ? { height: `${previewMetaHeight}px` } : undefined}
+                      >
+                      <div
+                        ref={previewTitleContainerRef}
+                        className="flex h-full w-full items-center justify-center overflow-visible"
+                      >
                         <h2 className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
                           <span
                             ref={previewTitleRef}
@@ -612,17 +665,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </ApothecarySlot>
 
                       <ApothecarySlot direction="col" width="flex" className="min-w-0 overflow-hidden">
-                        <ApothecarySlot direction="row" height="auto" className="overflow-hidden">
-                          <ApothecaryTaggedText
-                            tag={<span data-project-preview-text>Date</span>}
-                            body={
-                              <span data-project-preview-text>
-                                {formatPublishedDate(previewProject.publishedAt)}
-                              </span>
-                            }
-                            className="pt-5"
-                          />
-                        </ApothecarySlot>
                         <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
