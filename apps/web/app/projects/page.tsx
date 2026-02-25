@@ -46,18 +46,25 @@ const normalizeText = (value: unknown, fallback = "") => {
 };
 
 const normalizeTags = (value: unknown, fallback: string) => {
+  const formatAsBullets = (values: string[]) =>
+    values.map((tag) => `- ${tag}`).join("\n");
+
   if (Array.isArray(value)) {
     const tagValues = value
       .filter((item): item is string => typeof item === "string")
       .map((item) => item.trim())
       .filter((item) => item.length > 0);
 
-    if (tagValues.length > 0) return tagValues.join(",\n");
+    if (tagValues.length > 0) return formatAsBullets(tagValues);
   }
 
   if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (trimmed.length > 0) return trimmed;
+    const splitValues = value
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+
+    if (splitValues.length > 0) return formatAsBullets(splitValues);
   }
 
   return fallback;

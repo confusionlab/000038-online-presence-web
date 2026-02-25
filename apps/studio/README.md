@@ -70,14 +70,18 @@ Folder structure:
 media/
   projects/
     <project-slug>/
+      project.png|project.jpeg|project.jpg|project.webp   # optional doc poster
       ...
   experiments/
     <experiment-slug>/
+      project.png|project.jpeg|project.jpg|project.webp   # optional doc poster
       ...
 ```
 
 Naming + sync rules:
 - local file names are used only for alphabetical ordering
+- optional root poster image is discovered as `project.(png|jpeg|jpg|webp)` and is excluded from multimedia indexing
+- root poster image is synced to top-level document `image` on both `project` and `experiment` docs
 - index is generated from alphabetical order within each folder level
 - nested folders are encoded into canonical filename tags
 - any folder named `archive` is ignored (its media is treated as deleted remotely)
@@ -91,6 +95,7 @@ Naming + sync rules:
 What sync ingest does:
 - uploads images to Sanity image assets
 - uploads videos to Mux and upserts stable `mux.videoAsset` docs
+- syncs optional root poster image to top-level document `image` field for project/experiment docs
 - trusts `hash-manifest.json` by default and skips unchanged files without per-file remote existence checks
 - replaces matching canonical media when hash changed (or when forced)
 - deletes remote Sanity/Mux media that are no longer present in local source folders
