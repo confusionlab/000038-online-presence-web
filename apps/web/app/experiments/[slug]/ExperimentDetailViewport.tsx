@@ -57,6 +57,9 @@ const INTRO_LINE_TEXT_START = 0.06;
 const INTRO_START_DELAY_SECONDS = 0.3;
 const TAG_CHAR_WEIGHT = 0.012 / 0.0022;
 const BODY_CHAR_WEIGHT = 1;
+const SIDE_COLUMN_PERCENT = 28;
+const CENTER_COLUMN_PERCENT = 100 - SIDE_COLUMN_PERCENT * 2;
+const SIDE_COLUMN_WIDTH_RATIO = SIDE_COLUMN_PERCENT / 100;
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   previous2: 'PREVIOUS',
   prev: 'PREVIOUS',
@@ -275,7 +278,7 @@ function ExperimentColumn({
     <div
       data-exp-panel={panelKey}
       data-exp-panel-mode={panelKey === 'current' ? 'center' : 'side'}
-      className={`relative basis-1/3 shrink-0 grow ${interactive ? 'cursor-pointer' : ''}`}
+      className={`relative h-full w-full ${interactive ? 'cursor-pointer' : ''}`}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       onClick={() => {
@@ -582,8 +585,8 @@ export function ExperimentDetailViewport({
     setPanelMode(panelRefs.current.next, 'side');
     setPanelMode(panelRefs.current.next2, 'side');
 
-    const panelWidth = viewport.clientWidth / 3;
-    gsap.set(track, { x: -panelWidth });
+    const sideColumnWidth = viewport.clientWidth * SIDE_COLUMN_WIDTH_RATIO;
+    gsap.set(track, { x: -sideColumnWidth });
 
     const skipIntro =
       shouldReduceMotion() ||
@@ -790,7 +793,7 @@ export function ExperimentDetailViewport({
       return;
     }
 
-    const panelWidth = viewport.clientWidth / 3;
+    const sideColumnWidth = viewport.clientWidth * SIDE_COLUMN_WIDTH_RATIO;
 
     slideTimelineRef.current = gsap.timeline({
       defaults: { ease: 'power2.inOut' },
@@ -820,6 +823,7 @@ export function ExperimentDetailViewport({
     const outerSideTargets = direction === 'next' ? next2Targets : previous2Targets;
     const horizontalInsetSide = direction === 'prev' ? 'left' : 'right';
 
+    setPanelMode(panelRefs.current.current, 'side');
     setPanelMode(direction === 'next' ? panelRefs.current.next : panelRefs.current.prev, 'center');
 
     setPanelToSide(outerSideTargets);
@@ -835,7 +839,7 @@ export function ExperimentDetailViewport({
     setLinesToHidden(enteringCenterTargets.lines, horizontalInsetSide);
 
     slideTimelineRef.current.to(track, {
-      x: direction === 'next' ? -panelWidth * 2 : 0,
+      x: direction === 'next' ? -sideColumnWidth * 2 : 0,
       duration: 0.56,
     }, 0);
     if (body) {
@@ -901,10 +905,6 @@ export function ExperimentDetailViewport({
       setNameTagLabels(transitionNameTagLabels);
     }, [], 0.2);
 
-    slideTimelineRef.current.call(() => {
-      setPanelMode(panelRefs.current.current, 'side');
-    }, [], 0.2);
-
     slideTimelineRef.current.to(
       enteringCenterTargets.lines,
       {
@@ -965,7 +965,8 @@ export function ExperimentDetailViewport({
             <button
               ref={prevHoverZoneRef}
               type="button"
-              className="absolute inset-y-0 left-0 z-30 w-1/3 cursor-pointer border-0 bg-transparent p-0"
+              className="absolute inset-y-0 left-0 z-30 cursor-pointer border-0 bg-transparent p-0"
+              style={{ width: `${SIDE_COLUMN_PERCENT}%` }}
               aria-label="Go to previous experiment"
               onMouseEnter={() => {
                 setPersistentHoveredNavDirection('prev');
@@ -989,7 +990,8 @@ export function ExperimentDetailViewport({
             <button
               ref={nextHoverZoneRef}
               type="button"
-              className="absolute inset-y-0 right-0 z-30 w-1/3 cursor-pointer border-0 bg-transparent p-0"
+              className="absolute inset-y-0 right-0 z-30 cursor-pointer border-0 bg-transparent p-0"
+              style={{ width: `${SIDE_COLUMN_PERCENT}%` }}
               aria-label="Go to next experiment"
               onMouseEnter={() => {
                 setPersistentHoveredNavDirection('next');
@@ -1025,39 +1027,56 @@ export function ExperimentDetailViewport({
                 ref={(node) => {
                   dividerRefs.current.previous2Prev = node;
                 }}
-                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(33.333333%-1.25px)] z-30 w-[2.5px]"
-                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 z-30 w-[2.5px]"
+                style={{
+                  left: `calc(${SIDE_COLUMN_PERCENT}% - 1.25px)`,
+                  clipPath: HIDDEN_CLIP_PATH,
+                  WebkitClipPath: HIDDEN_CLIP_PATH,
+                }}
                 aria-hidden="true"
               />
               <span
                 ref={(node) => {
                   dividerRefs.current.prevCurrent = node;
                 }}
-                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(66.666667%-1.25px)] z-30 w-[2.5px]"
-                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 z-30 w-[2.5px]"
+                style={{
+                  left: `calc(${SIDE_COLUMN_PERCENT * 2}% - 1.25px)`,
+                  clipPath: HIDDEN_CLIP_PATH,
+                  WebkitClipPath: HIDDEN_CLIP_PATH,
+                }}
                 aria-hidden="true"
               />
               <span
                 ref={(node) => {
                   dividerRefs.current.currentNext = node;
                 }}
-                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(100%-1.25px)] z-30 w-[2.5px]"
-                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 z-30 w-[2.5px]"
+                style={{
+                  left: `calc(${SIDE_COLUMN_PERCENT * 2 + CENTER_COLUMN_PERCENT}% - 1.25px)`,
+                  clipPath: HIDDEN_CLIP_PATH,
+                  WebkitClipPath: HIDDEN_CLIP_PATH,
+                }}
                 aria-hidden="true"
               />
               <span
                 ref={(node) => {
                   dividerRefs.current.nextNext2 = node;
                 }}
-                className="ui-line-v pointer-events-none absolute inset-y-0 left-[calc(133.333333%-1.25px)] z-30 w-[2.5px]"
-                style={{ clipPath: HIDDEN_CLIP_PATH, WebkitClipPath: HIDDEN_CLIP_PATH }}
+                className="ui-line-v pointer-events-none absolute inset-y-0 z-30 w-[2.5px]"
+                style={{
+                  left: `calc(${SIDE_COLUMN_PERCENT * 3 + CENTER_COLUMN_PERCENT}% - 1.25px)`,
+                  clipPath: HIDDEN_CLIP_PATH,
+                  WebkitClipPath: HIDDEN_CLIP_PATH,
+                }}
                 aria-hidden="true"
               />
               <div
                 ref={(node) => {
                   panelRefs.current.previous2 = node;
                 }}
-                className="basis-1/3 shrink-0 grow"
+                data-exp-panel-mode="side"
+                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
               >
                 <ExperimentColumn
                   item={previous2}
@@ -1071,7 +1090,8 @@ export function ExperimentDetailViewport({
                 ref={(node) => {
                   panelRefs.current.prev = node;
                 }}
-                className="basis-1/3 shrink-0 grow"
+                data-exp-panel-mode="side"
+                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
               >
                 <ExperimentColumn
                   item={prev}
@@ -1085,7 +1105,8 @@ export function ExperimentDetailViewport({
                 ref={(node) => {
                   panelRefs.current.current = node;
                 }}
-                className="basis-1/3 shrink-0 grow"
+                data-exp-panel-mode="center"
+                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
               >
                 <ExperimentColumn
                   item={current}
@@ -1099,7 +1120,8 @@ export function ExperimentDetailViewport({
                 ref={(node) => {
                   panelRefs.current.next = node;
                 }}
-                className="basis-1/3 shrink-0 grow"
+                data-exp-panel-mode="side"
+                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
               >
                 <ExperimentColumn
                   item={next}
@@ -1113,7 +1135,8 @@ export function ExperimentDetailViewport({
                 ref={(node) => {
                   panelRefs.current.next2 = node;
                 }}
-                className="basis-1/3 shrink-0 grow"
+                data-exp-panel-mode="side"
+                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
               >
                 <ExperimentColumn
                   item={next2}
