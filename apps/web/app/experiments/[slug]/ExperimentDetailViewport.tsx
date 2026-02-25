@@ -57,6 +57,7 @@ const SIDE_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const CENTER_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const PANEL_COLUMN_WIDTH_RATIO = PANEL_COLUMN_PERCENT / 100;
 const DIVIDER_LEFT_OFFSET_PX = 1.25;
+const NAME_ROW_SIDE_WIDTH_RATIO = 0.76;
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   previous2: 'PREVIOUS',
   prev: 'PREVIOUS',
@@ -214,6 +215,39 @@ const setDividerLayout = (
   });
 };
 
+const setPanelNameRowLayout = (
+  panel: HTMLDivElement | null,
+  options?: { animate?: boolean; duration?: number }
+) => {
+  if (!panel) return;
+
+  const nameRow = panel.querySelector<HTMLElement>('[data-exp-name-row]');
+  if (!nameRow) return;
+
+  const mode = panel.getAttribute('data-exp-panel-mode');
+  const align = panel.getAttribute('data-exp-name-align');
+  const panelWidth = panel.clientWidth;
+  const targetWidth = panelWidth * (mode === 'side' ? NAME_ROW_SIDE_WIDTH_RATIO : 1);
+  const targetX = mode === 'side' && align === 'right' ? panelWidth - targetWidth : 0;
+
+  if (options?.animate) {
+    gsap.to(nameRow, {
+      width: targetWidth,
+      x: targetX,
+      duration: options.duration ?? 0.56,
+      ease: 'power2.inOut',
+      overwrite: 'auto',
+    });
+    return;
+  }
+
+  gsap.set(nameRow, {
+    width: targetWidth,
+    x: targetX,
+    overwrite: 'auto',
+  });
+};
+
 const setPanelToCenter = (targets: PanelTargets) => {
   gsap.set([...targets.detailElements, ...targets.nameElements], {
     autoAlpha: 1,
@@ -289,7 +323,7 @@ function ExperimentColumn({
         className="h-full w-full bg-transparent"
       >
         <ApothecarySlot direction="row" className="min-h-[110px]">
-          <div className="w-full transition-[max-width] duration-500 ease-in-out group-data-[exp-panel-mode=side]:max-w-[76%] group-data-[exp-panel-mode=center]:max-w-full group-data-[exp-name-align=right]:ml-auto group-data-[exp-name-align=left]:ml-0">
+          <div data-exp-name-row className="w-full will-change-[width,transform]">
             <ApothecaryTaggedText
               size="compact"
               tag={
@@ -528,6 +562,21 @@ export function ExperimentDetailViewport({
     };
   }, []);
 
+  useEffect(() => {
+    const syncNameRows = () => {
+      setPanelNameRowLayout(panelRefs.current.previous2);
+      setPanelNameRowLayout(panelRefs.current.prev);
+      setPanelNameRowLayout(panelRefs.current.current);
+      setPanelNameRowLayout(panelRefs.current.next);
+      setPanelNameRowLayout(panelRefs.current.next2);
+    };
+
+    window.addEventListener('resize', syncNameRows);
+    return () => {
+      window.removeEventListener('resize', syncNameRows);
+    };
+  }, []);
+
   useLayoutEffect(() => {
     const root = rootRef.current;
     const viewport = viewportRef.current;
@@ -582,6 +631,11 @@ export function ExperimentDetailViewport({
     setPanelNameAlignment(panelRefs.current.current, 'left');
     setPanelNameAlignment(panelRefs.current.next, 'left');
     setPanelNameAlignment(panelRefs.current.next2, 'left');
+    setPanelNameRowLayout(panelRefs.current.previous2);
+    setPanelNameRowLayout(panelRefs.current.prev);
+    setPanelNameRowLayout(panelRefs.current.current);
+    setPanelNameRowLayout(panelRefs.current.next);
+    setPanelNameRowLayout(panelRefs.current.next2);
 
     const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
     const centeredTrackX = viewport.clientWidth * 0.5 - panelWidth * 2.5;
@@ -832,6 +886,11 @@ export function ExperimentDetailViewport({
       setPanelNameAlignment(panelRefs.current.prev, 'left');
       setPanelNameAlignment(panelRefs.current.previous2, 'right');
     }
+    setPanelNameRowLayout(panelRefs.current.previous2, { animate: true, duration: 0.56 });
+    setPanelNameRowLayout(panelRefs.current.prev, { animate: true, duration: 0.56 });
+    setPanelNameRowLayout(panelRefs.current.current, { animate: true, duration: 0.56 });
+    setPanelNameRowLayout(panelRefs.current.next, { animate: true, duration: 0.56 });
+    setPanelNameRowLayout(panelRefs.current.next2, { animate: true, duration: 0.56 });
 
     setPanelToSide(outerSideTargets);
     gsap.set(enteringCenterTargets.detailElements, { autoAlpha: 0 });
