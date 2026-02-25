@@ -13,6 +13,7 @@
     "media:ingest": "pnpm --filter studio ingest:media --",
     "media:ingest:health": "pnpm --filter studio ingest:media -- --health-check",
     "content:pull": "pnpm --filter studio content:pull",
-    "content:push": "pnpm --filter studio content:push"
+    "content:push": "pnpm --filter studio content:push",
+    "dev:all": "pnpm -r --parallel --filter web --filter studio dev"
   }
 }

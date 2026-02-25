@@ -34,11 +34,30 @@ type WorkspaceManifest = {
 }
 
 const DOCUMENT_TYPES: ContentType[] = ['project', 'experiment']
-const DEFAULT_EDIT_ROOT = process.env.SANITY_EDIT_WORKSPACE_ROOT || './sanity-edit-workspace'
 const SNAPSHOT_DIR = 'sanity-content'
 const CURRENT_DIR = 'current'
 const BASE_DIR = 'base'
 const MANIFEST_FILE = 'sync-manifest.json'
+
+function findWorkspaceRoot(startDir: string): string {
+  let current = path.resolve(startDir)
+  while (true) {
+    if (existsSync(path.join(current, 'pnpm-workspace.yaml'))) {
+      return current
+    }
+    const parent = path.dirname(current)
+    if (parent === current) return path.resolve(startDir)
+    current = parent
+  }
+}
+
+function resolveEditRoot(rawRoot: string | undefined, workspaceRoot: string): string {
+  if (!rawRoot || rawRoot.trim().length === 0) {
+    return path.join(workspaceRoot, 'sanity-edit-workspace')
+  }
+  const value = rawRoot.trim()
+  return path.isAbsolute(value) ? value : path.resolve(workspaceRoot, value)
+}
 
 function parseDotenv(content: string): Record<string, string> {
   const env: Record<string, string> = {}
@@ -144,8 +163,10 @@ async function main() {
     process.env.SANITY_EDIT_WORKSPACE_ROOT = process.env.SANITY_EDIT_WORKSPACE_ROOT.trim()
   }
 
-  const args = parseArgs(process.argv.slice(2), DEFAULT_EDIT_ROOT)
-  const rootAbs = path.resolve(args.root)
+  const workspaceRoot = findWorkspaceRoot(process.cwd())
+  const defaultRoot = resolveEditRoot(process.env.SANITY_EDIT_WORKSPACE_ROOT, workspaceRoot)
+  const args = parseArgs(process.argv.slice(2), defaultRoot)
+  const rootAbs = path.isAbsolute(args.root) ? args.root : path.resolve(workspaceRoot, args.root)
   const snapshotAbs = path.join(rootAbs, SNAPSHOT_DIR)
   const currentAbs = path.join(snapshotAbs, CURRENT_DIR)
   const baseAbs = path.join(snapshotAbs, BASE_DIR)
