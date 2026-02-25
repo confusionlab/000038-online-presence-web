@@ -31,6 +31,7 @@ type MediaItemCardProps = {
   index: number;
   onClick?: (sourceEl: HTMLElement) => void;
   preserveAspectRatio?: boolean;
+  useIntrinsicHeight?: boolean;
   fillContainer?: boolean;
   containInFill?: boolean;
   imageSizes?: string;
@@ -42,6 +43,7 @@ export function MediaItemCard({
   index,
   onClick,
   preserveAspectRatio = false,
+  useIntrinsicHeight = false,
   fillContainer = false,
   containInFill = false,
   imageSizes,
@@ -77,7 +79,7 @@ export function MediaItemCard({
 
     return (
       <figure
-        className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}`}
+        className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}${useIntrinsicHeight ? " w-full" : ""}`}
         {...interactiveProps}
       >
         <AdaptiveVideo
@@ -86,7 +88,9 @@ export function MediaItemCard({
           preferMp4={preferMp4}
           src={videoUrl}
           mimeType={mimeType}
-          className={preserveAspectRatio
+          className={useIntrinsicHeight
+            ? "block h-auto w-full"
+            : preserveAspectRatio
             ? "block h-[40vh] w-auto object-contain object-top"
             : containInFill
               ? "h-full w-full object-contain object-top"
@@ -119,7 +123,7 @@ export function MediaItemCard({
 
   return (
     <figure
-      className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}`}
+      className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}${useIntrinsicHeight ? " w-full" : ""}`}
       {...interactiveProps}
     >
       <Image
@@ -128,7 +132,9 @@ export function MediaItemCard({
         width={imageWidth}
         height={imageHeight}
         sizes={imageSizes}
-        className={preserveAspectRatio
+        className={useIntrinsicHeight
+          ? "block h-auto w-full"
+          : preserveAspectRatio
           ? "block h-[40vh] w-auto object-contain object-top"
           : containInFill
             ? "h-full w-full object-contain object-top"

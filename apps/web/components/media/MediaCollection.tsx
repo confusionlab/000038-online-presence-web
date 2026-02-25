@@ -532,7 +532,7 @@ export function MediaCollection(props: MediaCollectionProps) {
   }, [props.layout]);
 
   useEffect(() => {
-    if (props.layout !== "grid" || items.length === 0) return;
+    if (props.layout !== "grid" || props.columns === 1 || items.length === 0) return;
 
     const firstItem = items[0];
     let cancelled = false;
@@ -597,11 +597,12 @@ export function MediaCollection(props: MediaCollectionProps) {
       cancelled = true;
       cleanup?.();
     };
-  }, [props.layout, items]);
+  }, [props.layout, props.columns, items]);
 
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
   const carouselItems =
     props.layout === "carousel" && items.length > 1 ? Array.from({length: carouselLoopCopies}, () => items).flat() : items;
+  const isSingleColumnGrid = props.layout === "grid" && props.columns === 1;
   const isSingleMediaGrid = props.layout === "grid" && items.length === 1;
   const gridImageSizes =
     props.layout === "grid"
@@ -620,10 +621,10 @@ export function MediaCollection(props: MediaCollectionProps) {
             <div
               key={`${item._type}-${index}`}
               ref={(el) => setCardRef(index, el)}
-              className={`relative overflow-hidden${isSingleMediaGrid ? " mx-auto" : ""}`}
+              className={`relative overflow-hidden${isSingleMediaGrid && !isSingleColumnGrid ? " mx-auto" : ""}`}
               style={{
-                aspectRatio: gridAspectRatio,
-                ...(isSingleMediaGrid
+                ...(!isSingleColumnGrid ? {aspectRatio: gridAspectRatio} : {}),
+                ...(!isSingleColumnGrid && isSingleMediaGrid
                   ? {
                       maxHeight: "80vh",
                       width: `min(100%, ${80 * gridAspectRatio}vh)`,
@@ -634,8 +635,9 @@ export function MediaCollection(props: MediaCollectionProps) {
               <MediaItemCard
                 item={item}
                 index={index}
-                fillContainer
-                containInFill={isSingleMediaGrid}
+                fillContainer={!isSingleColumnGrid}
+                containInFill={!isSingleColumnGrid && isSingleMediaGrid}
+                useIntrinsicHeight={isSingleColumnGrid}
                 imageSizes={gridImageSizes}
                 imageSourceWidth={gridImageSourceWidth}
                 onClick={isSingleMediaGrid ? undefined : (sourceEl) => open(index, sourceEl)}

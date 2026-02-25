@@ -32,6 +32,7 @@ type ExperimentDetailViewportProps = {
 
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
 type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
+type DividerLayout = 'current' | 'next' | 'prev';
 type TypedField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'challenges' | 'lessons';
 type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
@@ -57,9 +58,11 @@ const INTRO_LINE_TEXT_START = 0.06;
 const INTRO_START_DELAY_SECONDS = 0.3;
 const TAG_CHAR_WEIGHT = 0.012 / 0.0022;
 const BODY_CHAR_WEIGHT = 1;
-const SIDE_COLUMN_PERCENT = 28;
-const CENTER_COLUMN_PERCENT = 100 - SIDE_COLUMN_PERCENT * 2;
-const SIDE_COLUMN_WIDTH_RATIO = SIDE_COLUMN_PERCENT / 100;
+const PANEL_COLUMN_PERCENT = 40;
+const SIDE_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
+const CENTER_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
+const PANEL_COLUMN_WIDTH_RATIO = PANEL_COLUMN_PERCENT / 100;
+const DIVIDER_LEFT_OFFSET_PX = 1.25;
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   previous2: 'PREVIOUS',
   prev: 'PREVIOUS',
@@ -109,6 +112,15 @@ const setPanelMode = (panel: HTMLDivElement | null, mode: 'side' | 'center') => 
   const panelContent = panel.querySelector<HTMLElement>('[data-exp-panel]');
   if (panelContent) {
     panelContent.setAttribute('data-exp-panel-mode', mode);
+  }
+};
+
+const setPanelNameAlignment = (panel: HTMLDivElement | null, align: 'left' | 'right') => {
+  if (!panel) return;
+  panel.setAttribute('data-exp-name-align', align);
+  const panelContent = panel.querySelector<HTMLElement>('[data-exp-panel]');
+  if (panelContent) {
+    panelContent.setAttribute('data-exp-name-align', align);
   }
 };
 
@@ -187,6 +199,45 @@ const setLinesToHidden = (lines: HTMLElement[], horizontalInsetSide: 'right' | '
       clipPath: hiddenClipPath,
       WebkitClipPath: hiddenClipPath,
     });
+  });
+};
+
+const getDividerPercents = (layout: DividerLayout): Record<DividerKey, number> => {
+  if (layout === 'next') {
+    return {
+      previous2Prev: SIDE_COLUMN_PERCENT,
+      prevCurrent: SIDE_COLUMN_PERCENT * 2,
+      currentNext: SIDE_COLUMN_PERCENT * 3,
+      nextNext2: SIDE_COLUMN_PERCENT * 3 + CENTER_COLUMN_PERCENT,
+    };
+  }
+
+  if (layout === 'prev') {
+    return {
+      previous2Prev: SIDE_COLUMN_PERCENT,
+      prevCurrent: SIDE_COLUMN_PERCENT + CENTER_COLUMN_PERCENT,
+      currentNext: SIDE_COLUMN_PERCENT * 2 + CENTER_COLUMN_PERCENT,
+      nextNext2: SIDE_COLUMN_PERCENT * 3 + CENTER_COLUMN_PERCENT,
+    };
+  }
+
+  return {
+    previous2Prev: SIDE_COLUMN_PERCENT,
+    prevCurrent: SIDE_COLUMN_PERCENT * 2,
+    currentNext: SIDE_COLUMN_PERCENT * 2 + CENTER_COLUMN_PERCENT,
+    nextNext2: SIDE_COLUMN_PERCENT * 3 + CENTER_COLUMN_PERCENT,
+  };
+};
+
+const setDividerLayout = (
+  dividers: Record<DividerKey, HTMLSpanElement | null>,
+  layout: DividerLayout
+) => {
+  const percents = getDividerPercents(layout);
+  (Object.keys(percents) as DividerKey[]).forEach((key) => {
+    const divider = dividers[key];
+    if (!divider) return;
+    divider.style.left = `calc(${percents[key]}% - ${DIVIDER_LEFT_OFFSET_PX}px)`;
   });
 };
 
@@ -274,11 +325,14 @@ function ExperimentColumn({
   interactive: boolean;
   onClick?: () => void;
 }) {
+  const shouldAnchorNameToRight = panelKey === 'prev' || panelKey === 'previous2';
+
   return (
     <div
       data-exp-panel={panelKey}
       data-exp-panel-mode={panelKey === 'current' ? 'center' : 'side'}
-      className={`relative h-full w-full ${interactive ? 'cursor-pointer' : ''}`}
+      data-exp-name-align={shouldAnchorNameToRight ? 'right' : 'left'}
+      className={`group relative h-full w-full ${interactive ? 'cursor-pointer' : ''}`}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       onClick={() => {
@@ -298,20 +352,22 @@ function ExperimentColumn({
         className="h-full w-full bg-transparent"
       >
         <ApothecarySlot direction="row" className="min-h-[110px]">
-          <ApothecaryTaggedText
-            size="compact"
-            tag={
-              <TypedText
-                value={nameTagLabel}
-                id={`${item.slug}-${panelKey}-name-tag`}
-                field="name"
-                kind="tag"
-              />
-            }
-            body={<TypedText value={toDisplayText(item.name)} id={`${item.slug}-${panelKey}-experiment`} field="name" />}
-            className="w-full pt-5"
-            tagClassName="exp-tag exp-name-tag"
-          />
+          <div className="w-full transition-[max-width] duration-500 ease-in-out group-data-[exp-panel-mode=side]:max-w-[76%] group-data-[exp-panel-mode=center]:max-w-full group-data-[exp-name-align=right]:ml-auto group-data-[exp-name-align=left]:ml-0">
+            <ApothecaryTaggedText
+              size="compact"
+              tag={
+                <TypedText
+                  value={nameTagLabel}
+                  id={`${item.slug}-${panelKey}-name-tag`}
+                  field="name"
+                  kind="tag"
+                />
+              }
+              body={<TypedText value={toDisplayText(item.name)} id={`${item.slug}-${panelKey}-experiment`} field="name" />}
+              className="w-full pt-5"
+              tagClassName="exp-tag exp-name-tag"
+            />
+          </div>
         </ApothecarySlot>
 
         <ApothecarySlot direction="row" className="min-h-[126px]">
@@ -565,6 +621,7 @@ export function ExperimentDetailViewport({
       currentNext: dividerRefs.current.currentNext,
       nextNext2: dividerRefs.current.nextNext2,
     };
+    setDividerLayout(dividerTargets, 'current');
     const alwaysVisibleDividers = [dividerTargets.prevCurrent, dividerTargets.currentNext].filter(
       (divider): divider is HTMLSpanElement => divider !== null
     );
@@ -584,9 +641,15 @@ export function ExperimentDetailViewport({
     setPanelMode(panelRefs.current.current, 'center');
     setPanelMode(panelRefs.current.next, 'side');
     setPanelMode(panelRefs.current.next2, 'side');
+    setPanelNameAlignment(panelRefs.current.previous2, 'right');
+    setPanelNameAlignment(panelRefs.current.prev, 'right');
+    setPanelNameAlignment(panelRefs.current.current, 'left');
+    setPanelNameAlignment(panelRefs.current.next, 'left');
+    setPanelNameAlignment(panelRefs.current.next2, 'left');
 
-    const sideColumnWidth = viewport.clientWidth * SIDE_COLUMN_WIDTH_RATIO;
-    gsap.set(track, { x: -sideColumnWidth });
+    const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
+    const centeredTrackX = viewport.clientWidth * 0.5 - panelWidth * 2.5;
+    gsap.set(track, { x: centeredTrackX });
 
     const skipIntro =
       shouldReduceMotion() ||
@@ -793,7 +856,8 @@ export function ExperimentDetailViewport({
       return;
     }
 
-    const sideColumnWidth = viewport.clientWidth * SIDE_COLUMN_WIDTH_RATIO;
+    const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
+    const centeredTrackX = viewport.clientWidth * 0.5 - panelWidth * 2.5;
 
     slideTimelineRef.current = gsap.timeline({
       defaults: { ease: 'power2.inOut' },
@@ -809,6 +873,7 @@ export function ExperimentDetailViewport({
       currentNext: dividerRefs.current.currentNext,
       nextNext2: dividerRefs.current.nextNext2,
     };
+    setDividerLayout(dividerTargets, direction === 'next' ? 'next' : 'prev');
     const exitingDivider =
       direction === 'next' ? dividerTargets.prevCurrent : dividerTargets.currentNext;
     const enteringDivider =
@@ -825,6 +890,15 @@ export function ExperimentDetailViewport({
 
     setPanelMode(panelRefs.current.current, 'side');
     setPanelMode(direction === 'next' ? panelRefs.current.next : panelRefs.current.prev, 'center');
+    if (direction === 'next') {
+      setPanelNameAlignment(panelRefs.current.current, 'right');
+      setPanelNameAlignment(panelRefs.current.next, 'left');
+      setPanelNameAlignment(panelRefs.current.next2, 'left');
+    } else {
+      setPanelNameAlignment(panelRefs.current.current, 'left');
+      setPanelNameAlignment(panelRefs.current.prev, 'left');
+      setPanelNameAlignment(panelRefs.current.previous2, 'right');
+    }
 
     setPanelToSide(outerSideTargets);
     const enteringDetailDelays = buildDetailRevealDelays(
@@ -839,7 +913,7 @@ export function ExperimentDetailViewport({
     setLinesToHidden(enteringCenterTargets.lines, horizontalInsetSide);
 
     slideTimelineRef.current.to(track, {
-      x: direction === 'next' ? -sideColumnWidth * 2 : 0,
+      x: direction === 'next' ? centeredTrackX - panelWidth : centeredTrackX + panelWidth,
       duration: 0.56,
     }, 0);
     if (body) {
@@ -966,7 +1040,7 @@ export function ExperimentDetailViewport({
               ref={prevHoverZoneRef}
               type="button"
               className="absolute inset-y-0 left-0 z-30 cursor-pointer border-0 bg-transparent p-0"
-              style={{ width: `${SIDE_COLUMN_PERCENT}%` }}
+              style={{ width: `${(100 - PANEL_COLUMN_PERCENT) / 2}%` }}
               aria-label="Go to previous experiment"
               onMouseEnter={() => {
                 setPersistentHoveredNavDirection('prev');
@@ -991,7 +1065,7 @@ export function ExperimentDetailViewport({
               ref={nextHoverZoneRef}
               type="button"
               className="absolute inset-y-0 right-0 z-30 cursor-pointer border-0 bg-transparent p-0"
-              style={{ width: `${SIDE_COLUMN_PERCENT}%` }}
+              style={{ width: `${(100 - PANEL_COLUMN_PERCENT) / 2}%` }}
               aria-label="Go to next experiment"
               onMouseEnter={() => {
                 setPersistentHoveredNavDirection('next');
@@ -1076,7 +1150,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.previous2 = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
+                className="shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={previous2}
@@ -1091,7 +1165,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.prev = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
+                className="shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={prev}
@@ -1106,7 +1180,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.current = node;
                 }}
                 data-exp-panel-mode="center"
-                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
+                className="shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={current}
@@ -1121,7 +1195,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.next = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
+                className="shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={next}
@@ -1136,7 +1210,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.next2 = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[28%] transition-[flex-basis] duration-500 data-[exp-panel-mode=center]:basis-[44%]"
+                className="shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={next2}
