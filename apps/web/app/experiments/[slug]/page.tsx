@@ -20,7 +20,7 @@ const EXPERIMENTS_QUERY = `*[
   slug,
   name,
   date,
-  "tagTitles": tags[]->title,
+  tags,
   tag,
   attempt,
   challenges,
@@ -66,7 +66,7 @@ type RawExperiment = {
   slug?: { current?: string } | null;
   name?: string | null;
   date?: string | null;
-  tagTitles?: string[] | null;
+  tags?: string[] | null;
   tag?: string | null;
   attempt?: string | null;
   challenges?: string | null;
@@ -96,9 +96,9 @@ const cleanText = (value?: string | null, fallback = '') => {
   return trimmed.length > 0 ? trimmed : fallback;
 };
 
-const normalizeTags = (tagTitles: unknown, legacyTag: unknown) => {
-  if (Array.isArray(tagTitles)) {
-    const values = tagTitles
+const normalizeTags = (tags: unknown, legacyTag: unknown) => {
+  if (Array.isArray(tags)) {
+    const values = tags
       .filter((value): value is string => typeof value === 'string')
       .map((value) => value.trim())
       .filter((value) => value.length > 0);
@@ -156,7 +156,7 @@ export default async function ExperimentPage({
         slug: nextSlug,
         name: nextName,
         date: nextDate,
-        tag: normalizeTags(experiment.tagTitles, experiment.tag),
+        tag: normalizeTags(experiment.tags, experiment.tag),
         attempt: cleanText(experiment.attempt, '-'),
         challenges: cleanText(experiment.challenges ?? experiment.failure, '-'),
         lessons: cleanText(experiment.lessons ?? experiment.lesson, '-'),

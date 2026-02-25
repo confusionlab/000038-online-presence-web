@@ -16,7 +16,6 @@ const PROJECTS_QUERY = `*[
   guidingQuestions,
   kind,
   tags,
-  "tagTitles": tags[]->title,
   "abstract": coalesce(abstract, notes),
   image
 }`;
@@ -31,7 +30,6 @@ type RawProject = {
   guidingQuestions?: string | null;
   kind?: string | null;
   tags?: string | string[] | null;
-  tagTitles?: string[] | null;
   abstract?: string | null;
   image?: {
     asset?: {
@@ -47,16 +45,7 @@ const normalizeText = (value: unknown, fallback = "") => {
   return trimmed.length > 0 ? trimmed : fallback;
 };
 
-const normalizeTags = (value: unknown, tagTitles: unknown, fallback: string) => {
-  if (Array.isArray(tagTitles)) {
-    const resolvedTagValues = tagTitles
-      .filter((item): item is string => typeof item === "string")
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0);
-
-    if (resolvedTagValues.length > 0) return resolvedTagValues.join(",\n");
-  }
-
+const normalizeTags = (value: unknown, fallback: string) => {
   if (Array.isArray(value)) {
     const tagValues = value
       .filter((item): item is string => typeof item === "string")
@@ -88,7 +77,7 @@ export default async function ProjectsPage() {
     const fusionB = normalizeText(project.fusionB, "FusionB");
     const title = normalizeText(project.title, slug);
     const kind = normalizeText(project.kind, fusionA);
-    const tags = normalizeTags(project.tags, project.tagTitles, `${fusionA},\n${fusionB}`);
+    const tags = normalizeTags(project.tags, `${fusionA},\n${fusionB}`);
 
     return [
       {

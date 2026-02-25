@@ -33,7 +33,7 @@ export const experimentType = defineType({
     defineField({
       name: 'tags',
       type: 'array',
-      of: [{type: 'reference', to: [{type: 'tag'}]}],
+      of: [{type: 'string'}],
       options: {
         layout: 'tags',
       },
@@ -43,11 +43,11 @@ export const experimentType = defineType({
 
           const seen = new Set<string>()
           for (const entry of value) {
-            if (!entry || typeof entry !== 'object') continue
-            const ref = '_ref' in entry ? (entry._ref as unknown) : null
-            if (typeof ref !== 'string') continue
-            if (seen.has(ref)) return 'Duplicate tags are not allowed'
-            seen.add(ref)
+            if (typeof entry !== 'string') continue
+            const normalized = entry.trim().toLowerCase()
+            if (!normalized) return 'Tags cannot be empty'
+            if (seen.has(normalized)) return 'Duplicate tags are not allowed'
+            seen.add(normalized)
           }
 
           return true
@@ -100,7 +100,7 @@ export const experimentType = defineType({
       tags: 'tags',
       legacyTag: 'tag',
     },
-    prepare(selection: {title?: string; date?: string; tags?: {_ref?: string}[]; legacyTag?: string}) {
+    prepare(selection: {title?: string; date?: string; tags?: string[]; legacyTag?: string}) {
       const hasTags = Array.isArray(selection.tags) && selection.tags.length > 0
       const tagSummary = hasTags
         ? `${selection.tags?.length ?? 0} tag${(selection.tags?.length ?? 0) === 1 ? '' : 's'}`
