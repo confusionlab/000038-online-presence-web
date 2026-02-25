@@ -88,7 +88,7 @@ body {
 }
 
 .exp-intro-pending [data-exp-heading],
-.exp-intro-pending [data-exp-split-char] {
+.exp-intro-pending [data-exp-text] {
   opacity: 0;
   visibility: hidden;
   transition: none !important;

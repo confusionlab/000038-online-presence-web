@@ -2,7 +2,7 @@
 
 import gsap from 'gsap';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { ApothecarySlot } from '@/components/ApothecarySlot';
 import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
@@ -33,14 +33,11 @@ type ExperimentDetailViewportProps = {
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
 type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
 type DividerLayout = 'current' | 'next' | 'prev';
-type TypedField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'challenges' | 'lessons';
+type TextField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'challenges' | 'lessons';
 type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
-  nameChars: HTMLElement[];
-  nameTagChars: HTMLElement[];
-  detailTagChars: HTMLElement[];
-  detailBodyChars: HTMLElement[];
-  detailChars: HTMLElement[];
+  nameElements: HTMLElement[];
+  detailElements: HTMLElement[];
   lines: HTMLElement[];
 };
 
@@ -51,16 +48,10 @@ const HIDDEN_HORIZONTAL_CLIP_PATH = 'inset(0% 100% 0% 0%)';
 const HIDDEN_HORIZONTAL_LEFT_CLIP_PATH = 'inset(0% 0% 0% 100%)';
 const HIDDEN_VERTICAL_CLIP_PATH = 'inset(0% 0% 100% 0%)';
 const HOVER_DIRECTION_STORAGE_KEY = 'expDetailHoverDirection';
-const SPLIT_TEXT_TIME_SCALE = 1.5;
 const LINE_IN_TIME_SCALE = 2;
 const LINE_OUT_TIME_SCALE = 1.3;
-const DETAIL_REVEAL_STAGGER_SPAN = 0.24 * SPLIT_TEXT_TIME_SCALE;
-const DETAIL_EXIT_STAGGER_SPAN = 0.16 * SPLIT_TEXT_TIME_SCALE;
-const SPLIT_TEXT_EASE = 'power3.inOut';
 const INTRO_LINE_TEXT_START = 0.06;
 const INTRO_START_DELAY_SECONDS = 0.3;
-const TAG_CHAR_WEIGHT = 0.012 / 0.0022;
-const BODY_CHAR_WEIGHT = 1;
 const PANEL_COLUMN_PERCENT = 40;
 const SIDE_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const CENTER_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
@@ -130,66 +121,23 @@ const setPanelNameAlignment = (panel: HTMLDivElement | null, align: 'left' | 'ri
 const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
   if (!panel) {
     return {
-      nameChars: [],
-      nameTagChars: [],
-      detailTagChars: [],
-      detailBodyChars: [],
-      detailChars: [],
+      nameElements: [],
+      detailElements: [],
       lines: [],
     };
   }
 
   return {
-    nameChars: Array.from(
-      panel.querySelectorAll<HTMLElement>('[data-exp-split-char][data-exp-field="name"]')
+    nameElements: Array.from(
+      panel.querySelectorAll<HTMLElement>('[data-exp-text][data-exp-field="name"]')
     ),
-    nameTagChars: Array.from(
+    detailElements: Array.from(
       panel.querySelectorAll<HTMLElement>(
-        '[data-exp-split-char][data-exp-field="name"][data-exp-kind="tag"]'
-      )
-    ),
-    detailTagChars: Array.from(
-      panel.querySelectorAll<HTMLElement>(
-        '[data-exp-split-char][data-exp-kind="tag"]:not([data-exp-field="name"])'
-      )
-    ),
-    detailBodyChars: Array.from(
-      panel.querySelectorAll<HTMLElement>(
-        '[data-exp-split-char][data-exp-kind="body"]:not([data-exp-field="name"])'
-      )
-    ),
-    detailChars: Array.from(
-      panel.querySelectorAll<HTMLElement>(
-        '[data-exp-split-char]:not([data-exp-field="name"])'
+        '[data-exp-text]:not([data-exp-field="name"])'
       )
     ),
     lines: Array.from(panel.querySelectorAll<HTMLElement>('[data-line-draw]')),
   };
-};
-
-const buildDetailRevealDelays = (chars: HTMLElement[], totalSpan = DETAIL_REVEAL_STAGGER_SPAN) => {
-  if (chars.length <= 1) return chars.map(() => 0);
-
-  const weights = chars.map((char) =>
-    char.getAttribute('data-exp-kind') === 'tag' ? TAG_CHAR_WEIGHT : BODY_CHAR_WEIGHT
-  );
-  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-  if (totalWeight <= 0) return chars.map(() => 0);
-
-  const delays: number[] = [];
-  let consumedWeight = 0;
-
-  for (const weight of weights) {
-    delays.push((consumedWeight / totalWeight) * totalSpan);
-    consumedWeight += weight;
-  }
-
-  return delays;
-};
-
-const getConsistentStaggerEach = (itemCount: number, totalSpan: number) => {
-  if (itemCount <= 1) return 0;
-  return totalSpan / (itemCount - 1);
 };
 
 const getHiddenLineClipPath = (
@@ -267,7 +215,7 @@ const setDividerLayout = (
 };
 
 const setPanelToCenter = (targets: PanelTargets) => {
-  gsap.set([...targets.detailChars, ...targets.nameChars], {
+  gsap.set([...targets.detailElements, ...targets.nameElements], {
     autoAlpha: 1,
     y: 0,
     clearProps: 'transform',
@@ -276,8 +224,8 @@ const setPanelToCenter = (targets: PanelTargets) => {
 };
 
 const setPanelToSide = (targets: PanelTargets) => {
-  gsap.set(targets.nameChars, { autoAlpha: 1, y: 0, clearProps: 'transform' });
-  gsap.set(targets.detailChars, {
+  gsap.set(targets.nameElements, { autoAlpha: 1, y: 0, clearProps: 'transform' });
+  gsap.set(targets.detailElements, {
     autoAlpha: 0,
     y: 0,
     clearProps: 'transform',
@@ -285,54 +233,18 @@ const setPanelToSide = (targets: PanelTargets) => {
   setLinesToHidden(targets.lines);
 };
 
-function TypedText({
+function TextContent({
   value,
-  id,
   field,
   kind = 'body',
 }: {
   value: string;
-  id: string;
-  field: TypedField;
+  field: TextField;
   kind?: 'body' | 'tag';
 }) {
-  const lines = useMemo(
-    () => value.split('\n').map((line) => line.match(/\S+|\s+/g) ?? []),
-    [value]
-  );
-
   return (
-    <span>
-      {lines.map((tokens, lineIndex) => (
-        <Fragment key={`${id}-line-${lineIndex}`}>
-          {tokens.map((token, tokenIndex) => {
-            if (/^\s+$/.test(token)) {
-              return <span key={`${id}-space-${lineIndex}-${tokenIndex}`}>{token}</span>;
-            }
-
-            return (
-              <span
-                key={`${id}-word-${lineIndex}-${tokenIndex}`}
-                className="inline-block whitespace-nowrap"
-              >
-                {Array.from(token).map((character, charIndex) => (
-                  <span
-                    key={`${id}-char-${lineIndex}-${tokenIndex}-${charIndex}`}
-                    data-exp-typed-char
-                    data-exp-split-char
-                    data-exp-field={field}
-                    data-exp-kind={kind}
-                    className="inline-block"
-                  >
-                    {character}
-                  </span>
-                ))}
-              </span>
-            );
-          })}
-          {lineIndex < lines.length - 1 ? <br /> : null}
-        </Fragment>
-      ))}
+    <span data-exp-text data-exp-field={field} data-exp-kind={kind} className="whitespace-pre-line">
+      {value}
     </span>
   );
 }
@@ -381,14 +293,13 @@ function ExperimentColumn({
             <ApothecaryTaggedText
               size="compact"
               tag={
-                <TypedText
+                <TextContent
                   value={nameTagLabel}
-                  id={`${item.slug}-${panelKey}-name-tag`}
                   field="name"
                   kind="tag"
                 />
               }
-              body={<TypedText value={toDisplayText(item.name)} id={`${item.slug}-${panelKey}-experiment`} field="name" />}
+              body={<TextContent value={toDisplayText(item.name)} field="name" />}
               className="w-full pt-5"
               tagClassName="exp-tag exp-name-tag"
             />
@@ -399,8 +310,8 @@ function ExperimentColumn({
           <ApothecarySlot direction="col" width="72%">
             <ApothecaryTaggedText
               size="compact"
-              tag={<TypedText value="TAGS" id={`${item.slug}-${panelKey}-tags-tag`} field="tags" kind="tag" />}
-              body={<TypedText value={toDisplayText(item.tag)} id={`${item.slug}-${panelKey}-tags`} field="tags" />}
+              tag={<TextContent value="TAGS" field="tags" kind="tag" />}
+              body={<TextContent value={toDisplayText(item.tag)} field="tags" />}
               className="h-full w-full pt-5"
               tagClassName="exp-tag"
             />
@@ -410,8 +321,8 @@ function ExperimentColumn({
             <ApothecarySlot direction="row" height="50%" className="min-h-[44px]">
               <ApothecaryTaggedText
                 size="compact"
-                tag={<TypedText value="NO." id={`${item.slug}-${panelKey}-number-tag`} field="number" kind="tag" />}
-                body={<TypedText value={item.no} id={`${item.slug}-${panelKey}-number`} field="number" />}
+                tag={<TextContent value="NO." field="number" kind="tag" />}
+                body={<TextContent value={item.no} field="number" />}
                 className="h-full w-full pt-5"
                 tagClassName="exp-tag"
               />
@@ -420,8 +331,8 @@ function ExperimentColumn({
             <ApothecarySlot direction="row" height="50%" className="min-h-[44px]">
               <ApothecaryTaggedText
                 size="compact"
-                tag={<TypedText value="DATE" id={`${item.slug}-${panelKey}-date-tag`} field="date" kind="tag" />}
-                body={<TypedText value={toDisplayText(item.date)} id={`${item.slug}-${panelKey}-date`} field="date" />}
+                tag={<TextContent value="DATE" field="date" kind="tag" />}
+                body={<TextContent value={toDisplayText(item.date)} field="date" />}
                 className="h-full w-full pt-5"
                 tagClassName="exp-tag"
               />
@@ -432,8 +343,8 @@ function ExperimentColumn({
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
             size="compact"
-            tag={<TypedText value="ATTEMPT" id={`${item.slug}-${panelKey}-attempt-tag`} field="attempt" kind="tag" />}
-            body={<TypedText value={toDisplayText(item.attempt)} id={`${item.slug}-${panelKey}-attempt`} field="attempt" />}
+            tag={<TextContent value="ATTEMPT" field="attempt" kind="tag" />}
+            body={<TextContent value={toDisplayText(item.attempt)} field="attempt" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
           />
@@ -442,8 +353,8 @@ function ExperimentColumn({
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
             size="compact"
-            tag={<TypedText value="CHALLENGES" id={`${item.slug}-${panelKey}-challenges-tag`} field="challenges" kind="tag" />}
-            body={<TypedText value={toDisplayText(item.challenges)} id={`${item.slug}-${panelKey}-challenges`} field="challenges" />}
+            tag={<TextContent value="CHALLENGES" field="challenges" kind="tag" />}
+            body={<TextContent value={toDisplayText(item.challenges)} field="challenges" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
           />
@@ -452,8 +363,8 @@ function ExperimentColumn({
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
             size="compact"
-            tag={<TypedText value="LESSONS" id={`${item.slug}-${panelKey}-lessons-tag`} field="lessons" kind="tag" />}
-            body={<TypedText value={toDisplayText(item.lessons)} id={`${item.slug}-${panelKey}-lessons`} field="lessons" />}
+            tag={<TextContent value="LESSONS" field="lessons" kind="tag" />}
+            body={<TextContent value={toDisplayText(item.lessons)} field="lessons" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
           />
@@ -723,12 +634,11 @@ export function ExperimentDetailViewport({
       setPanelToSide(currentTargets);
       setPanelToSide(nextTargets);
       setPanelToSide(next2Targets);
-      const introNameTargets = [...prevTargets.nameChars, ...currentTargets.nameChars, ...nextTargets.nameChars];
-      const currentDetailDelays = buildDetailRevealDelays(currentTargets.detailChars);
-      const introNameStaggerEach = getConsistentStaggerEach(
-        introNameTargets.length,
-        0.2 * SPLIT_TEXT_TIME_SCALE
-      );
+      const introNameTargets = [
+        ...prevTargets.nameElements,
+        ...currentTargets.nameElements,
+        ...nextTargets.nameElements,
+      ];
       gsap.set(introNameTargets, { autoAlpha: 0, y: 8 });
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 0, y: 14 });
@@ -785,9 +695,8 @@ export function ExperimentDetailViewport({
         {
           autoAlpha: 1,
           y: 0,
-          duration: 0.28 * SPLIT_TEXT_TIME_SCALE,
-          stagger: { each: introNameStaggerEach },
-          ease: SPLIT_TEXT_EASE,
+          duration: 0.3,
+          ease: 'power2.out',
         },
         INTRO_LINE_TEXT_START
       );
@@ -804,7 +713,7 @@ export function ExperimentDetailViewport({
       );
 
       timeline.fromTo(
-        currentTargets.detailChars,
+        currentTargets.detailElements,
         {
           autoAlpha: 0,
           y: 6,
@@ -812,9 +721,8 @@ export function ExperimentDetailViewport({
         {
           autoAlpha: 1,
           y: 0,
-          duration: 0.16 * SPLIT_TEXT_TIME_SCALE,
-          stagger: (index: number) => currentDetailDelays[index] ?? 0,
-          ease: SPLIT_TEXT_EASE,
+          duration: 0.22,
+          ease: 'power2.out',
         },
         INTRO_LINE_TEXT_START
       );
@@ -926,15 +834,7 @@ export function ExperimentDetailViewport({
     }
 
     setPanelToSide(outerSideTargets);
-    const enteringDetailDelays = buildDetailRevealDelays(
-      enteringCenterTargets.detailChars,
-      DETAIL_REVEAL_STAGGER_SPAN
-    );
-    const leavingDetailStaggerEach = getConsistentStaggerEach(
-      leavingCenterTargets.detailBodyChars.length,
-      DETAIL_EXIT_STAGGER_SPAN
-    );
-    gsap.set(enteringCenterTargets.detailChars, { autoAlpha: 0 });
+    gsap.set(enteringCenterTargets.detailElements, { autoAlpha: 0 });
     setLinesToHidden(enteringCenterTargets.lines, horizontalInsetSide);
 
     slideTimelineRef.current.to(track, {
@@ -989,30 +889,11 @@ export function ExperimentDetailViewport({
       0
     );
     slideTimelineRef.current.to(
-      leavingCenterTargets.detailBodyChars,
+      leavingCenterTargets.detailElements,
       {
         autoAlpha: 0,
         y: -6,
-        duration: 0.26 * SPLIT_TEXT_TIME_SCALE,
-        stagger: { each: leavingDetailStaggerEach, from: 'end' },
-        ease: SPLIT_TEXT_EASE,
-      },
-      0
-    );
-    slideTimelineRef.current.to(
-      leavingCenterTargets.detailTagChars,
-      {
-        autoAlpha: 0,
         duration: 0.24,
-        ease: 'power2.inOut',
-      },
-      0
-    );
-    slideTimelineRef.current.to(
-      leavingCenterTargets.nameTagChars,
-      {
-        autoAlpha: 0,
-        duration: 0.2,
         ease: 'power2.inOut',
       },
       0
@@ -1033,7 +914,7 @@ export function ExperimentDetailViewport({
       0.14
     );
     slideTimelineRef.current.fromTo(
-      enteringCenterTargets.detailChars,
+      enteringCenterTargets.detailElements,
       {
         autoAlpha: 0,
         y: 8,
@@ -1041,9 +922,8 @@ export function ExperimentDetailViewport({
       {
         autoAlpha: 1,
         y: 0,
-        duration: 0.16 * SPLIT_TEXT_TIME_SCALE,
-        stagger: (index: number) => enteringDetailDelays[index] ?? 0,
-        ease: SPLIT_TEXT_EASE,
+        duration: 0.22,
+        ease: 'power2.out',
       },
       0.16
     );
