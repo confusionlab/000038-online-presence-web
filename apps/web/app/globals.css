@@ -104,14 +104,6 @@ body {
   -webkit-clip-path: inset(0% 0% 100% 0%);
 }
 
-[data-exp-panel-mode='side'] .exp-tag:not(.exp-name-tag) {
-  opacity: 0;
-}
-
-[data-exp-panel-mode='side'] [data-exp-split-char]:not([data-exp-field='name']) {
-  opacity: 0;
-}
-
 [data-exp-panel-mode='side'] [data-line-draw='horizontal'] {
   clip-path: inset(0% 100% 0% 0%);
   -webkit-clip-path: inset(0% 100% 0% 0%);

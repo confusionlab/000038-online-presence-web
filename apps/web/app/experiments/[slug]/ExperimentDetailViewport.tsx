@@ -37,6 +37,9 @@ type TypedField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'challenges'
 type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
   nameChars: HTMLElement[];
+  nameTagChars: HTMLElement[];
+  detailTagChars: HTMLElement[];
+  detailBodyChars: HTMLElement[];
   detailChars: HTMLElement[];
   lines: HTMLElement[];
 };
@@ -126,12 +129,34 @@ const setPanelNameAlignment = (panel: HTMLDivElement | null, align: 'left' | 'ri
 
 const collectPanelTargets = (panel: HTMLDivElement | null): PanelTargets => {
   if (!panel) {
-    return { nameChars: [], detailChars: [], lines: [] };
+    return {
+      nameChars: [],
+      nameTagChars: [],
+      detailTagChars: [],
+      detailBodyChars: [],
+      detailChars: [],
+      lines: [],
+    };
   }
 
   return {
     nameChars: Array.from(
       panel.querySelectorAll<HTMLElement>('[data-exp-split-char][data-exp-field="name"]')
+    ),
+    nameTagChars: Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        '[data-exp-split-char][data-exp-field="name"][data-exp-kind="tag"]'
+      )
+    ),
+    detailTagChars: Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        '[data-exp-split-char][data-exp-kind="tag"]:not([data-exp-field="name"])'
+      )
+    ),
+    detailBodyChars: Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        '[data-exp-split-char][data-exp-kind="body"]:not([data-exp-field="name"])'
+      )
     ),
     detailChars: Array.from(
       panel.querySelectorAll<HTMLElement>(
@@ -906,7 +931,7 @@ export function ExperimentDetailViewport({
       DETAIL_REVEAL_STAGGER_SPAN
     );
     const leavingDetailStaggerEach = getConsistentStaggerEach(
-      leavingCenterTargets.detailChars.length,
+      leavingCenterTargets.detailBodyChars.length,
       DETAIL_EXIT_STAGGER_SPAN
     );
     gsap.set(enteringCenterTargets.detailChars, { autoAlpha: 0 });
@@ -964,7 +989,7 @@ export function ExperimentDetailViewport({
       0
     );
     slideTimelineRef.current.to(
-      leavingCenterTargets.detailChars,
+      leavingCenterTargets.detailBodyChars,
       {
         autoAlpha: 0,
         y: -6,
@@ -974,10 +999,28 @@ export function ExperimentDetailViewport({
       },
       0
     );
+    slideTimelineRef.current.to(
+      leavingCenterTargets.detailTagChars,
+      {
+        autoAlpha: 0,
+        duration: 0.24,
+        ease: 'power2.inOut',
+      },
+      0
+    );
+    slideTimelineRef.current.to(
+      leavingCenterTargets.nameTagChars,
+      {
+        autoAlpha: 0,
+        duration: 0.2,
+        ease: 'power2.inOut',
+      },
+      0
+    );
 
     slideTimelineRef.current.call(() => {
       setNameTagLabels(transitionNameTagLabels);
-    }, [], 0.2);
+    }, [], 0.48);
 
     slideTimelineRef.current.to(
       enteringCenterTargets.lines,
