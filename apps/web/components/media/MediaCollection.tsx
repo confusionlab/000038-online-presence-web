@@ -42,6 +42,7 @@ const MAX_CAROUSEL_LOOP_COPIES = 8;
 
 export function MediaCollection(props: MediaCollectionProps) {
   const {items} = props;
+  const gridColumns = props.layout === "grid" ? props.columns : undefined;
   const [gridAspectRatio, setGridAspectRatio] = useState(16 / 9);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxPreviewSrc, setLightboxPreviewSrc] = useState<string | null>(null);
@@ -532,7 +533,7 @@ export function MediaCollection(props: MediaCollectionProps) {
   }, [props.layout]);
 
   useEffect(() => {
-    if (props.layout !== "grid" || props.columns === 1 || items.length === 0) return;
+    if (props.layout !== "grid" || gridColumns === 1 || items.length === 0) return;
 
     const firstItem = items[0];
     let cancelled = false;
@@ -597,7 +598,7 @@ export function MediaCollection(props: MediaCollectionProps) {
       cancelled = true;
       cleanup?.();
     };
-  }, [props.layout, props.columns, items]);
+  }, [props.layout, gridColumns, items]);
 
   const activeItem = lightboxIndex !== null ? items[lightboxIndex] : null;
   const carouselItems =
