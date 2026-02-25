@@ -88,7 +88,8 @@ export function ProjectBodyInput(props: ArrayOfObjectsInputProps) {
           body.push({
             _key: createKey(),
             _type: 'multimediaComponent',
-            layout: 'carousel',
+            layout: 'grid',
+            columns: 3,
             title: folderKey,
             sourceFolderKey: folderKey,
             items: newItems,

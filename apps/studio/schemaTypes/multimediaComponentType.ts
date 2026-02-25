@@ -23,7 +23,7 @@ export const multimediaComponentType = defineType({
       name: 'layout',
       title: 'Layout',
       type: 'string',
-      initialValue: 'carousel',
+      initialValue: 'grid',
       options: {
         layout: 'radio',
         list: [

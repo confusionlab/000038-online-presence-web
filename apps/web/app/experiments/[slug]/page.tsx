@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
+import { PortableText, type PortableTextBlock } from 'next-sanity';
 
 import { Footer } from '@/components/Footer';
+import { portableTextComponents } from '@/components/portableTextComponents';
 import { sanityFetch } from '@/sanity/live';
 
 import {
@@ -27,6 +29,38 @@ const EXPERIMENTS_QUERY = `*[
   lesson
 }`;
 
+const EXPERIMENT_BODY_QUERY = `*[
+  _type == "experiment"
+  && slug.current == $slug
+][0]{
+  body[]{
+    ...,
+    _type == "multimediaComponent" => {
+      ...,
+      items[]{
+        ...,
+        _type == "mediaVideo" => {
+          ...,
+          video{
+            ...,
+            asset->{
+              _id,
+              status,
+              playbackId,
+              thumbTime,
+              data{
+                duration,
+                aspect_ratio,
+                static_renditions
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
 type RawExperiment = {
   _id: string;
   slug?: { current?: string } | null;
@@ -51,6 +85,10 @@ type ExperimentListItem = {
   challenges: string;
   lessons: string;
 };
+
+type ExperimentBodyData = {
+  body?: PortableTextBlock[];
+} | null;
 
 const cleanText = (value?: string | null, fallback = '') => {
   if (typeof value !== 'string') return fallback;
@@ -146,6 +184,11 @@ export default async function ExperimentPage({
   const prev = toViewModel(experiments[previousIndex]!, previousIndex);
   const next = toViewModel(experiments[nextIndex]!, nextIndex);
   const next2 = toViewModel(experiments[nextTwoIndex]!, nextTwoIndex);
+  const { data: experimentBodyData } = await sanityFetch({
+    query: EXPERIMENT_BODY_QUERY,
+    params: { slug },
+  });
+  const experimentBody = (experimentBodyData as ExperimentBodyData)?.body;
 
   return (
     <>
@@ -155,6 +198,16 @@ export default async function ExperimentPage({
         current={current}
         next={next}
         next2={next2}
+        bodyContent={
+          Array.isArray(experimentBody) && experimentBody.length > 0 ? (
+            <section className="flex flex-col gap-[clamp(1rem,1.8vw,1.8rem)] px-4 pb-8">
+              <h1 className="mx-auto w-full max-w-[43rem] text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+                {current.name}
+              </h1>
+              <PortableText value={experimentBody} components={portableTextComponents} />
+            </section>
+          ) : null
+        }
       />
       <Footer />
     </>

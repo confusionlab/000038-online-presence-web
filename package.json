@@ -12,6 +12,9 @@
     "populate-folders": "pnpm --filter studio populate:folders --",
     "media:ingest": "pnpm --filter studio ingest:media --",
     "media:ingest:health": "pnpm --filter studio ingest:media -- --health-check",
+    "media:resync:experiments": "pnpm --filter studio resync:managed-media:experiments",
+    "media:resync:projects": "pnpm --filter studio resync:managed-media:projects",
+    "media:resync:all": "pnpm --filter studio resync:managed-media:all",
     "content:pull": "pnpm --filter studio content:pull",
     "content:push": "pnpm --filter studio content:push",
     "dev:all": "pnpm -r --parallel --filter web --filter studio dev"

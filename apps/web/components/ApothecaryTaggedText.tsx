@@ -9,6 +9,7 @@ type ApothecaryTaggedTextProps = {
   className?: string;
   tagClassName?: string;
   bodyClassName?: string;
+  size?: 'default' | 'compact';
 };
 
 export function ApothecaryTaggedText({
@@ -17,18 +18,25 @@ export function ApothecaryTaggedText({
   className,
   tagClassName,
   bodyClassName,
+  size = 'default',
 }: ApothecaryTaggedTextProps) {
+  const isCompact = size === 'compact';
+  const tagSizeClass = isCompact ? 'text-[0.625rem]' : 'text-[0.72rem]';
+  const bodySizeClass = isCompact
+    ? 'text-[clamp(0.875rem,1.6vw,1.875rem)]'
+    : 'text-[clamp(1.125rem,2vw,2.45rem)]';
+
   return (
     <div className={`px-5 py-4${className ? ` ${className}` : ""}`}>
       <p
-        className={`${inter.className} mb-1.5 text-[0.72rem] leading-none font-[800] uppercase tracking-[0.08em]${
+        className={`${inter.className} mb-1.5 ${tagSizeClass} leading-none font-[800] uppercase tracking-[0.08em]${
           tagClassName ? ` ${tagClassName}` : ""
         }`}
       >
         {tag}
       </p>
       <div
-        className={`text-[clamp(1.125rem,2vw,2.45rem)] leading-[1.18] tracking-[0.015em] whitespace-pre-line [font-family:'TypewriterCustom',var(--font-space-mono),monospace]${
+        className={`${bodySizeClass} leading-[1.18] tracking-[0.015em] whitespace-pre-line [font-family:'TypewriterCustom',var(--font-space-mono),monospace]${
           bodyClassName ? ` ${bodyClassName}` : ""
         }`}
         style={{fontFamily: "TypewriterCustom, var(--font-space-mono), monospace"}}

@@ -2,7 +2,7 @@
 
 import gsap from 'gsap';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { ApothecarySlot } from '@/components/ApothecarySlot';
 import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
@@ -27,6 +27,7 @@ type ExperimentDetailViewportProps = {
   current: ExperimentDetailPanelItem;
   next: ExperimentDetailPanelItem;
   next2: ExperimentDetailPanelItem;
+  bodyContent?: ReactNode;
 };
 
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
@@ -295,6 +296,7 @@ function ExperimentColumn({
       >
         <ApothecarySlot direction="row" className="min-h-[110px]">
           <ApothecaryTaggedText
+            size="compact"
             tag={
               <TypedText
                 value={nameTagLabel}
@@ -312,6 +314,7 @@ function ExperimentColumn({
         <ApothecarySlot direction="row" className="min-h-[126px]">
           <ApothecarySlot direction="col" width="72%">
             <ApothecaryTaggedText
+              size="compact"
               tag={<TypedText value="TAGS" id={`${item.slug}-${panelKey}-tags-tag`} field="tags" kind="tag" />}
               body={<TypedText value={toDisplayText(item.tag)} id={`${item.slug}-${panelKey}-tags`} field="tags" />}
               className="h-full w-full pt-5"
@@ -322,6 +325,7 @@ function ExperimentColumn({
           <ApothecarySlot direction="col" width="28%">
             <ApothecarySlot direction="row" height="50%" className="min-h-[44px]">
               <ApothecaryTaggedText
+                size="compact"
                 tag={<TypedText value="NO." id={`${item.slug}-${panelKey}-number-tag`} field="number" kind="tag" />}
                 body={<TypedText value={item.no} id={`${item.slug}-${panelKey}-number`} field="number" />}
                 className="h-full w-full pt-5"
@@ -331,6 +335,7 @@ function ExperimentColumn({
 
             <ApothecarySlot direction="row" height="50%" className="min-h-[44px]">
               <ApothecaryTaggedText
+                size="compact"
                 tag={<TypedText value="DATE" id={`${item.slug}-${panelKey}-date-tag`} field="date" kind="tag" />}
                 body={<TypedText value={toDisplayText(item.date)} id={`${item.slug}-${panelKey}-date`} field="date" />}
                 className="h-full w-full pt-5"
@@ -342,6 +347,7 @@ function ExperimentColumn({
 
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
+            size="compact"
             tag={<TypedText value="ATTEMPT" id={`${item.slug}-${panelKey}-attempt-tag`} field="attempt" kind="tag" />}
             body={<TypedText value={toDisplayText(item.attempt)} id={`${item.slug}-${panelKey}-attempt`} field="attempt" />}
             className="h-full w-full pt-5"
@@ -351,6 +357,7 @@ function ExperimentColumn({
 
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
+            size="compact"
             tag={<TypedText value="CHALLENGES" id={`${item.slug}-${panelKey}-challenges-tag`} field="challenges" kind="tag" />}
             body={<TypedText value={toDisplayText(item.challenges)} id={`${item.slug}-${panelKey}-challenges`} field="challenges" />}
             className="h-full w-full pt-5"
@@ -360,6 +367,7 @@ function ExperimentColumn({
 
         <ApothecarySlot direction="row" className="min-h-[116px]">
           <ApothecaryTaggedText
+            size="compact"
             tag={<TypedText value="LESSONS" id={`${item.slug}-${panelKey}-lessons-tag`} field="lessons" kind="tag" />}
             body={<TypedText value={toDisplayText(item.lessons)} id={`${item.slug}-${panelKey}-lessons`} field="lessons" />}
             className="h-full w-full pt-5"
@@ -377,12 +385,14 @@ export function ExperimentDetailViewport({
   current,
   next,
   next2,
+  bodyContent,
 }: ExperimentDetailViewportProps) {
   const router = useRouter();
   const pathname = usePathname();
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const prevHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const nextHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
@@ -527,6 +537,7 @@ export function ExperimentDetailViewport({
     const root = rootRef.current;
     const viewport = viewportRef.current;
     const track = trackRef.current;
+    const body = bodyRef.current;
     if (!root || !viewport || !track) return;
     root.classList.add('exp-intro-pending');
 
@@ -599,6 +610,18 @@ export function ExperimentDetailViewport({
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 1, y: 0 });
       }
+      if (body) {
+        if (shouldReduceMotion()) {
+          gsap.set(body, { autoAlpha: 1 });
+        } else {
+          gsap.set(body, { autoAlpha: 0 });
+          gsap.to(body, {
+            autoAlpha: 1,
+            duration: 0.22,
+            ease: 'power2.out',
+          });
+        }
+      }
       root.classList.remove('exp-intro-pending');
       return;
     }
@@ -618,6 +641,9 @@ export function ExperimentDetailViewport({
       gsap.set(introNameTargets, { autoAlpha: 0, y: 8 });
       if (headingTarget) {
         gsap.set(headingTarget, { autoAlpha: 0, y: 14 });
+      }
+      if (body) {
+        gsap.set(body, { autoAlpha: 0 });
       }
       gsap.set([...alwaysVisibleDividers, ...hiddenDividers], {
         willChange: 'clip-path',
@@ -701,6 +727,17 @@ export function ExperimentDetailViewport({
         },
         INTRO_LINE_TEXT_START
       );
+      if (body) {
+        timeline.to(
+          body,
+          {
+            autoAlpha: 1,
+            duration: 0.22,
+            ease: 'power2.out',
+          },
+          INTRO_LINE_TEXT_START + 0.14
+        );
+      }
 
       timeline.eventCallback('onComplete', () => {
         root.classList.remove('exp-intro-pending');
@@ -731,6 +768,7 @@ export function ExperimentDetailViewport({
     setPersistentHoveredNavDirection(direction);
     const track = trackRef.current;
     const viewport = viewportRef.current;
+    const body = bodyRef.current;
     if (!track || !viewport) {
       router.push(`/experiments/${targetSlug}`, { scroll: false });
       return;
@@ -800,6 +838,17 @@ export function ExperimentDetailViewport({
       x: direction === 'next' ? -panelWidth * 2 : 0,
       duration: 0.56,
     }, 0);
+    if (body) {
+      slideTimelineRef.current.to(
+        body,
+        {
+          autoAlpha: 0,
+          duration: 0.18,
+          ease: 'power2.inOut',
+        },
+        0
+      );
+    }
 
     if (exitingDivider) {
       slideTimelineRef.current.to(
@@ -1077,6 +1126,11 @@ export function ExperimentDetailViewport({
           </div>
         </div>
       </section>
+      {bodyContent ? (
+        <div ref={bodyRef} className="mx-auto w-full max-w-7xl pt-[7.5rem]">
+          {bodyContent}
+        </div>
+      ) : null}
     </main>
   );
 }

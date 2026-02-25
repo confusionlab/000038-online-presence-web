@@ -14,6 +14,10 @@
     "populate:folders": "sanity exec scripts/populate-media-folders.ts",
     "backfill:media:a11y:dry": "sanity exec scripts/backfill-media-accessibility.ts -- --dry-run",
     "backfill:media:a11y:write": "sanity exec scripts/backfill-media-accessibility.ts -- --write",
+    "resync:managed-media": "sanity exec scripts/resync-managed-multimedia.ts",
+    "resync:managed-media:experiments": "sanity exec scripts/resync-managed-multimedia.ts -- --doc-type experiment",
+    "resync:managed-media:projects": "sanity exec scripts/resync-managed-multimedia.ts -- --doc-type project",
+    "resync:managed-media:all": "sanity exec scripts/resync-managed-multimedia.ts -- --doc-type all",
     "content:pull": "sanity exec scripts/sync-content-pull.ts",
     "content:push": "sanity exec scripts/sync-content-push.ts"
   },
