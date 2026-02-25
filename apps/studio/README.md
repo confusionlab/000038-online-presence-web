@@ -159,6 +159,56 @@ Dry run:
 pnpm populate-folders -- --dry-run
 ```
 
+## Content JSON Pull/Edit/Push Workflow
+
+Use this when you want to edit `project` and `experiment` document JSON locally (for AI-assisted copy edits), while keeping Sanity as source of truth.
+
+Set optional workspace root in `.env`:
+
+```bash
+SANITY_EDIT_WORKSPACE_ROOT=./sanity-edit-workspace
+```
+
+Pull current content into local editable files:
+
+```bash
+pnpm content:pull
+```
+
+This creates:
+
+```text
+<root>/sanity-content/
+  current/   # edit here
+  base/      # untouched baseline from last pull
+  sync-manifest.json
+```
+
+Push your local edits back safely:
+
+```bash
+pnpm content:push
+```
+
+Safety behavior:
+- only `project` and `experiment` docs are included
+- only changed fields are patched (no full-document overwrite)
+- every mutation is guarded by `ifRevisionId`
+- if a remote doc changed since pull, that doc is skipped as a conflict
+- conflicts require: pull again, re-apply edits, push again
+
+Dry-run push:
+
+```bash
+pnpm content:push -- --dry-run
+```
+
+Exclude drafts at pull time (optional):
+
+```bash
+pnpm content:pull -- --no-drafts
+```
+
 ## Accessibility Backfill
 
 Run from workspace root:

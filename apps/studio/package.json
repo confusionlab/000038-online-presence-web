@@ -13,7 +13,9 @@
     "ingest:media": "sanity exec scripts/ingest-media-folder.ts",
     "populate:folders": "sanity exec scripts/populate-media-folders.ts",
     "backfill:media:a11y:dry": "sanity exec scripts/backfill-media-accessibility.ts -- --dry-run",
-    "backfill:media:a11y:write": "sanity exec scripts/backfill-media-accessibility.ts -- --write"
+    "backfill:media:a11y:write": "sanity exec scripts/backfill-media-accessibility.ts -- --write",
+    "content:pull": "sanity exec scripts/sync-content-pull.ts",
+    "content:push": "sanity exec scripts/sync-content-push.ts"
   },
   "keywords": [
     "sanity"

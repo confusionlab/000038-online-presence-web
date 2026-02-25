@@ -11,6 +11,8 @@
     "media:optimize": "python3 scripts/optimize_media.py",
     "populate-folders": "pnpm --filter studio populate:folders --",
     "media:ingest": "pnpm --filter studio ingest:media --",
-    "media:ingest:health": "pnpm --filter studio ingest:media -- --health-check"
+    "media:ingest:health": "pnpm --filter studio ingest:media -- --health-check",
+    "content:pull": "pnpm --filter studio content:pull",
+    "content:push": "pnpm --filter studio content:push"
   }
 }
