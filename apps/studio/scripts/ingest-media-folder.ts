@@ -77,6 +77,9 @@ type Stats = {
   deleted: number
   skippedArchive: number
   manifestUpdated: boolean
+  addedItems: string[]
+  replacedItems: string[]
+  deletedItems: string[]
 }
 
 type MuxDoc = {
@@ -137,6 +140,27 @@ const VIDEO_MIME_BY_EXT: Record<string, string> = {
   '.webm': 'video/webm',
   '.avi': 'video/x-msvideo',
   '.mkv': 'video/x-matroska',
+}
+
+function recordAdded(stats: Stats, detail: string) {
+  stats.addedItems.push(detail)
+}
+
+function recordReplaced(stats: Stats, detail: string) {
+  stats.replacedItems.push(detail)
+}
+
+function recordDeleted(stats: Stats, detail: string) {
+  stats.deletedItems.push(detail)
+}
+
+function printChangeSection(label: 'added' | 'replaced' | 'deleted', items: string[]) {
+  if (items.length === 0) return
+  const prefix = label === 'added' ? '✅' : label === 'replaced' ? '♻️' : '❌'
+  console.log(`[summary][${label}] ${prefix} count=${items.length}`)
+  for (const item of items) {
+    console.log(`[summary][${label}] ${prefix} ${item}`)
+  }
 }
 
 function parseDotenv(content: string): Record<string, string> {
@@ -493,28 +517,41 @@ async function collectMediaFilesForEntity(entity: {
   const ignoredAbsPaths = new Set<string>()
 
   const topEntries = await fs.readdir(entity.folderAbsPath, {withFileTypes: true}).catch(() => [])
-  const posterCandidates = topEntries
-    .filter((entry) => entry.isFile())
-    .map((entry) => {
-      const ext = extOf(entry.name)
-      const base = path.basename(entry.name, ext).toLowerCase()
-      if (base !== 'poster' || !ROOT_POSTER_EXTS.has(ext)) return null
-      const priority = ROOT_POSTER_EXT_PRIORITY.indexOf(ext)
-      const sortPriority = priority === -1 ? Number.MAX_SAFE_INTEGER : priority
-      return {
-        absPath: path.join(entity.folderAbsPath, entry.name),
-        relPath: entry.name,
-        ext,
-        sortPriority,
-      }
-    })
+  const posterCandidates = (
+    await Promise.all(
+      topEntries
+        .filter((entry) => entry.isFile())
+        .map(async (entry) => {
+          const ext = extOf(entry.name)
+          const base = path.basename(entry.name, ext).toLowerCase()
+          if (base !== 'poster' || !ROOT_POSTER_EXTS.has(ext)) return null
+          const absPath = path.join(entity.folderAbsPath, entry.name)
+          const stat = await fs.stat(absPath).catch(() => null)
+          const priority = ROOT_POSTER_EXT_PRIORITY.indexOf(ext)
+          const sortPriority = priority === -1 ? Number.MAX_SAFE_INTEGER : priority
+          return {
+            absPath,
+            relPath: entry.name,
+            ext,
+            sortPriority,
+            mtimeMs: stat?.mtimeMs ?? 0,
+          }
+        }),
+    )
+  )
     .filter(
       (
         candidate,
-      ): candidate is {absPath: string; relPath: string; ext: string; sortPriority: number} =>
-        Boolean(candidate),
+      ): candidate is {
+        absPath: string
+        relPath: string
+        ext: string
+        sortPriority: number
+        mtimeMs: number
+      } => Boolean(candidate),
     )
     .sort((a, b) => {
+      if (a.mtimeMs !== b.mtimeMs) return b.mtimeMs - a.mtimeMs
       if (a.sortPriority !== b.sortPriority) return a.sortPriority - b.sortPriority
       return a.relPath.localeCompare(b.relPath)
     })
@@ -531,9 +568,12 @@ async function collectMediaFilesForEntity(entity: {
       canonicalFilename: `${posterBase}${selectedPoster.ext}`,
     }
     if (posterCandidates.length > 1) {
-      const ignoredList = posterCandidates.slice(1).map((item) => item.relPath).join(', ')
+      const ignoredList = posterCandidates
+        .slice(1)
+        .map((item) => `${item.relPath} (mtime=${item.mtimeMs})`)
+        .join(', ')
       console.warn(
-        `[warn][poster] ${entity.type}:${entity.slug} found multiple root poster.* images, using ${selectedPoster.relPath}, ignoring ${ignoredList}`,
+        `[warn][poster] ${entity.type}:${entity.slug} found multiple root poster.* images, using ${selectedPoster.relPath} (mtime=${selectedPoster.mtimeMs}), ignoring ${ignoredList}`,
       )
     }
   }
@@ -1044,6 +1084,9 @@ async function syncEntityPoster(
 
     const managedIds = managedAssets.map((asset) => asset._id)
     stats.deleted += managedIds.length
+    for (const managedId of managedIds) {
+      recordDeleted(stats, `poster ${entity.type}:${entity.slug} asset=${managedId}`)
+    }
     if (args.dryRun) {
       console.log(
         `[dry-run][poster][delete] ${entity.type}:${entity.slug} assets=${managedIds.join(',')}`,
@@ -1095,8 +1138,19 @@ async function syncEntityPoster(
     stats.unchanged += 1
     console.log(`[skip][poster][unchanged] ${entity.type}:${entity.slug} file=${posterFile.relPath}`)
   } else {
-    if (hadExisting) stats.replaced += 1
-    else stats.added += 1
+    if (hadExisting) {
+      stats.replaced += 1
+      recordReplaced(
+        stats,
+        `poster ${entity.type}:${entity.slug} ${posterFile.relPath} -> ${posterFile.canonicalFilename}`,
+      )
+    } else {
+      stats.added += 1
+      recordAdded(
+        stats,
+        `poster ${entity.type}:${entity.slug} ${posterFile.relPath} -> ${posterFile.canonicalFilename}`,
+      )
+    }
 
     if (args.dryRun) {
       console.log(
@@ -1123,6 +1177,9 @@ async function syncEntityPoster(
     .filter((id) => (targetAssetId ? id !== targetAssetId : true))
   if (staleIds.length > 0) {
     stats.deleted += staleIds.length
+    for (const staleId of staleIds) {
+      recordDeleted(stats, `poster ${entity.type}:${entity.slug} stale-asset=${staleId}`)
+    }
     if (args.dryRun) {
       console.log(`[dry-run][poster][dedupe-delete] ${entity.type}:${entity.slug} ids=${staleIds.join(',')}`)
     } else if (targetAssetId) {
@@ -1237,8 +1294,13 @@ async function processEntity(
 
       const replaceAfterLookup = wasReplace
 
-      if (replaceAfterLookup) stats.replaced += 1
-      else stats.added += 1
+      if (replaceAfterLookup) {
+        stats.replaced += 1
+        recordReplaced(stats, `image ${entity.type}:${entity.slug} ${file.relPath} -> ${file.canonicalFilename}`)
+      } else {
+        stats.added += 1
+        recordAdded(stats, `image ${entity.type}:${entity.slug} ${file.relPath} -> ${file.canonicalFilename}`)
+      }
 
       if (args.dryRun) {
         console.log(
@@ -1295,8 +1357,13 @@ async function processEntity(
 
     const replaceAfterLookup = wasReplace
 
-    if (replaceAfterLookup) stats.replaced += 1
-    else stats.added += 1
+    if (replaceAfterLookup) {
+      stats.replaced += 1
+      recordReplaced(stats, `video ${entity.type}:${entity.slug} ${file.relPath} -> ${file.canonicalFilename}`)
+    } else {
+      stats.added += 1
+      recordAdded(stats, `video ${entity.type}:${entity.slug} ${file.relPath} -> ${file.canonicalFilename}`)
+    }
 
     if (args.dryRun) {
       console.log(
@@ -1353,6 +1420,9 @@ async function processEntity(
     const keepId = duplicateKeepByFilename.get(filename)
     if (!keepId || staleIds.length === 0) continue
     stats.deleted += staleIds.length
+    for (const staleId of staleIds) {
+      recordDeleted(stats, `image-dedupe ${entity.type}:${entity.slug} filename=${filename} stale-id=${staleId}`)
+    }
     if (args.dryRun) {
       console.log(
         `[dry-run][dedupe][image] filename=${filename} keep=${keepId} delete=${staleIds.join(',')}`,
@@ -1376,6 +1446,7 @@ async function processEntity(
     if (!filename) continue
     if (localImageNames.has(filename)) continue
     stats.deleted += 1
+    recordDeleted(stats, `image ${entity.type}:${entity.slug} filename=${filename} id=${image._id}`)
     if (args.dryRun) {
       console.log(`[dry-run][delete][image] ${filename} id=${image._id}`)
       continue
@@ -1392,6 +1463,10 @@ async function processEntity(
   for (const doc of remoteMuxDocs) {
     if (localMuxDocIds.has(doc._id)) continue
     stats.deleted += 1
+    recordDeleted(
+      stats,
+      `video ${entity.type}:${entity.slug} doc=${doc._id} filename=${doc.filename ?? '-'}`,
+    )
     if (args.dryRun) {
       console.log(`[dry-run][delete][video] doc=${doc._id} filename=${doc.filename ?? '-'}`)
       continue
@@ -1519,6 +1594,9 @@ async function main() {
     deleted: 0,
     skippedArchive: totalSkippedArchive,
     manifestUpdated: false,
+    addedItems: [],
+    replacedItems: [],
+    deletedItems: [],
   }
 
   console.log(
@@ -1541,6 +1619,9 @@ async function main() {
   console.log(
     `[summary] added=${stats.added} replaced=${stats.replaced} unchanged=${stats.unchanged} deleted=${stats.deleted} skippedArchive=${stats.skippedArchive} manifestUpdated=${stats.manifestUpdated}`,
   )
+  printChangeSection('added', stats.addedItems)
+  printChangeSection('replaced', stats.replacedItems)
+  printChangeSection('deleted', stats.deletedItems)
   console.log('[done] Media ingest sync complete')
 }
 
