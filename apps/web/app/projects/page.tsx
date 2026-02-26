@@ -46,13 +46,15 @@ const normalizeText = (value: unknown, fallback = "") => {
 };
 
 const normalizeTags = (value: unknown, fallback: string) => {
+  const stripTrailingComma = (input: string) => input.replace(/,\s*$/, "");
+
   if (Array.isArray(value)) {
     const tagValues = value
       .filter((item): item is string => typeof item === "string")
       .map((item) => item.trim())
       .filter((item) => item.length > 0);
 
-    if (tagValues.length > 0) return tagValues.join(", ");
+    if (tagValues.length > 0) return stripTrailingComma(tagValues.join(", "));
   }
 
   if (typeof value === "string") {
@@ -61,10 +63,10 @@ const normalizeTags = (value: unknown, fallback: string) => {
       .map((item) => item.trim())
       .filter((item) => item.length > 0);
 
-    if (splitValues.length > 0) return splitValues.join(", ");
+    if (splitValues.length > 0) return stripTrailingComma(splitValues.join(", "));
   }
 
-  return fallback;
+  return stripTrailingComma(fallback);
 };
 
 export default async function ProjectsPage() {

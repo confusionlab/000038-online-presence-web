@@ -2,7 +2,7 @@
 
 import gsap from "gsap";
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
 import { appendLineDraw, primeLineDraw } from "@/components/animations/lineDraw";
@@ -75,7 +75,18 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const previewPhaseRef = useRef<PreviewPhase>("hidden");
   const previewTitleContainerRef = useRef<HTMLDivElement | null>(null);
   const previewTitleRef = useRef<HTMLSpanElement | null>(null);
+  const previewTagsRef = useRef<HTMLSpanElement | null>(null);
+  const [previewTagsText, setPreviewTagsText] = useState("");
   const projectsTitle = "Projects";
+
+  const parsedPreviewTags = useMemo(() => {
+    if (!previewProject) return [];
+
+    return previewProject.tags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
+  }, [previewProject]);
 
   const findProjectById = useCallback(
     (projectId: string) => projects.find((project) => project._id === projectId) ?? null,
@@ -145,6 +156,67 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
       window.removeEventListener("resize", onResize);
     };
   }, [fitPreviewTitle, previewProject]);
+
+  const fitPreviewTags = useCallback(() => {
+    const tagsNode = previewTagsRef.current;
+    if (!tagsNode) return;
+
+    if (parsedPreviewTags.length === 0) {
+      setPreviewTagsText((current) => (current.length === 0 ? current : ""));
+      return;
+    }
+
+    const textForCount = (count: number) =>
+      parsedPreviewTags.slice(0, count).join(", ").replace(/,\s*$/, "");
+    const fitsCount = (count: number) => {
+      tagsNode.textContent = textForCount(count);
+      return tagsNode.scrollHeight <= tagsNode.clientHeight + 1;
+    };
+
+    let bestCount = 1;
+    if (fitsCount(parsedPreviewTags.length)) {
+      bestCount = parsedPreviewTags.length;
+    } else {
+      let low = 1;
+      let high = parsedPreviewTags.length;
+
+      while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+        if (fitsCount(mid)) {
+          bestCount = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+    }
+
+    const nextText = textForCount(bestCount);
+    setPreviewTagsText((current) => (current === nextText ? current : nextText));
+  }, [parsedPreviewTags]);
+
+  useLayoutEffect(() => {
+    if (!previewProject) return;
+
+    const tagsNode = previewTagsRef.current;
+    if (!tagsNode) return;
+
+    const frameId = window.requestAnimationFrame(fitPreviewTags);
+
+    const onResize = () => requestAnimationFrame(fitPreviewTags);
+    const resizeObserver = new ResizeObserver(() => onResize());
+    if (tagsNode.parentElement) {
+      resizeObserver.observe(tagsNode.parentElement);
+    }
+    resizeObserver.observe(tagsNode);
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [fitPreviewTags, previewProject]);
 
   const clearPreviewAnimation = useCallback(() => {
     previewTimelineRef.current?.kill();
@@ -536,21 +608,13 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Tags</span>}
                             body={
-                              <span data-project-preview-text className="inline">
-                                {previewProject.tags
-                                  .split(",")
-                                  .map((tag) => tag.trim())
-                                  .filter((tag) => tag.length > 0)
-                                  .map((tag, index) => (
-                                    <span key={`${tag}-${index}`} className={index === 0 ? "" : "before:content-[',_']"}>
-                                      {tag}
-                                    </span>
-                                  ))}
+                              <span ref={previewTagsRef} data-project-preview-text className="block h-full">
+                                {previewTagsText}
                               </span>
                             }
                             size="compact"
                             className="pt-5"
-                            bodyClassName="h-[4.72em] overflow-hidden"
+                            bodyClassName="relative h-[4.72em] overflow-hidden"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
