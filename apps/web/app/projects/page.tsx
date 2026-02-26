@@ -46,16 +46,13 @@ const normalizeText = (value: unknown, fallback = "") => {
 };
 
 const normalizeTags = (value: unknown, fallback: string) => {
-  const formatAsBullets = (values: string[]) =>
-    values.map((tag) => `- ${tag}`).join("\n");
-
   if (Array.isArray(value)) {
     const tagValues = value
       .filter((item): item is string => typeof item === "string")
       .map((item) => item.trim())
       .filter((item) => item.length > 0);
 
-    if (tagValues.length > 0) return formatAsBullets(tagValues);
+    if (tagValues.length > 0) return tagValues.join(", ");
   }
 
   if (typeof value === "string") {
@@ -64,7 +61,7 @@ const normalizeTags = (value: unknown, fallback: string) => {
       .map((item) => item.trim())
       .filter((item) => item.length > 0);
 
-    if (splitValues.length > 0) return formatAsBullets(splitValues);
+    if (splitValues.length > 0) return splitValues.join(", ");
   }
 
   return fallback;
@@ -84,7 +81,7 @@ export default async function ProjectsPage() {
     const fusionB = normalizeText(project.fusionB, "FusionB");
     const title = normalizeText(project.title, slug);
     const kind = normalizeText(project.kind, fusionA);
-    const tags = normalizeTags(project.tags, `${fusionA},\n${fusionB}`);
+    const tags = normalizeTags(project.tags, `${fusionA}, ${fusionB}`);
 
     return [
       {
@@ -98,7 +95,7 @@ export default async function ProjectsPage() {
         publishedAt: typeof project.publishedAt === "string" ? project.publishedAt : null,
         guidingQuestions: normalizeText(project.guidingQuestions, "No guiding questions yet."),
         abstract: normalizeText(project.abstract, "No abstract yet."),
-        imageUrl: buildSanityImageUrl(project.image, {width: 1200, height: 2100}),
+        imageUrl: buildSanityImageUrl(project.image, {width: 1200, ignoreImageParams: true}),
       },
     ];
   });

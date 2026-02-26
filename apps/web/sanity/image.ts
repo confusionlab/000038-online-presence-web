@@ -6,6 +6,7 @@ type BuildImageUrlOptions = {
   width?: number;
   height?: number;
   quality?: number;
+  ignoreImageParams?: boolean;
 };
 
 const imageBuilder = projectId && dataset ? createImageUrlBuilder({projectId, dataset}) : null;
@@ -21,6 +22,9 @@ export const buildSanityImageUrl = (
   if (!builder) return null;
 
   let nextBuilder = builder.auto("format").fit("max").quality(options.quality ?? 75);
+  if (options.ignoreImageParams) {
+    nextBuilder = nextBuilder.ignoreImageParams();
+  }
   if (typeof options.width === "number") {
     nextBuilder = nextBuilder.width(options.width);
   }

@@ -2,7 +2,6 @@
 
 import gsap from "gsap";
 import Image from "next/image";
-import { stegaClean } from "next-sanity";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApothecarySlot } from "@/components/ApothecarySlot";
@@ -56,114 +55,11 @@ const formatPublishedDate = (rawDate: string | null) => {
   if (Number.isNaN(parsed.getTime())) return "Date TBD";
 
   return new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
+    month: "short",
+    day: "2-digit",
     year: "numeric",
   }).format(parsed);
 };
-
-const QUESTION_SENTENCE_SEPARATOR = "?";
-
-const toQuestionSentences = (value: string) => {
-  const normalized = stegaClean(value).replace(/\s+/g, " ").trim();
-  if (normalized.length === 0) return [];
-
-  if (!normalized.includes(QUESTION_SENTENCE_SEPARATOR)) {
-    return [normalized];
-  }
-
-  return normalized
-    .split(QUESTION_SENTENCE_SEPARATOR)
-    .map((segment) => segment.trim())
-    .filter((segment) => segment.length > 0)
-    .map((segment) => `${segment}${QUESTION_SENTENCE_SEPARATOR}`);
-};
-
-type QuestionClampedTextProps = {
-  value: string;
-  maxLines: number;
-};
-
-function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
-  const rootRef = useRef<HTMLSpanElement | null>(null);
-  const measureRef = useRef<HTMLSpanElement | null>(null);
-  const [displayValue, setDisplayValue] = useState(value);
-
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const measure = measureRef.current;
-    if (!root || !measure) return;
-
-    const sentences = toQuestionSentences(value);
-    let rafId: number | null = null;
-
-    const calculate = () => {
-      if (sentences.length === 0) {
-        setDisplayValue("");
-        return;
-      }
-
-      const computedStyles = window.getComputedStyle(root);
-      const lineHeight = Number.parseFloat(computedStyles.lineHeight);
-      if (!Number.isFinite(lineHeight) || lineHeight <= 0) {
-        setDisplayValue(value);
-        return;
-      }
-
-      const maxHeight = lineHeight * maxLines + 0.5;
-      const renderSentences = (count: number) => sentences.slice(0, count).join(" ");
-      const fits = (count: number) => {
-        measure.textContent = renderSentences(count);
-        return measure.scrollHeight <= maxHeight;
-      };
-
-      if (fits(sentences.length)) {
-        setDisplayValue(renderSentences(sentences.length));
-        return;
-      }
-
-      let low = 1;
-      let high = sentences.length;
-      let best = 0;
-
-      while (low <= high) {
-        const mid = Math.floor((low + high) / 2);
-        if (fits(mid)) {
-          best = mid;
-          low = mid + 1;
-        } else {
-          high = mid - 1;
-        }
-      }
-
-      setDisplayValue(best > 0 ? renderSentences(best) : sentences[0] ?? value);
-    };
-
-    const resizeObserver = new ResizeObserver(() => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(calculate);
-    });
-
-    resizeObserver.observe(root);
-    rafId = window.requestAnimationFrame(calculate);
-
-    return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      resizeObserver.disconnect();
-    };
-  }, [maxLines, value]);
-
-  return (
-    <span ref={rootRef} className="relative block w-full">
-      <span>{displayValue}</span>
-      <span
-        ref={measureRef}
-        className="pointer-events-none absolute inset-0 -z-10 block overflow-visible whitespace-pre-line opacity-0"
-        aria-hidden="true"
-      />
-    </span>
-  );
-}
 
 export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -173,13 +69,12 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
   const previewRootRef = useRef<HTMLDivElement | null>(null);
   const leftLineWrapRef = useRef<HTMLDivElement | null>(null);
   const listDividerLineRef = useRef<HTMLSpanElement | null>(null);
+  const previewBottomLineRef = useRef<HTMLSpanElement | null>(null);
   const previewTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const previewModeRef = useRef<"none" | "enter" | "instant">("none");
   const previewPhaseRef = useRef<PreviewPhase>("hidden");
   const previewTitleContainerRef = useRef<HTMLDivElement | null>(null);
-  const previewTitleRef = useRef<HTMLHeadingElement | null>(null);
-  const dateMetaMeasureRef = useRef<HTMLDivElement | null>(null);
-  const [previewMetaHeight, setPreviewMetaHeight] = useState(0);
+  const previewTitleRef = useRef<HTMLSpanElement | null>(null);
   const projectsTitle = "Projects";
 
   const findProjectById = useCallback(
@@ -187,44 +82,13 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
     [projects]
   );
 
-  const syncPreviewMetaHeight = useCallback(() => {
-    const dateMetaMeasureElement = dateMetaMeasureRef.current;
-    if (!dateMetaMeasureElement) return;
-
-    const measuredHeight = dateMetaMeasureElement.getBoundingClientRect().height;
-    const nextHeight = Math.ceil(measuredHeight);
-    if (nextHeight <= 0) return;
-
-    setPreviewMetaHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!previewProject) return;
-
-    syncPreviewMetaHeight();
-
-    const resizeTarget = dateMetaMeasureRef.current;
-    if (!resizeTarget) return;
-
-    const resizeObserver = new ResizeObserver(() => {
-      syncPreviewMetaHeight();
-    });
-
-    resizeObserver.observe(resizeTarget);
-    window.addEventListener("resize", syncPreviewMetaHeight);
-
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", syncPreviewMetaHeight);
-    };
-  }, [previewProject, syncPreviewMetaHeight]);
-
   const collectPreviewTargets = useCallback(() => {
     const lines: HTMLElement[] = [];
 
     const leftLine = leftLineWrapRef.current?.querySelector<HTMLElement>("[data-line-draw]");
     if (leftLine) lines.push(leftLine);
     if (listDividerLineRef.current) lines.push(listDividerLineRef.current);
+    if (previewBottomLineRef.current) lines.push(previewBottomLineRef.current);
     if (previewRootRef.current) {
       lines.push(...Array.from(previewRootRef.current.querySelectorAll<HTMLElement>("[data-line-draw]")));
     }
@@ -530,7 +394,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
     <main className="h-screen w-screen overflow-hidden">
       <div
         ref={viewportRef}
-        className="projects-intro-pending grid h-full w-full grid-rows-[200px_minmax(0,1fr)] px-8"
+        className="projects-intro-pending grid h-full w-full grid-rows-[170px_minmax(0,1fr)] px-8"
       >
         <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
           <div className="flex min-h-0 items-end justify-start">
@@ -587,64 +451,60 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         </section>
 
         <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
-          <div className="min-h-0 overflow-hidden pr-6">
+          <div className="relative flex min-h-0 flex-col overflow-hidden pr-6">
             {previewProject ? (
-              <div ref={previewRootRef} className="h-full w-full overflow-hidden">
-                <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
-                  <ApothecarySlot direction="col" width="26%" className="overflow-hidden">
-                    <ApothecarySlot
-                      direction="row"
-                      className="overflow-hidden"
-                      style={previewMetaHeight > 0 ? { height: `${previewMetaHeight}px` } : undefined}
-                    >
-                      <div ref={dateMetaMeasureRef}>
-                        <ApothecaryTaggedText
-                          tag={<span data-project-preview-text>Date</span>}
-                          body={
-                            <span data-project-preview-text>
-                              {formatPublishedDate(previewProject.publishedAt)}
-                            </span>
-                          }
-                          size="compact"
-                          className="pt-5"
-                        />
-                      </div>
-                    </ApothecarySlot>
-                    <ApothecarySlot direction="row" className="overflow-hidden h-fit">
+              <>
+                <div ref={previewRootRef} className="mb-[max(10vh,100px)] min-h-0 w-full flex-1 overflow-hidden">
+                  <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
+                  <ApothecarySlot
+                    direction="col"
+                    className="w-[calc(16ch+2.5rem)] min-w-[calc(16ch+2.5rem)] shrink-0 overflow-hidden"
+                  >
+                    <ApothecarySlot direction="row" className="overflow-hidden">
                       <ApothecaryTaggedText
-                        tag={<span data-project-preview-text>Tags</span>}
-                        body={<span data-project-preview-text>{previewProject.tags}</span>}
+                        tag={<span data-project-preview-text className="whitespace-nowrap">Date</span>}
+                        body={
+                          <span data-project-preview-text>
+                            {formatPublishedDate(previewProject.publishedAt)}
+                          </span>
+                        }
                         size="compact"
                         className="pt-5"
+                        bodyClassName="whitespace-nowrap tabular-nums"
                       />
                     </ApothecarySlot>
                   </ApothecarySlot>
 
-                    <ApothecarySlot direction="col" width="flex" className="overflow-visible">
-                      <ApothecarySlot
-                        direction="row"
-                        className="shrink-0 items-center justify-center overflow-visible px-6 py-0"
-                        style={previewMetaHeight > 0 ? { height: `${previewMetaHeight}px` } : undefined}
-                      >
+                  <ApothecarySlot
+                    direction="col"
+                    width="flex"
+                    className="overflow-visible"
+                  >
+                    <ApothecarySlot
+                      direction="row"
+                      className="shrink-0 items-center justify-center overflow-visible px-6 py-5"
+                    >
                       <div
                         ref={previewTitleContainerRef}
                         className="flex h-full w-full items-center justify-center overflow-visible"
                       >
-                        <h2
-                          ref={previewTitleRef}
-                          data-project-preview-text
-                          className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]"
-                        >
-                          {previewProject.title}
+                        <h2 className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
+                          <span
+                            ref={previewTitleRef}
+                            data-project-preview-text
+                            className="inline-block"
+                          >
+                            {previewProject.title}
+                          </span>
                         </h2>
                       </div>
                     </ApothecarySlot>
 
                     <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
-                      <ApothecarySlot direction="col" className="overflow-hidden shrink-0">
+                      <ApothecarySlot direction="col" className="-mr-[2px] h-full overflow-hidden shrink-0">
                         <div
                           data-project-preview-image
-                          className="relative h-full w-auto overflow-hidden bg-[#d8d1bf] aspect-[3/4]"
+                          className="relative h-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -652,7 +512,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                               alt={previewProject.title}
                               fill
                               sizes="(max-width: 900px) 100vw, 45vw"
-                              className="object-cover"
+                              className="object-contain"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
@@ -667,28 +527,33 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
+                            size="compact"
+                            className="pt-5"
+                          />
+                        </ApothecarySlot>
+                        <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
+                          <ApothecaryTaggedText
+                            tag={<span data-project-preview-text>Tags</span>}
+                            body={<span data-project-preview-text>{previewProject.tags}</span>}
+                            size="compact"
                             className="pt-5"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
                     </ApothecarySlot>
-
-                    <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
-                      <ApothecaryTaggedText
-                        tag={<span data-project-preview-text>Guiding Questions</span>}
-                        body={
-                          <span data-project-preview-text>
-                            <QuestionClampedText value={previewProject.guidingQuestions} maxLines={6} />
-                          </span>
-                        }
-                        className="pt-5"
-                      />
-                    </ApothecarySlot>
                   </ApothecarySlot>
                 </ApothecarySlot>
-              </div>
+                </div>
+                <span
+                  ref={previewBottomLineRef}
+                  className="ui-line-h pointer-events-none h-[2.5px] w-full shrink-0"
+                  data-line-draw="horizontal"
+                  data-line-anchor="start"
+                  aria-hidden="true"
+                />
+              </>
             ) : (
-              <div className="h-full w-full" aria-hidden="true" />
+              <div className="min-h-0 w-full flex-1" aria-hidden="true" />
             )}
           </div>
 
