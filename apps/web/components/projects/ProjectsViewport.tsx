@@ -451,11 +451,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         </section>
 
         <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
-          <div className="relative flex min-h-0 flex-col overflow-hidden pr-6">
+          <div className="relative flex min-h-0 self-start flex-col overflow-visible pr-6">
             {previewProject ? (
               <>
-                <div ref={previewRootRef} className="mb-[max(10vh,100px)] min-h-0 w-full flex-1 overflow-hidden">
-                  <ApothecarySlot direction="row" className="h-full w-full overflow-hidden">
+                <div ref={previewRootRef} className="w-full overflow-visible">
+                  <ApothecarySlot direction="row" className="w-full overflow-visible">
                   <ApothecarySlot
                     direction="col"
                     className="w-[calc(16ch+2.5rem)] min-w-[calc(16ch+2.5rem)] shrink-0 overflow-hidden"
@@ -500,11 +500,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </div>
                     </ApothecarySlot>
 
-                    <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
-                      <ApothecarySlot direction="col" className="-mr-[2px] h-full overflow-hidden shrink-0">
+                    <ApothecarySlot direction="row" className="overflow-hidden">
+                      <ApothecarySlot direction="col" className="-mr-[2px] overflow-hidden shrink-0">
                         <div
                           data-project-preview-image
-                          className="relative h-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
+                          className="relative w-[min(36vw,420px)] aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -523,7 +523,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </ApothecarySlot>
 
                       <ApothecarySlot direction="col" width="flex" className="min-w-0 overflow-hidden">
-                        <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
+                        <ApothecarySlot direction="row" className="overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
@@ -531,7 +531,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             className="pt-5"
                           />
                         </ApothecarySlot>
-                        <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
+                        <ApothecarySlot direction="row" className="overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Tags</span>}
                             body={<span data-project-preview-text>{previewProject.tags}</span>}
@@ -546,7 +546,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                 </div>
                 <span
                   ref={previewBottomLineRef}
-                  className="ui-line-h pointer-events-none h-[2.5px] w-full shrink-0"
+                  className="ui-line-h pointer-events-none mb-[max(10vh,100px)] h-[2.5px] w-full shrink-0"
                   data-line-draw="horizontal"
                   data-line-anchor="start"
                   aria-hidden="true"
