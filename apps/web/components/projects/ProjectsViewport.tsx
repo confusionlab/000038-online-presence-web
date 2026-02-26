@@ -522,21 +522,35 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         </div>
                       </ApothecarySlot>
 
-                      <ApothecarySlot direction="col" width="flex" className="min-w-0 overflow-hidden">
-                        <ApothecarySlot direction="row" className="overflow-hidden">
+                      <ApothecarySlot direction="col" width="flex" className="min-w-0 h-full overflow-hidden">
+                        <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
                             size="compact"
-                            className="pt-5"
+                            className="flex h-full min-h-0 flex-col pt-5"
+                            bodyClassName="min-h-0 flex-1 overflow-hidden"
                           />
                         </ApothecarySlot>
-                        <ApothecarySlot direction="row" className="overflow-hidden">
+                        <ApothecarySlot direction="row" className="shrink-0 overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Tags</span>}
-                            body={<span data-project-preview-text>{previewProject.tags}</span>}
+                            body={
+                              <span data-project-preview-text className="inline">
+                                {previewProject.tags
+                                  .split(",")
+                                  .map((tag) => tag.trim())
+                                  .filter((tag) => tag.length > 0)
+                                  .map((tag, index) => (
+                                    <span key={`${tag}-${index}`} className={index === 0 ? "" : "before:content-[',_']"}>
+                                      {tag}
+                                    </span>
+                                  ))}
+                              </span>
+                            }
                             size="compact"
                             className="pt-5"
+                            bodyClassName="h-[4.72em] overflow-hidden"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
