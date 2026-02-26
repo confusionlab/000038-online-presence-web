@@ -223,7 +223,7 @@ Folder layout:
 
 Naming policy:
   - Local original filename is ignored for canonical naming, except for alphabetical ordering.
-  - Root-level poster image is optional: use project.png / project.jpeg / project.jpg / project.webp.
+  - Root-level poster image is optional: use poster.png / poster.jpeg / poster.jpg / poster.webp.
   - Root-level poster image is synced to document-level image for both project + experiment docs.
   - Index is derived from alphabetical file order inside each folder level.
   - Any folder named "archive" is excluded from ingest and treated as deleted remotely.
@@ -498,7 +498,7 @@ async function collectMediaFilesForEntity(entity: {
     .map((entry) => {
       const ext = extOf(entry.name)
       const base = path.basename(entry.name, ext).toLowerCase()
-      if (base !== 'project' || !ROOT_POSTER_EXTS.has(ext)) return null
+      if (base !== 'poster' || !ROOT_POSTER_EXTS.has(ext)) return null
       const priority = ROOT_POSTER_EXT_PRIORITY.indexOf(ext)
       const sortPriority = priority === -1 ? Number.MAX_SAFE_INTEGER : priority
       return {
@@ -533,7 +533,7 @@ async function collectMediaFilesForEntity(entity: {
     if (posterCandidates.length > 1) {
       const ignoredList = posterCandidates.slice(1).map((item) => item.relPath).join(', ')
       console.warn(
-        `[warn][poster] ${entity.type}:${entity.slug} found multiple root project.* images, using ${selectedPoster.relPath}, ignoring ${ignoredList}`,
+        `[warn][poster] ${entity.type}:${entity.slug} found multiple root poster.* images, using ${selectedPoster.relPath}, ignoring ${ignoredList}`,
       )
     }
   }

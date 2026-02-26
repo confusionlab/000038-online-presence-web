@@ -70,17 +70,17 @@ Folder structure:
 media/
   projects/
     <project-slug>/
-      project.png|project.jpeg|project.jpg|project.webp   # optional doc poster
+      poster.png|poster.jpeg|poster.jpg|poster.webp   # optional doc poster
       ...
   experiments/
     <experiment-slug>/
-      project.png|project.jpeg|project.jpg|project.webp   # optional doc poster
+      poster.png|poster.jpeg|poster.jpg|poster.webp   # optional doc poster
       ...
 ```
 
 Naming + sync rules:
 - local file names are used only for alphabetical ordering
-- optional root poster image is discovered as `project.(png|jpeg|jpg|webp)` and is excluded from multimedia indexing
+- optional root poster image is discovered as `poster.(png|jpeg|jpg|webp)` and is excluded from multimedia indexing
 - root poster image is synced to top-level document `image` on both `project` and `experiment` docs
 - index is generated from alphabetical order within each folder level
 - nested folders are encoded into canonical filename tags
