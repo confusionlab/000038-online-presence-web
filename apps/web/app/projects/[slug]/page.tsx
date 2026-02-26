@@ -16,7 +16,6 @@ const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]{
   fusionA,
   fusionB,
   guidingQuestions,
-  "abstract": coalesce(abstract, notes),
   body[]{
     ...,
     _type == "multimediaComponent" => {
@@ -84,7 +83,6 @@ type ProjectPageData = {
   fusionA?: string | null;
   fusionB?: string | null;
   guidingQuestions?: string | null;
-  abstract?: string | null;
   body?: PortableTextBlock[];
   relatedProjects?: RelatedProject[] | null;
   fallbackProjects?: RelatedProject[] | null;
@@ -107,8 +105,6 @@ export default async function ProjectPage({
 
   const guidingQuestions =
     typeof project.guidingQuestions === 'string' ? project.guidingQuestions.trim() : '';
-  const abstract =
-    typeof project.abstract === 'string' ? project.abstract.trim() : '';
   const curatedRelatedProjects = Array.isArray(project.relatedProjects)
     ? project.relatedProjects
     : [];
@@ -148,12 +144,6 @@ export default async function ProjectPage({
             />
           </div>
         </div>
-        {abstract && (
-          <HorizontalLineSectionInfo
-            headingLines={['Abstract']}
-            body={abstract}
-          />
-        )}
         {guidingQuestions && (
           <HorizontalLineSectionInfo
             headingLines={['Guiding Questions']}
