@@ -1,7 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { appendLineDraw, getLineDrawTargets, primeLineDraw } from "@/components/animations/lineDraw";
 
@@ -13,6 +13,48 @@ type ProjectTitleProps = {
 
 export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
   const rootRef = useRef<HTMLElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const fusionRef = useRef<HTMLDivElement | null>(null);
+
+  const fitTitle = useCallback(() => {
+    const root = rootRef.current;
+    const titleElement = titleRef.current;
+    if (!root || !titleElement) return;
+
+    const baseFontSize = Number.parseFloat(titleElement.dataset.baseFontSize ?? "");
+    if (!Number.isFinite(baseFontSize)) {
+      titleElement.dataset.baseFontSize = window.getComputedStyle(titleElement).fontSize;
+      titleElement.style.fontSize = "";
+    }
+
+    const measuredBaseFont = Number.parseFloat(titleElement.dataset.baseFontSize ?? "0");
+    if (!Number.isFinite(measuredBaseFont) || measuredBaseFont <= 0) return;
+
+    titleElement.style.fontSize = "";
+
+    const rootWidth = root.clientWidth;
+    const rootStyles = window.getComputedStyle(root);
+    const gap = Number.parseFloat(rootStyles.columnGap || rootStyles.gap || "0") || 0;
+    const fusionWidth = fusionRef.current?.offsetWidth ?? 0;
+    const isMobileStack = window.innerWidth <= 720;
+
+    const availableByLayout = isMobileStack
+      ? rootWidth
+      : Math.max(0, rootWidth - fusionWidth - gap);
+
+    const maxWidth = Number.parseFloat(window.getComputedStyle(titleElement).maxWidth || "0");
+    const available =
+      Number.isFinite(maxWidth) && maxWidth > 0
+        ? Math.min(availableByLayout, maxWidth)
+        : availableByLayout;
+
+    const needed = titleElement.scrollWidth;
+    if (available <= 0 || needed <= 0) return;
+
+    const scale = Math.min(1, available / needed);
+    const clampedScale = Math.max(0.5, scale);
+    titleElement.style.fontSize = `${Math.floor(measuredBaseFont * clampedScale)}px`;
+  }, []);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -78,6 +120,27 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
     return () => context.revert();
   }, []);
 
+  useLayoutEffect(() => {
+    fitTitle();
+
+    const root = rootRef.current;
+    if (!root) return;
+
+    const onResize = () => requestAnimationFrame(fitTitle);
+    const resizeObserver = new ResizeObserver(() => onResize());
+
+    resizeObserver.observe(root);
+    if (fusionRef.current) {
+      resizeObserver.observe(fusionRef.current);
+    }
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [fitTitle]);
+
   const hiddenLineStyle = (axis: "horizontal" | "vertical", anchor: "start" | "end"): CSSProperties => {
     if (axis === "horizontal") {
       const clipPath = anchor === "end" ? "inset(0% 0% 0% 100%)" : "inset(0% 100% 0% 0%)";
@@ -98,7 +161,10 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
       className="m-0 flex w-fit max-w-full items-center gap-[30px] max-[720px]:w-full max-[720px]:flex-col max-[720px]:items-center max-[720px]:gap-4"
       aria-label="Project title"
     >
-      <h1 className="m-0 max-w-[clamp(260px,55vw,760px)] -translate-y-[5px] text-center text-[clamp(34px,5.2vw,86px)] leading-[0.92] tracking-[-0.014em] text-[#34393a] italic font-normal [text-wrap:pretty] [font-family:'EBGaramondItalicCustom','EB_Garamond',serif] min-[721px]:text-left max-[720px]:max-w-full">
+      <h1
+        ref={titleRef}
+        className="m-0 max-w-[clamp(260px,55vw,760px)] -translate-y-[5px] whitespace-nowrap text-center text-[clamp(34px,5.2vw,86px)] leading-[0.92] tracking-[-0.014em] text-[#34393a] italic font-normal [font-family:'EBGaramondItalicCustom','EB_Garamond',serif] min-[721px]:text-left max-[720px]:max-w-full"
+      >
         {Array.from(titleText).map((character, index) => (
           <span key={`title-${character}-${index}`} data-fusion-text="title-char" className="inline-block">
             {character === " " ? "\u00A0" : character}
@@ -106,7 +172,10 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
         ))}
       </h1>
 
-      <div className="[--fusion-height:clamp(58px,7vw,104px)] [--fusion-label-half:clamp(8.25px,1.0125vw,18px)] flex h-[var(--fusion-height)] shrink-0 items-center gap-0 overflow-visible max-[720px]:[--fusion-height:clamp(52px,16vw,84px)] max-[720px]:[--fusion-label-half:clamp(7.5px,2.85vw,12.75px)]">
+      <div
+        ref={fusionRef}
+        className="[--fusion-height:clamp(58px,7vw,104px)] [--fusion-label-half:clamp(8.25px,1.0125vw,18px)] flex h-[var(--fusion-height)] shrink-0 items-center gap-0 overflow-visible max-[720px]:[--fusion-height:clamp(52px,16vw,84px)] max-[720px]:[--fusion-label-half:clamp(7.5px,2.85vw,12.75px)]"
+      >
         <div className="relative h-[var(--fusion-height)] w-[clamp(74px,8.5vw,122px)] shrink-0 overflow-visible max-[720px]:w-[clamp(64px,22vw,100px)]">
           <span
             className="ui-line-h absolute left-0 top-1/2 h-[2.5px] w-full -translate-y-1/2"
