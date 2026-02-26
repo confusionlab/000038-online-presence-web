@@ -98,7 +98,7 @@ export default async function ProjectsPage() {
         publishedAt: typeof project.publishedAt === "string" ? project.publishedAt : null,
         guidingQuestions: normalizeText(project.guidingQuestions, "No guiding questions yet."),
         abstract: normalizeText(project.abstract, "No abstract yet."),
-        imageUrl: buildSanityImageUrl(project.image, {width: 1200, height: 2100}),
+        imageUrl: buildSanityImageUrl(project.image, {width: 1200, height: 1600}),
       },
     ];
   });

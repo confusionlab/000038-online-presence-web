@@ -166,6 +166,7 @@ function QuestionClampedText({ value, maxLines }: QuestionClampedTextProps) {
 }
 
 export function ProjectsViewport({ projects }: ProjectsViewportProps) {
+  const previewMediaRowHeightPx = 460;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [previewProject, setPreviewProject] = useState<ProjectsListItem | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -640,11 +641,15 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </div>
                     </ApothecarySlot>
 
-                    <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
+                    <ApothecarySlot
+                      direction="row"
+                      height={previewMediaRowHeightPx}
+                      className="shrink-0 overflow-hidden"
+                    >
                       <ApothecarySlot direction="col" className="overflow-hidden shrink-0">
                         <div
                           data-project-preview-image
-                          className="relative h-full w-auto overflow-hidden bg-[#d8d1bf] aspect-[3/4]"
+                          className="relative h-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -652,7 +657,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                               alt={previewProject.title}
                               fill
                               sizes="(max-width: 900px) 100vw, 45vw"
-                              className="object-cover"
+                              className="h-full w-full object-contain"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
