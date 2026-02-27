@@ -24,12 +24,11 @@ function renderCarousel(
   return (
     <section className="not-prose relative left-1/2 my-[clamp(4.5rem,7.2vw,7.875rem)] w-screen -translate-x-1/2">
       {hasSectionInfo && (
-        <div className={`mx-auto mb-4 flex w-full max-w-7xl px-4 ${isRight ? "justify-end" : "justify-start"}`}>
+        <div className={`mb-4 flex w-full px-[clamp(1.5rem,3vw,3.5rem)] ${isRight ? "justify-end" : "justify-start"}`}>
           <SectionInfo
             heading={sectionInfo?.heading ?? ""}
             tag={sectionInfo?.tag ?? ""}
             body={sectionInfo?.body ?? ""}
-            className="w-full max-w-[400px] min-w-0"
           />
         </div>
       )}
@@ -59,7 +58,12 @@ function renderGridWithSectionInfo(
   return (
     <section className="not-prose my-[clamp(4.5rem,7.2vw,7.875rem)]">
       <div className="flex flex-col lg:flex-row items-start gap-8">
-        <SectionInfo heading={sectionInfo.heading ?? ""} tag={sectionInfo.tag ?? ""} body={sectionInfo.body ?? ""} className={isRight ? "lg:order-2" : "lg:order-1"} />
+        <SectionInfo
+          heading={sectionInfo.heading ?? ""}
+          tag={sectionInfo.tag ?? ""}
+          body={sectionInfo.body ?? ""}
+          className={`${isRight ? "lg:order-2" : "lg:order-1"} w-full lg:min-w-[320px] lg:max-w-[400px]`}
+        />
         <div className={`grow min-w-0 ${isRight ? "lg:order-1" : "lg:order-2"}`}>
           <MediaCollection items={items} layout="grid" columns={safeColumns} />
         </div>
