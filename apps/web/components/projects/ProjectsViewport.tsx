@@ -586,6 +586,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             }
                             size="compact"
                             className="pt-5"
+                            bodyClassName="text-[clamp(0.9rem,1rem,1.2rem)]"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
@@ -594,7 +595,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
                             size="compact"
                             className="flex h-full min-h-0 flex-col pt-5"
-                            bodyClassName="min-h-0 flex-1 overflow-hidden"
+                            bodyClassName="min-h-0 flex-1 overflow-hidden text-[clamp(0.9rem,1rem,1.2rem)]"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" className="shrink-0 overflow-hidden">
@@ -607,7 +608,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             }
                             size="compact"
                             className="pt-5"
-                            bodyClassName="relative h-[4.72em] overflow-hidden"
+                            bodyClassName="relative h-[4.72em] overflow-hidden text-[clamp(0.9rem,1rem,1.2rem)]"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
