@@ -989,8 +989,11 @@ export function ExperimentDetailViewport({
   };
 
   return (
-    <main className="h-[100svh] box-border px-4 pt-8 pb-16">
-      <section ref={rootRef} className="mx-auto flex h-full w-full max-w-[1680px] min-h-0 flex-col exp-intro-pending">
+    <main className="min-h-[100svh] box-border px-4 pt-8 pb-16">
+      <section
+        ref={rootRef}
+        className="mx-auto flex h-[100svh] w-full max-w-[1680px] min-h-0 flex-col exp-intro-pending"
+      >
         <h1
           data-exp-heading
           className="shrink-0 text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"

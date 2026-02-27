@@ -89,12 +89,12 @@ export function MediaItemCard({
           src={videoUrl}
           mimeType={mimeType}
           className={useIntrinsicHeight
-            ? "block h-auto w-full"
+            ? "block h-auto max-h-[80vh] w-full"
             : preserveAspectRatio
-            ? "block h-[40vh] w-auto object-contain object-top"
+            ? "block h-[40vh] max-h-[80vh] w-auto object-contain object-top"
             : containInFill
-              ? "h-full w-full object-contain object-top"
-              : "h-full w-full object-cover"}
+              ? "h-full max-h-[80vh] w-full object-contain object-top"
+              : "h-full max-h-[80vh] w-full object-cover"}
           autoPlay
           loop
           muted
@@ -133,12 +133,12 @@ export function MediaItemCard({
         height={imageHeight}
         sizes={imageSizes}
         className={useIntrinsicHeight
-          ? "block h-auto w-full"
+          ? "block h-auto max-h-[80vh] w-full"
           : preserveAspectRatio
-          ? "block h-[40vh] w-auto object-contain object-top"
+          ? "block h-[40vh] max-h-[80vh] w-auto object-contain object-top"
           : containInFill
-            ? "h-full w-full object-contain object-top"
-            : "h-full w-full object-cover"}
+            ? "h-full max-h-[80vh] w-full object-contain object-top"
+            : "h-full max-h-[80vh] w-full object-cover"}
       />
     </figure>
   );
