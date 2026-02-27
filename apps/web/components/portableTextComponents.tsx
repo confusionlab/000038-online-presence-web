@@ -225,7 +225,7 @@ export const portableTextComponents: PortableTextComponents = {
       </p>
     ),
     h1: ({children}) => (
-      <h1 className={`${BODY_TEXT_WIDTH_CLASS} pt-32 text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h1 className={`${BODY_TEXT_WIDTH_CLASS} pt-32 text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h1>
     ),
