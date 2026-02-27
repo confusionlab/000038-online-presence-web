@@ -79,7 +79,7 @@ export function MediaItemCard({
 
     return (
       <figure
-        className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}${useIntrinsicHeight ? " w-full" : ""}`}
+        className={`overflow-hidden bg-transparent outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.97]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}${useIntrinsicHeight ? " w-full" : ""}`}
         {...interactiveProps}
       >
         <AdaptiveVideo
@@ -123,7 +123,7 @@ export function MediaItemCard({
 
   return (
     <figure
-      className={`overflow-hidden outline-none transition-transform duration-200${fillContainer ? " bg-transparent" : " bg-neutral-100"}${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}${useIntrinsicHeight ? " w-full" : ""}`}
+      className={`overflow-hidden bg-transparent outline-none transition-transform duration-200${interactive ? " cursor-pointer hover:scale-[0.985]" : ""}${preserveAspectRatio ? " inline-flex w-fit items-start" : ""}${fillContainer ? " h-full w-full" : ""}${useIntrinsicHeight ? " w-full" : ""}`}
       {...interactiveProps}
     >
       <Image
