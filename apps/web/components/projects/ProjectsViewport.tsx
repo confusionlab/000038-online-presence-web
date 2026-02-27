@@ -530,25 +530,6 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   <ApothecarySlot direction="row" className="w-full overflow-visible">
                   <ApothecarySlot
                     direction="col"
-                    className="w-[calc(16ch+2.5rem)] min-w-[calc(16ch+2.5rem)] shrink-0 overflow-hidden"
-                  >
-                    <ApothecarySlot direction="row" className="overflow-hidden">
-                      <ApothecaryTaggedText
-                        tag={<span data-project-preview-text className="whitespace-nowrap">Date</span>}
-                        body={
-                          <span data-project-preview-text>
-                            {formatPublishedDate(previewProject.publishedAt)}
-                          </span>
-                        }
-                        size="compact"
-                        className="pt-5"
-                        bodyClassName="whitespace-nowrap tabular-nums"
-                      />
-                    </ApothecarySlot>
-                  </ApothecarySlot>
-
-                  <ApothecarySlot
-                    direction="col"
                     width="flex"
                     className="overflow-visible"
                   >
@@ -595,6 +576,18 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </ApothecarySlot>
 
                       <ApothecarySlot direction="col" width="flex" className="min-w-0 h-full overflow-hidden">
+                        <ApothecarySlot direction="row" className="shrink-0 overflow-hidden">
+                          <ApothecaryTaggedText
+                            tag={<span data-project-preview-text className="whitespace-nowrap">Date</span>}
+                            body={
+                              <span data-project-preview-text className="whitespace-nowrap tabular-nums">
+                                {formatPublishedDate(previewProject.publishedAt)}
+                              </span>
+                            }
+                            size="compact"
+                            className="pt-5"
+                          />
+                        </ApothecarySlot>
                         <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text>Abstract</span>}
