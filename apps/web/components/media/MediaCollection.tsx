@@ -1,7 +1,6 @@
 "use client";
 
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
-import Image from "next/image";
 import gsap from "gsap";
 
 import {AdaptiveVideo} from "./AdaptiveVideo";
@@ -70,10 +69,6 @@ export function MediaCollection(props: MediaCollectionProps) {
 
       try {
         const parsed = new URL(rawSrc, window.location.origin);
-        if (parsed.pathname === "/_next/image") {
-          const unwrapped = parsed.searchParams.get("url");
-          return unwrapped ? decodeURIComponent(unwrapped) : null;
-        }
         return parsed.toString();
       } catch {
         return rawSrc;
@@ -777,22 +772,29 @@ function LightboxMedia({
     const videoUrl = resolveLegacyVideoUrl(item);
     const posterUrl = resolveVideoPosterUrl(item, {width: 2400});
     const mimeType = item.mimeType ?? "video/webm";
+    const videoAspectRatio =
+      getMediaVideoAspectRatio(item)
+      ?? ((previewAspectRatio && previewAspectRatio > 0) ? previewAspectRatio : 16 / 9);
+    const videoBoxWidth = `min(90vw, calc(85vh * ${videoAspectRatio}))`;
+    const videoBoxHeight = `min(85vh, calc(90vw / ${videoAspectRatio}))`;
 
     if (!playbackId && !videoUrl) return null;
 
     return (
-      <AdaptiveVideo
-        playbackId={playbackId}
-        src={videoUrl}
-        mimeType={mimeType}
-        className="max-h-[85vh] max-w-[90vw] object-contain"
-        controls
-        autoPlay
-        playsInline
-        preload="metadata"
-        poster={posterUrl ?? undefined}
-        ariaLabel={item.accessibilityText || item.caption || "Video content"}
-      />
+      <div className="relative inline-block" style={{width: videoBoxWidth, height: videoBoxHeight}}>
+        <AdaptiveVideo
+          playbackId={playbackId}
+          src={videoUrl}
+          mimeType={mimeType}
+          className="block h-full w-full object-contain"
+          controls
+          autoPlay
+          playsInline
+          preload="metadata"
+          poster={posterUrl ?? undefined}
+          ariaLabel={item.accessibilityText || item.caption || "Video content"}
+        />
+      </div>
     );
   }
 
@@ -827,19 +829,6 @@ function getImageAspectRatio(
   return 3 / 2;
 }
 
-function getImageDimensionsFromRatio(ratio: number) {
-  if (ratio >= 1) {
-    return {width: 2400, height: Math.max(1, Math.round(2400 / ratio))};
-  }
-
-  return {width: Math.max(1, Math.round(2400 * ratio)), height: 2400};
-}
-
-function isAspectRatioClose(a: number, b: number, tolerance = 0.06) {
-  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return false;
-  return Math.abs(a - b) / Math.max(a, b) <= tolerance;
-}
-
 function LightboxImage({
   item,
   index,
@@ -852,48 +841,67 @@ function LightboxImage({
   previewAspectRatio?: number | null;
 }) {
   const imageAspectRatio = getImageAspectRatio(item, previewAspectRatio);
-  const isPreviewAspectCompatible =
-    !!previewSrc
-    && typeof previewAspectRatio === "number"
-    && isAspectRatioClose(previewAspectRatio, imageAspectRatio);
-  const previewCandidate = isPreviewAspectCompatible ? previewSrc : null;
+  const previewCandidate = previewSrc ?? null;
 
   const highResImageUrl = item.demoSrc ?? (item.asset ? buildMediaImageUrl(item, {width: 2600}) : null);
   const lowResImageUrl =
     item.demoSrc ?? (item.asset ? buildMediaImageUrl(item, {width: 1200}) : null);
 
-  const fallbackUrl = previewCandidate ?? lowResImageUrl ?? highResImageUrl;
+  const previewIsInlineData = previewCandidate?.startsWith("data:") ?? false;
+  const fallbackUrl =
+    (previewIsInlineData ? null : previewCandidate)
+    ?? lowResImageUrl
+    ?? highResImageUrl;
   const shouldUpgrade = !!highResImageUrl && highResImageUrl !== fallbackUrl;
-  const {width, height} = getImageDimensionsFromRatio(imageAspectRatio);
+  const [viewportSize] = useState<{width: number; height: number}>(() => ({
+    width: typeof window === "undefined" ? 1600 : window.innerWidth,
+    height: typeof window === "undefined" ? 900 : window.innerHeight,
+  }));
   const [highResLoaded, setHighResLoaded] = useState(false);
 
   if (!fallbackUrl) return null;
 
+  const maxDisplayWidth = viewportSize.width * 0.9;
+  const maxDisplayHeight = viewportSize.height * 0.85;
+
+  let boxPixelWidth = maxDisplayWidth;
+  let boxPixelHeight = boxPixelWidth / imageAspectRatio;
+
+  if (boxPixelHeight > maxDisplayHeight) {
+    boxPixelHeight = maxDisplayHeight;
+    boxPixelWidth = boxPixelHeight * imageAspectRatio;
+  }
+
+  const roundedBoxWidth = Math.max(1, Math.round(boxPixelWidth));
+  const roundedBoxHeight = Math.max(1, Math.round(boxPixelHeight));
+
   return (
-    <div className="inline-grid place-items-center">
-      <Image
+    <div
+      className="relative inline-block"
+      style={{width: `${roundedBoxWidth}px`, height: `${roundedBoxHeight}px`, maxWidth: "90vw", maxHeight: "85vh"}}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
         src={fallbackUrl}
         alt={item.alt ?? `Media item ${index + 1}`}
-        width={width}
-        height={height}
-        sizes="90vw"
-        className="col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain opacity-100"
+        className="block h-full w-full object-contain opacity-100"
         draggable={false}
-        priority
+        loading="eager"
+        decoding="async"
       />
       {shouldUpgrade && highResImageUrl && (
-        <Image
-          src={highResImageUrl}
-          alt={item.alt ?? `Media item ${index + 1}`}
-          width={width}
-          height={height}
-          sizes="90vw"
-          unoptimized
-          className={`col-start-1 row-start-1 max-h-[85vh] max-w-[90vw] object-contain transition-opacity duration-150 ease-out ${highResLoaded ? "opacity-100" : "opacity-0"}`}
-          draggable={false}
-          priority
-          onLoadingComplete={() => setHighResLoaded(true)}
-        />
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={highResImageUrl}
+            alt={item.alt ?? `Media item ${index + 1}`}
+            className={`pointer-events-none absolute inset-0 block h-full w-full object-contain transition-opacity duration-150 ease-out ${highResLoaded ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+            loading="eager"
+            decoding="async"
+            onLoad={() => setHighResLoaded(true)}
+          />
+        </>
       )}
     </div>
   );
