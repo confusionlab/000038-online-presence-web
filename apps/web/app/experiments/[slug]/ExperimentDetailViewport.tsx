@@ -57,13 +57,34 @@ const SIDE_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const CENTER_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const PANEL_COLUMN_WIDTH_RATIO = PANEL_COLUMN_PERCENT / 100;
 const DIVIDER_LEFT_OFFSET_PX = 1.25;
-const NAME_ROW_SIDE_WIDTH_RATIO = 0.76;
+const NAME_ROW_SIDE_WIDTH_RATIO_WIDE = 0.82;
+const NAME_ROW_SIDE_WIDTH_RATIO_NARROW = 0.68;
+const NAME_ROW_RATIO_MIN_VIEWPORT = 960;
+const NAME_ROW_RATIO_MAX_VIEWPORT = 1680;
 const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   previous2: 'PREVIOUS',
   prev: 'PREVIOUS',
   current: 'NAME',
   next: 'NEXT',
   next2: 'NEXT',
+};
+
+const getCenteredTrackX = (viewport: HTMLDivElement) => {
+  const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
+  return viewport.clientWidth * 0.5 - panelWidth * 2.5;
+};
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+const getSideNameRowWidthRatio = (viewportWidth: number) => {
+  const span = NAME_ROW_RATIO_MAX_VIEWPORT - NAME_ROW_RATIO_MIN_VIEWPORT;
+  const progress = span > 0
+    ? clamp01((viewportWidth - NAME_ROW_RATIO_MIN_VIEWPORT) / span)
+    : 1;
+  return (
+    NAME_ROW_SIDE_WIDTH_RATIO_NARROW
+    + (NAME_ROW_SIDE_WIDTH_RATIO_WIDE - NAME_ROW_SIDE_WIDTH_RATIO_NARROW) * progress
+  );
 };
 
 const readPersistedHoverDirection = (): ExperimentNavDirection | null => {
@@ -226,14 +247,15 @@ const setPanelNameRowLayout = (
 
   const mode = panel.getAttribute('data-exp-panel-mode');
   const align = panel.getAttribute('data-exp-name-align');
-  const panelWidth = panel.clientWidth;
-  const targetWidth = panelWidth * (mode === 'side' ? NAME_ROW_SIDE_WIDTH_RATIO : 1);
-  const targetX = mode === 'side' && align === 'right' ? panelWidth - targetWidth : 0;
+  const viewportWidth = panel.parentElement?.clientWidth ?? panel.clientWidth;
+  const sideWidthRatio = getSideNameRowWidthRatio(viewportWidth);
+  const targetWidthPercent = (mode === 'side' ? sideWidthRatio : 1) * 100;
+  nameRow.style.marginLeft = mode === 'side' && align === 'right' ? 'auto' : '0px';
 
   if (options?.animate) {
     gsap.to(nameRow, {
-      width: targetWidth,
-      x: targetX,
+      width: `${targetWidthPercent}%`,
+      x: 0,
       duration: options.duration ?? 0.56,
       ease: 'power2.inOut',
       overwrite: 'auto',
@@ -242,8 +264,8 @@ const setPanelNameRowLayout = (
   }
 
   gsap.set(nameRow, {
-    width: targetWidth,
-    x: targetX,
+    width: `${targetWidthPercent}%`,
+    x: 0,
     overwrite: 'auto',
   });
 };
@@ -323,7 +345,7 @@ function ExperimentColumn({
         className="h-full w-full bg-transparent"
       >
         <ApothecarySlot direction="row" className="min-h-[110px]">
-          <div data-exp-name-row className="w-full will-change-[width,transform]">
+          <div data-exp-name-row className="min-w-0 w-full will-change-[width,transform]">
             <ApothecaryTaggedText
               size="compact"
               tag={
@@ -563,17 +585,50 @@ export function ExperimentDetailViewport({
   }, []);
 
   useEffect(() => {
-    const syncNameRows = () => {
+    let frameId: number | null = null;
+    const syncLayout = () => {
       setPanelNameRowLayout(panelRefs.current.previous2);
       setPanelNameRowLayout(panelRefs.current.prev);
       setPanelNameRowLayout(panelRefs.current.current);
       setPanelNameRowLayout(panelRefs.current.next);
       setPanelNameRowLayout(panelRefs.current.next2);
+
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      if (!viewport || !track) return;
+      if (navigationLockRef.current || slideTimelineRef.current?.isActive()) return;
+
+      gsap.set(track, { x: getCenteredTrackX(viewport), overwrite: 'auto' });
     };
 
-    window.addEventListener('resize', syncNameRows);
+    const requestSyncLayout = () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      frameId = window.requestAnimationFrame(() => {
+        frameId = null;
+        syncLayout();
+      });
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      requestSyncLayout();
+    });
+    const viewport = viewportRef.current;
+    if (viewport) {
+      resizeObserver.observe(viewport);
+    }
+
+    window.addEventListener('resize', requestSyncLayout);
+    requestSyncLayout();
+
     return () => {
-      window.removeEventListener('resize', syncNameRows);
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', requestSyncLayout);
     };
   }, []);
 
@@ -637,9 +692,7 @@ export function ExperimentDetailViewport({
     setPanelNameRowLayout(panelRefs.current.next);
     setPanelNameRowLayout(panelRefs.current.next2);
 
-    const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
-    const centeredTrackX = viewport.clientWidth * 0.5 - panelWidth * 2.5;
-    gsap.set(track, { x: centeredTrackX });
+    gsap.set(track, { x: getCenteredTrackX(viewport) });
 
     const skipIntro =
       shouldReduceMotion() ||
@@ -844,7 +897,7 @@ export function ExperimentDetailViewport({
     }
 
     const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
-    const centeredTrackX = viewport.clientWidth * 0.5 - panelWidth * 2.5;
+    const centeredTrackX = getCenteredTrackX(viewport);
 
     slideTimelineRef.current = gsap.timeline({
       defaults: { ease: 'power2.inOut' },

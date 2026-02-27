@@ -27,7 +27,7 @@ export function ApothecaryTaggedText({
     : 'text-[1.12rem] min-[1180px]:text-[1.55rem] min-[1500px]:text-[2rem] min-[1800px]:text-[2.45rem]';
 
   return (
-    <div className={`px-5 py-4${className ? ` ${className}` : ""}`}>
+    <div className={`min-w-0 px-5 py-4${className ? ` ${className}` : ""}`}>
       <p
         className={`${inter.className} mb-1.5 ${tagSizeClass} leading-none font-[800] uppercase tracking-[0.08em]${
           tagClassName ? ` ${tagClassName}` : ""
@@ -36,7 +36,7 @@ export function ApothecaryTaggedText({
         {tag}
       </p>
       <div
-        className={`${bodySizeClass} leading-[1.18] tracking-[0.015em] whitespace-pre-line [font-family:'TypewriterCustom',var(--font-space-mono),monospace]${
+        className={`${bodySizeClass} break-words leading-[1.18] tracking-[0.015em] whitespace-pre-line [font-family:'TypewriterCustom',var(--font-space-mono),monospace]${
           bodyClassName ? ` ${bodyClassName}` : ""
         }`}
         style={{fontFamily: "TypewriterCustom, var(--font-space-mono), monospace"}}
