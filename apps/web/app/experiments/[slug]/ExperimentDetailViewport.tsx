@@ -394,7 +394,7 @@ function ExperimentColumn({
           />
         </ApothecarySlot>
 
-        <ApothecarySlot direction="row" className="min-h-[116px]">
+        <ApothecarySlot direction="row" className="min-h-[116px] flex-1">
           <ApothecaryTaggedText
             size="compact"
             tag={<TextContent value="LESSONS" field="lessons" kind="tag" />}
@@ -990,15 +990,15 @@ export function ExperimentDetailViewport({
 
   return (
     <main className="h-[100svh] box-border px-4 pt-8 pb-16">
-      <section ref={rootRef} className="mx-auto h-full w-full max-w-[1680px] exp-intro-pending">
+      <section ref={rootRef} className="mx-auto flex h-full w-full max-w-[1680px] min-h-0 flex-col exp-intro-pending">
         <h1
           data-exp-heading
-          className="text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
+          className="shrink-0 text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
         >
           Experiments
         </h1>
 
-        <div className="relative mt-[24px]">
+        <div className="relative mt-[24px] flex min-h-0 flex-1 flex-col">
           <span
             className="ui-line-h pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
             data-line-draw="horizontal"
@@ -1017,7 +1017,7 @@ export function ExperimentDetailViewport({
             data-line-anchor="start"
             aria-hidden="true"
           />
-          <div ref={viewportRef} className="relative overflow-hidden pt-[6px]">
+          <div ref={viewportRef} className="relative min-h-0 flex-1 overflow-hidden pt-[6px]">
             <button
               ref={prevHoverZoneRef}
               type="button"
@@ -1078,7 +1078,7 @@ export function ExperimentDetailViewport({
               isActive={hoveredNavDirection === 'next'}
               className="bottom-5 right-5 z-40"
             />
-            <div ref={trackRef} className="relative flex min-h-[585px] w-full">
+            <div ref={trackRef} className="relative flex h-full w-full min-h-0">
               <span
                 ref={(node) => {
                   dividerRefs.current.previous2Prev = node;
@@ -1132,7 +1132,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.previous2 = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[40%]"
+                className="h-full shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={previous2}
@@ -1147,7 +1147,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.prev = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[40%]"
+                className="h-full shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={prev}
@@ -1162,7 +1162,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.current = node;
                 }}
                 data-exp-panel-mode="center"
-                className="shrink-0 grow-0 basis-[40%]"
+                className="h-full shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={current}
@@ -1177,7 +1177,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.next = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[40%]"
+                className="h-full shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={next}
@@ -1192,7 +1192,7 @@ export function ExperimentDetailViewport({
                   panelRefs.current.next2 = node;
                 }}
                 data-exp-panel-mode="side"
-                className="shrink-0 grow-0 basis-[40%]"
+                className="h-full shrink-0 grow-0 basis-[40%]"
               >
                 <ExperimentColumn
                   item={next2}
