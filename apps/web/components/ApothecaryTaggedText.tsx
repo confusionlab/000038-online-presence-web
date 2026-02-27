@@ -23,8 +23,8 @@ export function ApothecaryTaggedText({
   const isCompact = size === 'compact';
   const tagSizeClass = isCompact ? 'text-[0.625rem]' : 'text-[0.72rem]';
   const bodySizeClass = isCompact
-    ? 'text-[clamp(0.875rem,1.6vw,1.875rem)]'
-    : 'text-[clamp(1.125rem,2vw,2.45rem)]';
+    ? 'text-[0.95rem] min-[1180px]:text-[1.25rem] min-[1500px]:text-[1.6rem] min-[1800px]:text-[1.82rem]'
+    : 'text-[1.12rem] min-[1180px]:text-[1.55rem] min-[1500px]:text-[2rem] min-[1800px]:text-[2.45rem]';
 
   return (
     <div className={`px-5 py-4${className ? ` ${className}` : ""}`}>

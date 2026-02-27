@@ -30,7 +30,7 @@ export function HorizontalLineSectionInfo({
         ))}
       </div>
 
-      <p className="m-0 max-w-[65ch] whitespace-pre-line p-[clamp(14px,1.8vw,24px)] text-[clamp(18px,2.25vw,42px)] leading-[1.4] tracking-[-0.006em] [font-family:'EBGaramondCustom','EB_Garamond',serif] max-[900px]:text-[clamp(18px,5.4vw,36px)]">
+      <p className="m-0 max-w-[65ch] whitespace-pre-line p-[clamp(14px,1.8vw,24px)] text-[1.125rem] leading-[1.4] tracking-[-0.006em] [font-family:'EBGaramondCustom','EB_Garamond',serif] min-[1200px]:text-[1.3rem] min-[1600px]:text-[1.5rem]">
         {body}
       </p>
     </section>

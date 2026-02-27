@@ -73,7 +73,7 @@ export function ProjectsList({
   return (
     <section className="flex h-full w-full min-h-0 flex-col overflow-hidden">
       {showHeader ? (
-        <header className="flex h-[200px] shrink-0 items-end pb-6">
+        <header className="flex h-[160px] shrink-0 items-end pb-4 min-[1200px]:h-[190px] min-[1200px]:pb-6 min-[1700px]:h-[210px]">
           <div className="relative w-full pt-6">
             <Line />
             <span className="absolute left-0 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]">

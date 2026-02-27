@@ -466,9 +466,9 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
     <main className="h-screen w-screen overflow-hidden">
       <div
         ref={viewportRef}
-        className="projects-intro-pending grid h-full w-full grid-rows-[170px_minmax(0,1fr)] px-8"
+        className="projects-intro-pending mx-auto grid h-full w-full max-w-[1400px] grid-rows-[150px_minmax(0,1fr)] px-[clamp(1rem,2vw,2rem)] min-[1280px]:grid-rows-[170px_minmax(0,1fr)] min-[1700px]:grid-rows-[190px_minmax(0,1fr)]"
       >
-        <section className="grid min-h-0 justify-center grid-cols-[minmax(0,760px)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
+        <section className="grid min-h-0 justify-center grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)] gap-x-0 min-[1300px]:grid-cols-[minmax(0,760px)_minmax(320px,400px)] max-[900px]:grid-cols-1 max-[900px]:gap-4">
           <div className="flex min-h-0 items-end justify-start">
             <div className="w-full max-w-[760px]">
               <h1
@@ -522,8 +522,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
           </header>
         </section>
 
-        <section className="grid min-h-0 justify-center grid-cols-[minmax(0,760px)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
-          <div className="relative flex min-h-0 w-full max-w-[760px] self-start flex-col overflow-visible pr-6">
+        <section className="grid min-h-0 justify-center grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)] gap-x-0 min-[1300px]:grid-cols-[minmax(0,760px)_minmax(320px,400px)] max-[900px]:grid-cols-1 max-[900px]:gap-4">
+          <div className="relative flex min-h-0 w-full max-w-[760px] self-start flex-col overflow-visible pr-[clamp(0.75rem,1.4vw,1.5rem)]">
             {previewProject ? (
               <>
                 <div ref={previewRootRef} className="w-full overflow-visible">
@@ -586,7 +586,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             }
                             size="compact"
                             className="pt-5"
-                            bodyClassName="text-[clamp(0.9rem,1rem,1.2rem)]"
+                            bodyClassName="text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem]"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
@@ -595,7 +595,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
                             size="compact"
                             className="flex h-full min-h-0 flex-col pt-5"
-                            bodyClassName="min-h-0 flex-1 overflow-hidden text-[clamp(0.9rem,1rem,1.2rem)]"
+                            bodyClassName="min-h-0 flex-1 overflow-hidden text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem]"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" className="shrink-0 overflow-hidden">
@@ -608,7 +608,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             }
                             size="compact"
                             className="pt-5"
-                            bodyClassName="relative h-[4.72em] overflow-hidden text-[clamp(0.9rem,1rem,1.2rem)]"
+                            bodyClassName="relative h-[4.72em] overflow-hidden text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem]"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
@@ -629,7 +629,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
             )}
           </div>
 
-          <section className="relative min-h-0 px-6">
+          <section className="relative min-h-0 px-[clamp(0.75rem,1.4vw,1.5rem)]">
             <span
               ref={listDividerLineRef}
               className="ui-line-v pointer-events-none absolute inset-y-0 left-0 w-[2.5px] max-[900px]:hidden"

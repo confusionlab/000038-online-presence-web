@@ -106,12 +106,12 @@ export function ProjectItem({
       <Link
         ref={rowRef}
         href={href}
-        className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 py-3 max-[640px]:gap-1"
+        className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-[6px] py-[0.62rem] min-[1280px]:gap-2 min-[1280px]:py-3 max-[640px]:gap-1"
         aria-label={`${leftText} ${rightText}`}
       >
         <p
           ref={leftTextRef}
-          className="m-0 justify-self-end whitespace-nowrap text-[20px] leading-[0.92] tracking-[-0.015em] text-[#202425] [font-family:var(--font-confusion-sans)]"
+          className="m-0 justify-self-end whitespace-nowrap text-[17px] leading-[0.92] tracking-[-0.015em] text-[#202425] [font-family:var(--font-confusion-sans)] min-[1400px]:text-[20px]"
         >
           {leftText}
         </p>
@@ -127,7 +127,7 @@ export function ProjectItem({
         </span>
         <p
           ref={rightTextRef}
-          className="m-0 justify-self-start whitespace-nowrap text-right text-[20px] leading-[0.92] tracking-[-0.015em] text-[#202425] [font-family:var(--font-confusion-sans)]"
+          className="m-0 justify-self-start whitespace-nowrap text-right text-[17px] leading-[0.92] tracking-[-0.015em] text-[#202425] [font-family:var(--font-confusion-sans)] min-[1400px]:text-[20px]"
         >
           {rightText}
         </p>

@@ -216,7 +216,7 @@ async function VideoEmbedSection({value}: {value: VideoEmbedBlock}) {
 export const portableTextComponents: PortableTextComponents = {
   block: {
     normal: ({children}) => (
-      <p className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.12rem,0.4vw+1rem,1.33rem)] leading-[1.46] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <p className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.12rem,0.4vw+1rem,1.5rem)] leading-[1.46] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </p>
     ),

@@ -135,36 +135,36 @@ export default async function ExperimentsPage() {
       <main className="bg-[#f6f5ef] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat pb-16">
         <ExperimentsHero />
 
-        <section className="w-full px-4 pt-8">
-          <div className="mx-auto max-w-[1440px] overflow-x-auto">
-            <div className="relative min-w-[980px]">
-              <div className="pointer-events-none absolute left-[calc(4rem-25px)] right-[calc(4rem-25px)] top-0 h-[2px] ui-line-h" />
-              <div className="pointer-events-none absolute left-[calc(4rem-25px)] right-[calc(4rem-25px)] top-[6px] h-[2px] ui-line-h" />
-              <div className="pointer-events-none absolute inset-y-0 left-[calc(4rem+(100%-12rem)*0.09202454)] w-[2px] ui-line-v" />
-              <div className="pointer-events-none absolute inset-y-0 left-[calc(4rem+(100%-12rem)*0.09202454+0.5%)] w-[2px] ui-line-v" />
-              <div className="pointer-events-none absolute inset-y-0 left-[calc(6rem+(100%-12rem)*0.66030675)] w-[2px] ui-line-v" />
+        <section className="w-full px-[clamp(1rem,2vw,2rem)] pt-[clamp(1.5rem,2.8vw,2.5rem)]">
+          <div className="mx-auto w-full max-w-[1480px]">
+            <div className="relative w-full [--table-gap:clamp(1rem,1.4vw,2rem)] [--table-pad-x:clamp(2rem,3.2vw,4rem)]">
+              <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-0 h-[2px] ui-line-h" />
+              <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-[6px] h-[2px] ui-line-h" />
+              <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454)] w-[2px] ui-line-v" />
+              <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454+0.5%)] w-[2px] ui-line-v" />
+              <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+var(--table-gap)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.65030675)] w-[2px] ui-line-v" />
 
               <div className="pt-2 [font-family:'TypewriterCustom',monospace] text-[clamp(14px,1.6vw,35px)] leading-[1.15] text-[#141414]">
                 <div
-                  className={`grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-3 text-[clamp(13.5px,1.08vw,26.1px)] font-bold uppercase tracking-[0.04em] ${inter.className}`}
+                  className={`grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-[var(--table-gap)] px-[var(--table-pad-x)] py-3 text-[clamp(13.5px,1.08vw,26.1px)] font-bold uppercase tracking-[0.04em] ${inter.className}`}
                 >
                   <p>DATE</p>
                   <p>NAME</p>
                   <p>TAG</p>
                 </div>
 
-                <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
+                <div className="mx-[calc(var(--table-pad-x)-25px)] h-[2px] ui-line-h" />
 
                 <ExperimentsRows items={listItems} />
 
                 {listItems.length === 0 && (
                   <div>
-                    <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-8 px-16 py-[0.6rem]">
+                    <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-[var(--table-gap)] px-[var(--table-pad-x)] py-[0.6rem]">
                       <p>-</p>
                       <p>No experiments found.</p>
                       <p>-</p>
                     </div>
-                    <div className="mx-[calc(4rem-25px)] h-[2px] ui-line-h" />
+                    <div className="mx-[calc(var(--table-pad-x)-25px)] h-[2px] ui-line-h" />
                   </div>
                 )}
               </div>
