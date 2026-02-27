@@ -992,7 +992,7 @@ export function ExperimentDetailViewport({
     <main className="min-h-[100svh] box-border px-4 pt-8 pb-16">
       <section
         ref={rootRef}
-        className="mx-auto flex h-[100svh] w-full max-w-[1680px] min-h-0 flex-col exp-intro-pending"
+        className="mx-auto flex h-[calc(100svh-6rem)] w-full max-w-[1680px] min-h-0 flex-col exp-intro-pending"
       >
         <h1
           data-exp-heading
