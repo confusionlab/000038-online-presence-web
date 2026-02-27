@@ -468,9 +468,9 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         ref={viewportRef}
         className="projects-intro-pending grid h-full w-full grid-rows-[170px_minmax(0,1fr)] px-8"
       >
-        <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
+        <section className="grid min-h-0 grid-cols-[minmax(0,760px)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
           <div className="flex min-h-0 items-end justify-start">
-            <div className="w-full">
+            <div className="w-full max-w-[760px]">
               <h1
                 aria-label={projectsTitle}
                 className="m-0 text-[clamp(30px,5.2vw,72px)] leading-[0.92] text-[#34393a] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
@@ -522,8 +522,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
           </header>
         </section>
 
-        <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
-          <div className="relative flex min-h-0 self-start flex-col overflow-visible pr-6">
+        <section className="grid min-h-0 grid-cols-[minmax(0,760px)_minmax(0,min(40vw,400px))] gap-x-0 max-[900px]:grid-cols-1 max-[900px]:gap-4">
+          <div className="relative flex min-h-0 w-full max-w-[760px] self-start flex-col overflow-visible pr-6">
             {previewProject ? (
               <>
                 <div ref={previewRootRef} className="w-full overflow-visible">
