@@ -62,7 +62,7 @@ function renderGridWithSectionInfo(
           heading={sectionInfo.heading ?? ""}
           tag={sectionInfo.tag ?? ""}
           body={sectionInfo.body ?? ""}
-          className={`${isRight ? "lg:order-2" : "lg:order-1"} w-full lg:min-w-[320px] lg:max-w-[400px]`}
+          className={isRight ? "lg:order-2" : "lg:order-1"}
         />
         <div className={`grow min-w-0 ${isRight ? "lg:order-1" : "lg:order-2"}`}>
           <MediaCollection items={items} layout="grid" columns={safeColumns} />

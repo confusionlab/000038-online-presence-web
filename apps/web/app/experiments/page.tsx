@@ -136,7 +136,7 @@ export default async function ExperimentsPage() {
         <ExperimentsHero />
 
         <section className="w-full px-[clamp(1rem,2vw,2rem)] pt-[clamp(1.5rem,2.8vw,2.5rem)]">
-          <div className="mx-auto w-full max-w-[1480px]">
+          <div className="mx-auto w-full">
             <div className="relative w-full [--table-gap:clamp(1rem,1.4vw,2rem)] [--table-pad-x:clamp(2rem,3.2vw,4rem)]">
               <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-0 h-[2px] ui-line-h" />
               <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-[6px] h-[2px] ui-line-h" />
