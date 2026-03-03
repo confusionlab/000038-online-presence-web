@@ -207,6 +207,10 @@ export class WatercolorSketch {
     }
 
     window.addEventListener('mousemove', this.handleMouseMove, { passive: true });
+    this.renderer.domElement.addEventListener('touchstart', this.handleTouchStart, { passive: false });
+    this.renderer.domElement.addEventListener('touchmove', this.handleTouchMove, { passive: false });
+    this.renderer.domElement.addEventListener('touchend', this.handleTouchEnd, { passive: false });
+    this.renderer.domElement.addEventListener('touchcancel', this.handleTouchEnd, { passive: false });
     window.addEventListener('resize', this.scheduleResize);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
@@ -343,14 +347,18 @@ export class WatercolorSketch {
     });
   }
 
-  private handleMouseMove = (e: MouseEvent): void => {
+  private updatePointerFromClient(clientX: number, clientY: number, forceInk: boolean): void {
     const rect = this.containerRect;
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
 
     if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
+      if (forceInk) {
+        this.isInking = false;
+        this.targetScale = 0;
+      }
       return;
     }
 
@@ -371,7 +379,9 @@ export class WatercolorSketch {
 
     this.prevPointer.copy(this.pointer);
 
-    if (this.isInking) {
+    if (forceInk) {
+      this.isInking = true;
+    } else if (this.isInking) {
       if (this.smoothedSpeed < this.speedThresholdLow) {
         this.isInking = false;
       }
@@ -412,6 +422,48 @@ export class WatercolorSketch {
     this.brushMesh.position.copy(currentPos);
     this.prevBrushPos.copy(currentPos);
     this.brushPosInitialized = true;
+  }
+
+  private handleMouseMove = (e: MouseEvent): void => {
+    this.updatePointerFromClient(e.clientX, e.clientY, false);
+  };
+
+  private handleTouchStart = (event: TouchEvent): void => {
+    const touch = event.touches[0];
+    if (!touch) return;
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    this.updatePointerFromClient(touch.clientX, touch.clientY, true);
+  };
+
+  private handleTouchMove = (event: TouchEvent): void => {
+    const touch = event.touches[0];
+    if (!touch) return;
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    this.updatePointerFromClient(touch.clientX, touch.clientY, true);
+  };
+
+  private handleTouchEnd = (event: TouchEvent): void => {
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    const touch = event.touches[0];
+    if (!touch) {
+      this.isInking = false;
+      this.targetScale = 0;
+      this.brushPosInitialized = false;
+      return;
+    }
+
+    this.updatePointerFromClient(touch.clientX, touch.clientY, true);
   };
 
   private acquireTrailSphere(): THREE.Mesh {
@@ -731,6 +783,10 @@ export class WatercolorSketch {
     }
 
     window.removeEventListener('mousemove', this.handleMouseMove);
+    this.renderer.domElement.removeEventListener('touchstart', this.handleTouchStart);
+    this.renderer.domElement.removeEventListener('touchmove', this.handleTouchMove);
+    this.renderer.domElement.removeEventListener('touchend', this.handleTouchEnd);
+    this.renderer.domElement.removeEventListener('touchcancel', this.handleTouchEnd);
     window.removeEventListener('resize', this.scheduleResize);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.resizeObserver?.disconnect();

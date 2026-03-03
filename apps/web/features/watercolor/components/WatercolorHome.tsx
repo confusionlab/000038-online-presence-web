@@ -74,6 +74,30 @@ export function WatercolorHome() {
   }, []);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const bodyStyle = document.body.style;
+    const htmlStyle = document.documentElement.style;
+
+    const previousBodyOverflow = bodyStyle.overflow;
+    const previousBodyTouchAction = bodyStyle.touchAction;
+    const previousBodyOverscrollBehavior = bodyStyle.overscrollBehavior;
+    const previousHtmlOverscrollBehavior = htmlStyle.overscrollBehavior;
+
+    bodyStyle.overflow = 'hidden';
+    bodyStyle.touchAction = 'none';
+    bodyStyle.overscrollBehavior = 'none';
+    htmlStyle.overscrollBehavior = 'none';
+
+    return () => {
+      bodyStyle.overflow = previousBodyOverflow;
+      bodyStyle.touchAction = previousBodyTouchAction;
+      bodyStyle.overscrollBehavior = previousBodyOverscrollBehavior;
+      htmlStyle.overscrollBehavior = previousHtmlOverscrollBehavior;
+    };
+  }, []);
+
+  useEffect(() => {
     if (isCoarsePointer) return;
 
     const cursorSize = 12;
@@ -229,7 +253,7 @@ export function WatercolorHome() {
 
   return (
     <main
-      className={`relative min-h-dvh w-screen overflow-hidden bg-white ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+      className={`relative min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
