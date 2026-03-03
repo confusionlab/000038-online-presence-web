@@ -315,10 +315,12 @@ export function WatercolorHome() {
             className={`block h-auto w-[min(560px,56vw)] select-none object-contain [backface-visibility:hidden] [transform:translateZ(0)] ${
               isCoarsePointer ? 'mix-blend-normal' : 'mix-blend-multiply'
             } max-[768px]:w-[min(420px,80vw)]`}
+            src="/watercolor/intro.mp4"
             muted
             playsInline
             autoPlay
             preload="auto"
+            poster="/watercolor/confusion-lab-text-logo.png"
             onLoadedData={tryPlayIntroVideo}
             onCanPlay={tryPlayIntroVideo}
             onEnded={() => setVideoFinished(true)}
@@ -326,10 +328,7 @@ export function WatercolorHome() {
             onAbort={() => setVideoFinished(true)}
             onClick={handleActivate}
             aria-label={videoFinished ? 'Activate homepage experience' : 'Intro video'}
-          >
-            <source src="/watercolor/intro.mp4" type="video/mp4" />
-            <source src="/watercolor/intro.webm" type="video/webm" />
-          </video>
+          />
           {showClickHint && (
             <span
               className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
