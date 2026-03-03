@@ -21,6 +21,18 @@ const MENU_ITEMS: MenuItem[] = [
   { index: '(04)', label: 'Collaborate', href: '/collaborate' },
 ];
 
+const INTRO_FALLBACK_TIMEOUT_MS = 7000;
+
+function subscribeMediaQueryChange(query: MediaQueryList, handler: () => void): () => void {
+  if (typeof query.addEventListener === 'function') {
+    query.addEventListener('change', handler);
+    return () => query.removeEventListener('change', handler);
+  }
+
+  query.addListener(handler);
+  return () => query.removeListener(handler);
+}
+
 export function WatercolorHome() {
   const router = useRouter();
 
@@ -52,12 +64,12 @@ export function WatercolorHome() {
 
     updatePointerMode();
 
-    coarsePointerQuery.addEventListener('change', updatePointerMode);
-    hoverNoneQuery.addEventListener('change', updatePointerMode);
+    const unsubscribeCoarse = subscribeMediaQueryChange(coarsePointerQuery, updatePointerMode);
+    const unsubscribeHoverNone = subscribeMediaQueryChange(hoverNoneQuery, updatePointerMode);
 
     return () => {
-      coarsePointerQuery.removeEventListener('change', updatePointerMode);
-      hoverNoneQuery.removeEventListener('change', updatePointerMode);
+      unsubscribeCoarse();
+      unsubscribeHoverNone();
     };
   }, []);
 
@@ -89,6 +101,18 @@ export function WatercolorHome() {
 
     return () => {
       window.clearTimeout(hintTimer);
+    };
+  }, [videoFinished, activated]);
+
+  useEffect(() => {
+    if (videoFinished || activated) return;
+
+    const fallbackTimer = window.setTimeout(() => {
+      setVideoFinished(true);
+    }, INTRO_FALLBACK_TIMEOUT_MS);
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
     };
   }, [videoFinished, activated]);
 
@@ -139,12 +163,24 @@ export function WatercolorHome() {
     };
   }, [sketchApi]);
 
-  const handleActivate = useCallback(() => {
-    if (!videoFinished || activated) return;
+  const handleSketchReady = useCallback((api: WatercolorSketchApi) => {
+    setSketchApi(api);
+  }, []);
 
+  const handleSketchError = useCallback((error: unknown) => {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('Watercolor canvas unavailable; continuing without WebGL effects.', error);
+    }
+    setSketchApi(null);
+  }, []);
+
+  const handleActivate = useCallback(() => {
+    if (activated) return;
+
+    setVideoFinished(true);
     setActivated(true);
     setShowClickHint(false);
-  }, [videoFinished, activated]);
+  }, [activated]);
 
   const handleMenuEnter = useCallback(
     (itemIndex: number, event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -200,7 +236,8 @@ export function WatercolorHome() {
           stampUrl="/watercolor/stamp.png"
           mapUrl="/watercolor/map.png"
           inkEnabled={false}
-          onReady={setSketchApi}
+          onReady={handleSketchReady}
+          onError={handleSketchError}
         />
       </div>
 
@@ -215,14 +252,19 @@ export function WatercolorHome() {
         <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
           <video
             className="block h-auto w-[min(560px,56vw)] select-none object-contain mix-blend-multiply max-[768px]:w-[min(420px,80vw)]"
-            src="/watercolor/intro.webm"
             muted
             playsInline
             autoPlay
+            preload="auto"
             onEnded={() => setVideoFinished(true)}
+            onError={() => setVideoFinished(true)}
+            onAbort={() => setVideoFinished(true)}
             onClick={handleActivate}
             aria-label={videoFinished ? 'Activate homepage experience' : 'Intro video'}
-          />
+          >
+            <source src="/watercolor/intro.webm" type="video/webm" />
+            <source src="/watercolor/intro.mp4" type="video/mp4" />
+          </video>
           {showClickHint && (
             <span
               className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"

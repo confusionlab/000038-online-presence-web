@@ -135,7 +135,11 @@ export class WatercolorSketch {
 
     this.scene = new THREE.Scene();
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    try {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    } catch {
+      this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.maxPixelRatio));
     this.renderer.setSize(this.width, this.height);
     this.container.appendChild(this.renderer.domElement);

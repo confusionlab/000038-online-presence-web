@@ -8,6 +8,18 @@ export interface WatercolorCanvasProps {
   mapUrl?: string;
   inkEnabled?: boolean;
   onReady?: (api: WatercolorSketchApi) => void;
+  onError?: (error: unknown) => void;
+}
+
+function hasWebglSupport(): boolean {
+  if (typeof window === 'undefined') return false;
+
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+  } catch {
+    return false;
+  }
 }
 
 export function WatercolorCanvas({
@@ -15,19 +27,30 @@ export function WatercolorCanvas({
   mapUrl,
   inkEnabled,
   onReady,
+  onError,
 }: WatercolorCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sketchRef = useRef<WatercolorSketch | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || sketchRef.current) return;
+    if (!hasWebglSupport()) {
+      onError?.(new Error('WebGL not supported on this device.'));
+      return;
+    }
 
-    const sketch = new WatercolorSketch({
-      container: containerRef.current,
-      stampUrl,
-      mapUrl,
-      inkEnabled,
-    });
+    let sketch: WatercolorSketch;
+    try {
+      sketch = new WatercolorSketch({
+        container: containerRef.current,
+        stampUrl,
+        mapUrl,
+        inkEnabled,
+      });
+    } catch (error) {
+      onError?.(error);
+      return;
+    }
 
     sketchRef.current = sketch;
     onReady?.(sketch.getApi());
@@ -41,6 +64,7 @@ export function WatercolorCanvas({
     mapUrl,
     inkEnabled,
     onReady,
+    onError,
   ]);
 
   return (
