@@ -45,6 +45,7 @@ export function WatercolorHome() {
   const headerRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
+  const introVideoRef = useRef<HTMLVideoElement | null>(null);
   const didBootInkRef = useRef(false);
   const hoverStampsRef = useRef<Map<number, Mesh>>(new Map());
 
@@ -198,6 +199,37 @@ export function WatercolorHome() {
     setSketchApi(null);
   }, []);
 
+  const tryPlayIntroVideo = useCallback(() => {
+    const introVideo = introVideoRef.current;
+    if (!introVideo || activated) {
+      return;
+    }
+
+    const playPromise = introVideo.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Autoplay can be blocked by browser policy; user tap still activates.
+      });
+    }
+  }, [activated]);
+
+  useEffect(() => {
+    if (activated) return;
+
+    tryPlayIntroVideo();
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        tryPlayIntroVideo();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [activated, tryPlayIntroVideo]);
+
   const handleActivate = useCallback(() => {
     if (activated) return;
 
@@ -279,6 +311,7 @@ export function WatercolorHome() {
       {!activated && (
         <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
           <video
+            ref={introVideoRef}
             className={`block h-auto w-[min(560px,56vw)] select-none object-contain [backface-visibility:hidden] [transform:translateZ(0)] ${
               isCoarsePointer ? 'mix-blend-normal' : 'mix-blend-multiply'
             } max-[768px]:w-[min(420px,80vw)]`}
@@ -286,23 +319,16 @@ export function WatercolorHome() {
             playsInline
             autoPlay
             preload="auto"
+            onLoadedData={tryPlayIntroVideo}
+            onCanPlay={tryPlayIntroVideo}
             onEnded={() => setVideoFinished(true)}
             onError={() => setVideoFinished(true)}
             onAbort={() => setVideoFinished(true)}
             onClick={handleActivate}
             aria-label={videoFinished ? 'Activate homepage experience' : 'Intro video'}
           >
-            {isCoarsePointer ? (
-              <>
-                <source src="/watercolor/intro.mp4" type="video/mp4" />
-                <source src="/watercolor/intro.webm" type="video/webm" />
-              </>
-            ) : (
-              <>
-                <source src="/watercolor/intro.webm" type="video/webm" />
-                <source src="/watercolor/intro.mp4" type="video/mp4" />
-              </>
-            )}
+            <source src="/watercolor/intro.mp4" type="video/mp4" />
+            <source src="/watercolor/intro.webm" type="video/webm" />
           </video>
           {showClickHint && (
             <span
