@@ -11,23 +11,6 @@ const inter = Inter({
   weight: ['600', '700'],
 });
 
-const MOCK_EXPERIMENT_IMAGES = [
-  '/images/mock/mirror-theseus-paradox-making-of-00009.webp',
-  '/images/mock/pastel-slough-making-of-00029.webp',
-  '/images/mock/pastel-slough-making-of-00012.webp',
-  '/images/mock/pastel-slough-making-of-00004.webp',
-  '/images/mock/unspoken-wave-making-of-00016.webp',
-  '/images/mock/unspoken-wave-making-of-00020.webp',
-  '/images/mock/pastel-slough-making-of-00003.webp',
-  '/images/mock/pastel-slough-making-of-00002.webp',
-  '/images/mock/unspoken-wave-making-of-00002.webp',
-  '/images/mock/mirror-theseus-paradox-making-of-00001.webp',
-  '/images/mock/unspoken-wave-making-of-00038.webp',
-  '/images/mock/pastel-slough-making-of-00001.webp',
-  '/images/mock/unspoken-wave-making-of-00003.webp',
-  '/images/mock/mirror-theseus-paradox-making-of-00006.webp',
-];
-
 const EXPERIMENTS_QUERY = `*[
   _type == "experiment"
   && defined(name)
@@ -83,23 +66,14 @@ const formatDate = (dateValue: string) => {
   return `${year.slice(-2)}.${month}.${day}`;
 };
 
-const pickStableMockImage = (seed: string) => {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-
-  return MOCK_EXPERIMENT_IMAGES[hash % MOCK_EXPERIMENT_IMAGES.length] ?? null;
-};
-
 const optimizeSanityAssetImageUrl = (rawUrl?: string | null) => {
   if (!rawUrl) return null;
   try {
     const parsed = new URL(rawUrl);
     parsed.searchParams.set("auto", "format");
     parsed.searchParams.set("fit", "max");
-    parsed.searchParams.set("w", "960");
-    parsed.searchParams.set("q", "75");
+    parsed.searchParams.set("w", "64");
+    parsed.searchParams.set("q", "10");
     return parsed.toString();
   } catch {
     return rawUrl;
@@ -125,7 +99,7 @@ export default async function ExperimentsPage() {
         name,
         date: formatDate(date),
         tag: normalizeTags(experiment.tags, experiment.tag),
-        imageUrl: optimizeSanityAssetImageUrl(experiment.imageUrl?.trim()) || pickStableMockImage(experiment._id),
+        imageUrl: optimizeSanityAssetImageUrl(experiment.imageUrl?.trim()),
       },
     ];
   });
