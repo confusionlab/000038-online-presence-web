@@ -145,21 +145,31 @@ export function ScrollIndicator({ className = '', label = 'scroll', delay = 0 }:
       ref={scopeRef}
       className={`pointer-events-none absolute bottom-[clamp(1.25rem,3vh,2.5rem)] left-1/2 z-20 flex -translate-x-1/2 flex-col items-center ${className}`}
       aria-hidden="true"
+      style={{ opacity: 0, visibility: 'hidden' }}
     >
       <div className="relative h-[13px] w-[26px]">
         <span
           ref={leftLineRef}
           className="ui-line-h absolute left-1/2 top-[9px] block h-[1.875px] w-[14px] -translate-x-full origin-right rotate-[45deg]"
+          style={{
+            clipPath: HIDDEN_LEFT_TO_RIGHT_CLIP_PATH,
+            WebkitClipPath: HIDDEN_LEFT_TO_RIGHT_CLIP_PATH,
+          }}
         />
         <span
           ref={rightLineRef}
           className="ui-line-h absolute left-1/2 top-[9px] block h-[1.875px] w-[14px] origin-left -rotate-[45deg]"
+          style={{
+            clipPath: HIDDEN_LEFT_TO_RIGHT_CLIP_PATH,
+            WebkitClipPath: HIDDEN_LEFT_TO_RIGHT_CLIP_PATH,
+          }}
         />
       </div>
 
       <span
         ref={textRef}
         className="mt-1 [font-family:var(--font-space-mono)] text-[12px] lowercase tracking-[0.22em] text-[#141414]"
+        style={{ opacity: 0, visibility: 'hidden', transform: 'translateY(-4px)' }}
       >
         {label}
       </span>
