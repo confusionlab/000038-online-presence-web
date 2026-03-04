@@ -21,8 +21,6 @@ const MENU_ITEMS: MenuItem[] = [
   { index: '(04)', label: 'Collaborate', href: '/collaborate' },
 ];
 
-const INTRO_FALLBACK_TIMEOUT_MS = 7000;
-
 function subscribeMediaQueryChange(query: MediaQueryList, handler: () => void): () => void {
   if (typeof query.addEventListener === 'function') {
     query.addEventListener('change', handler);
@@ -129,18 +127,6 @@ export function WatercolorHome() {
   }, [videoFinished, activated]);
 
   useEffect(() => {
-    if (videoFinished || activated) return;
-
-    const fallbackTimer = window.setTimeout(() => {
-      setVideoFinished(true);
-    }, INTRO_FALLBACK_TIMEOUT_MS);
-
-    return () => {
-      window.clearTimeout(fallbackTimer);
-    };
-  }, [videoFinished, activated]);
-
-  useEffect(() => {
     if (!activated) return;
 
     const animationTargets = [headerRef.current, ...itemRefs.current].filter(
@@ -169,7 +155,7 @@ export function WatercolorHome() {
     if (!activated || !sketchApi || didBootInkRef.current) return;
 
     didBootInkRef.current = true;
-    sketchApi.placeStampAtScreen(window.innerWidth / 2, window.innerHeight / 2, 1.5, 0);
+    sketchApi.placeStampAtIntroBounds(0);
     sketchApi.enableInk();
     sketchApi.animateMapInfluence(1.0, 2.0, 0.4);
   }, [activated, sketchApi]);

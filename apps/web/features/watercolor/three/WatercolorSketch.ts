@@ -33,6 +33,14 @@ export interface WatercolorSketchOptions {
 export interface WatercolorSketchApi {
   placeStamp: (position: THREE.Vector3, size?: number, rotation?: number) => THREE.Mesh | undefined;
   placeStampAtScreen: (screenX: number, screenY: number, size?: number, rotation?: number) => THREE.Mesh | undefined;
+  placeStampAtIntroBounds: (rotation?: number) => THREE.Mesh | undefined;
+  placeStampAtScreenBounds: (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    rotation?: number
+  ) => THREE.Mesh | undefined;
   placeRectAtScreenBounds: (
     left: number,
     top: number,
@@ -789,6 +797,73 @@ export class WatercolorSketch {
     return this.placeStamp(this.pointerWorld, scaledSize, rotation);
   }
 
+  public placeStampAtScreenBounds(
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    rotation = 0
+  ): THREE.Mesh | undefined {
+    if (!this.stampTexture) {
+      return;
+    }
+
+    this.updateContainerRect();
+    const rect = this.containerRect;
+    const localLeft = left - rect.left;
+    const localTop = top - rect.top;
+    const rectWidth = Math.max(rect.width, 1);
+    const rectHeight = Math.max(rect.height, 1);
+    const fov = THREE.MathUtils.degToRad(this.camera.fov);
+    const distance = Math.abs(this.camera.position.z);
+    const visibleHeight = 2 * Math.tan(fov / 2) * distance;
+    const visibleWidth = visibleHeight * this.camera.aspect;
+
+    const worldWidth = (width / rectWidth) * visibleWidth;
+    const worldHeight = (height / rectHeight) * visibleHeight;
+
+    const centerX = localLeft + width / 2;
+    const centerY = localTop + height / 2;
+    const worldX = (centerX / rectWidth - 0.5) * visibleWidth;
+    const worldY = -((centerY / rectHeight - 0.5) * visibleHeight);
+
+    const stampMaterial = new THREE.MeshBasicMaterial({
+      map: this.stampTexture,
+      transparent: true,
+    });
+
+    const stampGeometry = new THREE.PlaneGeometry(worldWidth, worldHeight);
+    const stamp = new THREE.Mesh(stampGeometry, stampMaterial);
+    stamp.position.set(worldX, worldY, 0);
+    stamp.rotation.z = rotation;
+
+    this.stamps.push({
+      mesh: stamp,
+      createdAt: this.time,
+      duration: 0.5,
+    });
+
+    this.scene.add(stamp);
+    return stamp;
+  }
+
+  public placeStampAtIntroBounds(rotation = 0): THREE.Mesh | undefined {
+    this.updateContainerRect();
+    const rect = this.containerRect;
+
+    const resolution = this.finalQuadMaterial.uniforms.resolution.value as THREE.Vector4;
+    const resolutionX = Math.max(resolution.x, 1);
+    const introAspect = Math.max(Number(this.finalQuadMaterial.uniforms.introAspectRatio.value) || 1, 0.0001);
+
+    const introWidthPx =
+      resolutionX <= 768 ? Math.min(420, resolutionX * 0.8) : Math.min(560, resolutionX * 0.56);
+    const introHeightPx = introWidthPx / introAspect;
+    const left = rect.left + (rect.width - introWidthPx) * 0.5;
+    const top = rect.top + (rect.height - introHeightPx) * 0.5;
+
+    return this.placeStampAtScreenBounds(left, top, introWidthPx, introHeightPx, rotation);
+  }
+
   private createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
     const shape = new THREE.Shape();
     const x = -width / 2;
@@ -995,6 +1070,8 @@ export class WatercolorSketch {
     return {
       placeStamp: this.placeStamp.bind(this),
       placeStampAtScreen: this.placeStampAtScreen.bind(this),
+      placeStampAtIntroBounds: this.placeStampAtIntroBounds.bind(this),
+      placeStampAtScreenBounds: this.placeStampAtScreenBounds.bind(this),
       placeRectAtScreenBounds: this.placeRectAtScreenBounds.bind(this),
       removeRect: this.removeRect.bind(this),
       enableInk: this.enableInk.bind(this),
