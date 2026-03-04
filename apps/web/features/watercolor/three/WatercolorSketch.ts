@@ -25,12 +25,22 @@ export interface WatercolorSketchOptions {
   mapUrl?: string;
   paperUrl?: string;
   paperStrength?: number;
+  introVideoUrl?: string;
+  onIntroEnded?: () => void;
   inkEnabled?: boolean;
 }
 
 export interface WatercolorSketchApi {
   placeStamp: (position: THREE.Vector3, size?: number, rotation?: number) => THREE.Mesh | undefined;
   placeStampAtScreen: (screenX: number, screenY: number, size?: number, rotation?: number) => THREE.Mesh | undefined;
+  placeStampAtIntroBounds: (rotation?: number) => THREE.Mesh | undefined;
+  placeStampAtScreenBounds: (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    rotation?: number
+  ) => THREE.Mesh | undefined;
   placeRectAtScreenBounds: (
     left: number,
     top: number,
@@ -44,6 +54,7 @@ export interface WatercolorSketchApi {
   disableInk: () => void;
   setMapInfluence: (value: number) => void;
   animateMapInfluence: (to: number, duration: number, delay?: number) => void;
+  hideIntro: () => void;
   resize: () => void;
   dispose: () => void;
 }
@@ -84,6 +95,8 @@ export class WatercolorSketch {
   private finalScene: THREE.Scene;
   private finalQuadMaterial: THREE.MeshBasicMaterial;
   private finalQuad: THREE.Mesh;
+  private introMaterial: THREE.MeshBasicMaterial;
+  private introQuad: THREE.Mesh;
   private paperQuadMaterial: THREE.ShaderMaterial;
   private paperQuad: THREE.Mesh;
 
@@ -104,6 +117,9 @@ export class WatercolorSketch {
   private speedSmoothing = 0.3;
   private speedThresholdHigh = 0.008;
   private speedThresholdLow = 0.002;
+  private readonly pointerMoveEpsilonSq = 0.00000001;
+  private readonly pointerIdleTimeoutMs = 80;
+  private lastPointerMotionAt = 0;
   private isInking = false;
   private currentScale = 0;
   private targetScale = 0;
@@ -121,6 +137,12 @@ export class WatercolorSketch {
   private mapInfluence = 0.0;
   private repelMapTexture: THREE.Texture | null = null;
   private paperTexture: THREE.Texture | null = null;
+  private introVideo: HTMLVideoElement | null = null;
+  private introVideoTexture: THREE.VideoTexture | null = null;
+  private introEnded = false;
+  private introEndedNotified = false;
+  private onIntroEnded: (() => void) | undefined;
+  private introAspectRatio = 1.0;
   private readonly paperStrength: number;
 
   constructor(options: WatercolorSketchOptions) {
@@ -138,12 +160,17 @@ export class WatercolorSketch {
     this.renderWidth = Math.max(1, Math.round(this.width * this.renderScale));
     this.renderHeight = Math.max(1, Math.round(this.height * this.renderScale));
     this.paperStrength = options.paperStrength ?? 1.0;
+    this.onIntroEnded = options.onIntroEnded;
 
     this.inkEnabled = options.inkEnabled ?? true;
 
     this.scene = new THREE.Scene();
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    try {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    } catch {
+      this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.maxPixelRatio));
     this.renderer.setSize(this.width, this.height);
     this.container.appendChild(this.renderer.domElement);
@@ -195,6 +222,19 @@ export class WatercolorSketch {
     this.finalQuad.renderOrder = 0;
     this.finalScene.add(this.finalQuad);
 
+    this.introMaterial = new THREE.MeshBasicMaterial({
+      map: null,
+      transparent: true,
+      premultipliedAlpha: true,
+      blending: THREE.MultiplyBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.introQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.introMaterial);
+    this.introQuad.renderOrder = 1;
+    this.introQuad.visible = false;
+    this.finalScene.add(this.introQuad);
+
     this.paperQuadMaterial = new THREE.ShaderMaterial({
       uniforms: {
         tPaper: { value: null },
@@ -211,7 +251,7 @@ export class WatercolorSketch {
       depthWrite: false,
     });
     this.paperQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.paperQuadMaterial);
-    this.paperQuad.renderOrder = 1;
+    this.paperQuad.renderOrder = 2;
     this.finalScene.add(this.paperQuad);
 
     this.brushMaterial = new THREE.ShaderMaterial({
@@ -235,8 +275,13 @@ export class WatercolorSketch {
     }
 
     this.loadPaperTexture(options.paperUrl ?? '/images/ui/paper-texture-seamless.jpeg');
+    this.loadIntroVideo(options.introVideoUrl ?? '/watercolor/intro.mp4');
 
     window.addEventListener('mousemove', this.handleMouseMove, { passive: true });
+    this.renderer.domElement.addEventListener('touchstart', this.handleTouchStart, { passive: false });
+    this.renderer.domElement.addEventListener('touchmove', this.handleTouchMove, { passive: false });
+    this.renderer.domElement.addEventListener('touchend', this.handleTouchEnd, { passive: false });
+    this.renderer.domElement.addEventListener('touchcancel', this.handleTouchEnd, { passive: false });
     window.addEventListener('resize', this.scheduleResize);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
@@ -269,6 +314,7 @@ export class WatercolorSketch {
     }
 
     this.lastSimNow = 0;
+    this.tryStartIntroPlayback();
     if (this.rafId === null) {
       this.rafId = requestAnimationFrame(this.render);
     }
@@ -332,6 +378,8 @@ export class WatercolorSketch {
     this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
     this.paperTexture = this.createNeutralPaperTexture();
     this.paperQuadMaterial.uniforms.tPaper.value = this.paperTexture;
+    this.introMaterial.map = this.createNeutralPaperTexture();
+    this.introMaterial.needsUpdate = true;
   }
 
   private createNeutralRepelMap(): THREE.DataTexture {
@@ -403,14 +451,126 @@ export class WatercolorSketch {
     });
   }
 
-  private handleMouseMove = (e: MouseEvent): void => {
+  private handleIntroEnded = (): void => {
+    if (this.introEnded) {
+      return;
+    }
+
+    this.introEnded = true;
+    if (this.introVideo) {
+      const duration = this.introVideo.duration;
+      if (Number.isFinite(duration) && duration > 0) {
+        try {
+          this.introVideo.currentTime = Math.max(0, duration - 1 / 60);
+        } catch {
+          // Ignore seek issues from some mobile browsers.
+        }
+      }
+      this.introVideo.pause();
+    }
+
+    this.introQuad.visible = true;
+    if (this.introVideoTexture) {
+      this.introVideoTexture.needsUpdate = true;
+    }
+
+    if (!this.introEndedNotified) {
+      this.introEndedNotified = true;
+      this.onIntroEnded?.();
+    }
+  };
+
+  private tryStartIntroPlayback = (): void => {
+    if (!this.introVideo || this.introEnded) {
+      return;
+    }
+
+    const playPromise = this.introVideo.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Browser policy may block autoplay until user interaction.
+      });
+    }
+  };
+
+  private updateIntroQuadLayout(): void {
+    const introWidthPx =
+      this.width <= 768 ? Math.min(420, this.width * 0.8) : Math.min(560, this.width * 0.56);
+    const introHeightPx = introWidthPx / Math.max(this.introAspectRatio, 0.0001);
+    const scaleX = introWidthPx / Math.max(this.width, 1);
+    const scaleY = introHeightPx / Math.max(this.height, 1);
+    this.introQuad.scale.set(scaleX, scaleY, 1);
+    this.introQuad.position.set(0, 0, 0);
+  }
+
+  private loadIntroVideo(url: string): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const video = document.createElement('video');
+    video.src = url;
+    video.preload = 'auto';
+    video.loop = false;
+    video.muted = true;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+    video.setAttribute('playsinline', 'true');
+    video.setAttribute('webkit-playsinline', 'true');
+
+    video.addEventListener('loadedmetadata', () => {
+      const width = video.videoWidth || 1;
+      const height = video.videoHeight || 1;
+      this.introAspectRatio = width / height;
+      this.updateIntroQuadLayout();
+    });
+
+    video.addEventListener('canplay', () => {
+      if (!this.introEnded) {
+        this.introQuad.visible = true;
+      }
+      this.tryStartIntroPlayback();
+    });
+
+    video.addEventListener('ended', this.handleIntroEnded);
+    video.addEventListener('error', this.handleIntroEnded);
+    video.addEventListener('abort', this.handleIntroEnded);
+
+    this.introVideo = video;
+    this.introVideoTexture = new THREE.VideoTexture(video);
+    this.introVideoTexture.minFilter = THREE.LinearFilter;
+    this.introVideoTexture.magFilter = THREE.LinearFilter;
+    this.introVideoTexture.generateMipmaps = false;
+    this.introMaterial.map = this.introVideoTexture;
+    this.introMaterial.needsUpdate = true;
+
+    this.updateIntroQuadLayout();
+    video.load();
+    this.tryStartIntroPlayback();
+  }
+
+  private stopInking(resetBrushPosition = true): void {
+    this.isInking = false;
+    this.targetScale = 0;
+    this.currentScale = 0;
+    this.mouseSpeed = 0;
+    this.smoothedSpeed = 0;
+    this.brushMesh.visible = false;
+    this.brushMesh.scale.setScalar(0);
+    if (resetBrushPosition) {
+      this.brushPosInitialized = false;
+    }
+  }
+
+  private updatePointerFromClient(clientX: number, clientY: number, forceInk: boolean): void {
     const rect = this.containerRect;
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
 
     if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
+      this.stopInking();
       return;
     }
 
@@ -419,25 +579,27 @@ export class WatercolorSketch {
 
     if (!this.inkEnabled) {
       this.prevPointer.copy(this.pointer);
+      this.stopInking(false);
       return;
     }
 
     const dx = this.pointer.x - this.prevPointer.x;
     const dy = this.pointer.y - this.prevPointer.y;
-    this.mouseSpeed = Math.sqrt(dx * dx + dy * dy);
-
-    this.smoothedSpeed =
-      this.smoothedSpeed * (1 - this.speedSmoothing) + this.mouseSpeed * this.speedSmoothing;
-
+    const deltaSq = dx * dx + dy * dy;
+    const hasPointerMovement = deltaSq > this.pointerMoveEpsilonSq;
     this.prevPointer.copy(this.pointer);
 
-    if (this.isInking) {
-      if (this.smoothedSpeed < this.speedThresholdLow) {
-        this.isInking = false;
-      }
-    } else if (this.smoothedSpeed > this.speedThresholdHigh) {
-      this.isInking = true;
+    if (!hasPointerMovement) {
+      this.stopInking(false);
+      return;
     }
+
+    this.mouseSpeed = Math.sqrt(deltaSq);
+    this.smoothedSpeed =
+      this.smoothedSpeed * (1 - this.speedSmoothing) + this.mouseSpeed * this.speedSmoothing;
+    this.lastPointerMotionAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+    this.isInking = forceInk || hasPointerMovement;
 
     if (!this.projectPointerToWorld(this.pointer, this.pointerWorld)) {
       return;
@@ -466,12 +628,54 @@ export class WatercolorSketch {
         }
       }
     } else {
-      this.targetScale = 0;
+      this.stopInking(false);
     }
 
     this.brushMesh.position.copy(currentPos);
     this.prevBrushPos.copy(currentPos);
     this.brushPosInitialized = true;
+  }
+
+  private handleMouseMove = (e: MouseEvent): void => {
+    this.tryStartIntroPlayback();
+    this.updatePointerFromClient(e.clientX, e.clientY, false);
+  };
+
+  private handleTouchStart = (event: TouchEvent): void => {
+    const touch = event.touches[0];
+    if (!touch) return;
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    this.tryStartIntroPlayback();
+    this.updatePointerFromClient(touch.clientX, touch.clientY, true);
+  };
+
+  private handleTouchMove = (event: TouchEvent): void => {
+    const touch = event.touches[0];
+    if (!touch) return;
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    this.updatePointerFromClient(touch.clientX, touch.clientY, true);
+  };
+
+  private handleTouchEnd = (event: TouchEvent): void => {
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    const touch = event.touches[0];
+    if (!touch) {
+      this.stopInking();
+      return;
+    }
+
+    this.updatePointerFromClient(touch.clientX, touch.clientY, true);
   };
 
   private acquireTrailSphere(): THREE.Mesh {
@@ -532,6 +736,7 @@ export class WatercolorSketch {
     this.fboMaterial.uniforms.resolution.value.set(this.renderWidth, this.renderHeight, 1, 1);
     this.paperTexture?.repeat.set(this.width / 680, this.height / 680);
     this.paperQuadMaterial.uniforms.paperRepeat.value.set(this.width / 680, this.height / 680);
+    this.updateIntroQuadLayout();
 
     // Reset simulation buffers to white on resize to avoid stretched feedback state.
     this.renderer.setRenderTarget(this.readTarget);
@@ -558,6 +763,17 @@ export class WatercolorSketch {
     this.lastSimNow = now;
     this.time += dt * this.simulationSpeed;
     this.brushMaterial.uniforms.time.value = this.time;
+
+    if (this.isInking && this.lastPointerMotionAt > 0 && now - this.lastPointerMotionAt > this.pointerIdleTimeoutMs) {
+      this.stopInking(false);
+    }
+
+    if (this.introVideo && !this.introEnded) {
+      const duration = this.introVideo.duration;
+      if (Number.isFinite(duration) && duration > 0 && this.introVideo.currentTime >= duration - 0.02) {
+        this.handleIntroEnded();
+      }
+    }
 
     this.currentScale += (this.targetScale - this.currentScale) * this.scaleSpeed;
     if (this.currentScale < 0.001) {
@@ -666,6 +882,68 @@ export class WatercolorSketch {
     return this.placeStamp(this.pointerWorld, scaledSize, rotation);
   }
 
+  public placeStampAtScreenBounds(
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    rotation = 0
+  ): THREE.Mesh | undefined {
+    if (!this.stampTexture) {
+      return;
+    }
+
+    this.updateContainerRect();
+    const rect = this.containerRect;
+    const localLeft = left - rect.left;
+    const localTop = top - rect.top;
+    const rectWidth = Math.max(rect.width, 1);
+    const rectHeight = Math.max(rect.height, 1);
+    const fov = THREE.MathUtils.degToRad(this.camera.fov);
+    const distance = Math.abs(this.camera.position.z);
+    const visibleHeight = 2 * Math.tan(fov / 2) * distance;
+    const visibleWidth = visibleHeight * this.camera.aspect;
+
+    const worldWidth = (width / rectWidth) * visibleWidth;
+    const worldHeight = (height / rectHeight) * visibleHeight;
+
+    const centerX = localLeft + width / 2;
+    const centerY = localTop + height / 2;
+    const worldX = (centerX / rectWidth - 0.5) * visibleWidth;
+    const worldY = -((centerY / rectHeight - 0.5) * visibleHeight);
+
+    const stampMaterial = new THREE.MeshBasicMaterial({
+      map: this.stampTexture,
+      transparent: true,
+    });
+
+    const stampGeometry = new THREE.PlaneGeometry(worldWidth, worldHeight);
+    const stamp = new THREE.Mesh(stampGeometry, stampMaterial);
+    stamp.position.set(worldX, worldY, 0);
+    stamp.rotation.z = rotation;
+
+    this.stamps.push({
+      mesh: stamp,
+      createdAt: this.time,
+      duration: 0.5,
+    });
+
+    this.scene.add(stamp);
+    return stamp;
+  }
+
+  public placeStampAtIntroBounds(rotation = 0): THREE.Mesh | undefined {
+    this.updateContainerRect();
+    const rect = this.containerRect;
+
+    const introWidthPx = this.width <= 768 ? Math.min(420, this.width * 0.8) : Math.min(560, this.width * 0.56);
+    const introHeightPx = introWidthPx / Math.max(this.introAspectRatio, 0.0001);
+    const left = rect.left + (rect.width - introWidthPx) * 0.5;
+    const top = rect.top + (rect.height - introHeightPx) * 0.5;
+
+    return this.placeStampAtScreenBounds(left, top, introWidthPx, introHeightPx, rotation);
+  }
+
   private createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
     const shape = new THREE.Shape();
     const x = -width / 2;
@@ -758,8 +1036,7 @@ export class WatercolorSketch {
 
   public disableInk(): void {
     this.inkEnabled = false;
-    this.isInking = false;
-    this.targetScale = 0;
+    this.stopInking();
   }
 
   public setMapInfluence(value: number): void {
@@ -773,6 +1050,12 @@ export class WatercolorSketch {
       delay,
       ease: 'power2.inOut',
     });
+  }
+
+  public hideIntro(): void {
+    this.introEnded = true;
+    this.introQuad.visible = false;
+    this.introVideo?.pause();
   }
 
   public dispose(): void {
@@ -793,6 +1076,10 @@ export class WatercolorSketch {
     }
 
     window.removeEventListener('mousemove', this.handleMouseMove);
+    this.renderer.domElement.removeEventListener('touchstart', this.handleTouchStart);
+    this.renderer.domElement.removeEventListener('touchmove', this.handleTouchMove);
+    this.renderer.domElement.removeEventListener('touchend', this.handleTouchEnd);
+    this.renderer.domElement.removeEventListener('touchcancel', this.handleTouchEnd);
     window.removeEventListener('resize', this.scheduleResize);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.resizeObserver?.disconnect();
@@ -805,6 +1092,14 @@ export class WatercolorSketch {
     this.stampTexture?.dispose();
     this.repelMapTexture?.dispose();
     this.paperTexture?.dispose();
+    this.introVideoTexture?.dispose();
+    this.introVideoTexture = null;
+    if (this.introVideo) {
+      this.introVideo.pause();
+      this.introVideo.removeAttribute('src');
+      this.introVideo.load();
+      this.introVideo = null;
+    }
 
     this.sourceTarget.dispose();
     this.readTarget.dispose();
@@ -845,6 +1140,8 @@ export class WatercolorSketch {
 
     this.finalQuad.geometry.dispose();
     this.finalQuadMaterial.dispose();
+    this.introQuad.geometry.dispose();
+    this.introMaterial.dispose();
     this.paperQuad.geometry.dispose();
     this.paperQuadMaterial.dispose();
 
@@ -855,12 +1152,15 @@ export class WatercolorSketch {
     return {
       placeStamp: this.placeStamp.bind(this),
       placeStampAtScreen: this.placeStampAtScreen.bind(this),
+      placeStampAtIntroBounds: this.placeStampAtIntroBounds.bind(this),
+      placeStampAtScreenBounds: this.placeStampAtScreenBounds.bind(this),
       placeRectAtScreenBounds: this.placeRectAtScreenBounds.bind(this),
       removeRect: this.removeRect.bind(this),
       enableInk: this.enableInk.bind(this),
       disableInk: this.disableInk.bind(this),
       setMapInfluence: this.setMapInfluence.bind(this),
       animateMapInfluence: this.animateMapInfluence.bind(this),
+      hideIntro: this.hideIntro.bind(this),
       resize: this.resize.bind(this),
       dispose: this.dispose.bind(this),
     };
