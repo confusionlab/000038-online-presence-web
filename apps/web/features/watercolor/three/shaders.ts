@@ -272,7 +272,11 @@ void main() {
 export const finalCompositeShader = `
 uniform sampler2D tScene;
 uniform sampler2D tPaper;
+uniform sampler2D tIntro;
 uniform float paperStrength;
+uniform float introStrength;
+uniform float introAspectRatio;
+uniform float introReady;
 uniform vec4 resolution;
 varying vec2 vUv;
 
@@ -293,6 +297,38 @@ void main() {
   vec2 paperUv = vUv * vec2(resolution.x / 680.0, resolution.y / 680.0);
   vec3 paperColor = texture2D(tPaper, paperUv).rgb;
   vec3 composed = blendDarken(sceneColor, paperColor, paperStrength);
+
+  if (introReady > 0.5 && introStrength > 0.001) {
+    float screenAspect = resolution.x / resolution.y;
+    vec2 introUv = vec2(0.0);
+    float inside = 1.0;
+
+    if (screenAspect > introAspectRatio) {
+      float usedWidth = introAspectRatio / screenAspect;
+      float xOffset = (1.0 - usedWidth) * 0.5;
+      float x = (vUv.x - xOffset) / usedWidth;
+      if (x < 0.0 || x > 1.0) {
+        inside = 0.0;
+      } else {
+        introUv = vec2(x, vUv.y);
+      }
+    } else {
+      float usedHeight = screenAspect / introAspectRatio;
+      float yOffset = (1.0 - usedHeight) * 0.5;
+      float y = (vUv.y - yOffset) / usedHeight;
+      if (y < 0.0 || y > 1.0) {
+        inside = 0.0;
+      } else {
+        introUv = vec2(vUv.x, y);
+      }
+    }
+
+    if (inside > 0.5) {
+      vec3 introColor = texture2D(tIntro, introUv).rgb;
+      composed = blendDarken(composed, introColor, introStrength);
+    }
+  }
+
   gl_FragColor = vec4(composed, 1.0);
 }
 `;

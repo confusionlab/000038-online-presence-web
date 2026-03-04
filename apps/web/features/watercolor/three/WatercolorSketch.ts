@@ -25,6 +25,8 @@ export interface WatercolorSketchOptions {
   mapUrl?: string;
   paperUrl?: string;
   paperStrength?: number;
+  introVideoUrl?: string;
+  onIntroEnded?: () => void;
   inkEnabled?: boolean;
 }
 
@@ -119,6 +121,11 @@ export class WatercolorSketch {
   private mapInfluence = 0.0;
   private repelMapTexture: THREE.Texture | null = null;
   private paperTexture: THREE.Texture | null = null;
+  private introVideo: HTMLVideoElement | null = null;
+  private introVideoTexture: THREE.VideoTexture | null = null;
+  private introEnded = false;
+  private introEndedNotified = false;
+  private onIntroEnded: (() => void) | undefined;
   private readonly paperStrength: number;
 
   constructor(options: WatercolorSketchOptions) {
@@ -136,6 +143,7 @@ export class WatercolorSketch {
     this.renderWidth = Math.max(1, Math.round(this.width * this.renderScale));
     this.renderHeight = Math.max(1, Math.round(this.height * this.renderScale));
     this.paperStrength = options.paperStrength ?? 1.0;
+    this.onIntroEnded = options.onIntroEnded;
 
     this.inkEnabled = options.inkEnabled ?? true;
 
@@ -192,7 +200,11 @@ export class WatercolorSketch {
       uniforms: {
         tScene: { value: this.readTarget.texture },
         tPaper: { value: null },
+        tIntro: { value: null },
         paperStrength: { value: this.paperStrength },
+        introStrength: { value: 1.0 },
+        introAspectRatio: { value: 1.0 },
+        introReady: { value: 0.0 },
         resolution: { value: new THREE.Vector4(this.renderWidth, this.renderHeight, 1, 1) },
       },
       precision: 'mediump',
@@ -223,6 +235,7 @@ export class WatercolorSketch {
     }
 
     this.loadPaperTexture(options.paperUrl ?? '/images/ui/paper-texture-seamless.jpeg');
+    this.loadIntroVideo(options.introVideoUrl ?? '/watercolor/intro.mp4');
 
     window.addEventListener('mousemove', this.handleMouseMove, { passive: true });
     this.renderer.domElement.addEventListener('touchstart', this.handleTouchStart, { passive: false });
@@ -261,6 +274,7 @@ export class WatercolorSketch {
     }
 
     this.lastSimNow = 0;
+    this.tryStartIntroPlayback();
     if (this.rafId === null) {
       this.rafId = requestAnimationFrame(this.render);
     }
@@ -324,6 +338,7 @@ export class WatercolorSketch {
     this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
     this.paperTexture = this.createNeutralPaperTexture();
     this.finalQuadMaterial.uniforms.tPaper.value = this.paperTexture;
+    this.finalQuadMaterial.uniforms.tIntro.value = this.createNeutralPaperTexture();
   }
 
   private createNeutralRepelMap(): THREE.DataTexture {
@@ -385,6 +400,73 @@ export class WatercolorSketch {
       this.paperTexture.wrapT = THREE.RepeatWrapping;
       this.finalQuadMaterial.uniforms.tPaper.value = this.paperTexture;
     });
+  }
+
+  private handleIntroEnded = (): void => {
+    if (this.introEnded) {
+      return;
+    }
+
+    this.introEnded = true;
+
+    if (!this.introEndedNotified) {
+      this.introEndedNotified = true;
+      this.onIntroEnded?.();
+    }
+  };
+
+  private tryStartIntroPlayback = (): void => {
+    if (!this.introVideo || this.introEnded) {
+      return;
+    }
+
+    const playPromise = this.introVideo.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Browser policy may block autoplay until user interaction.
+      });
+    }
+  };
+
+  private loadIntroVideo(url: string): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const video = document.createElement('video');
+    video.src = url;
+    video.preload = 'auto';
+    video.loop = false;
+    video.muted = true;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+    video.setAttribute('playsinline', 'true');
+    video.setAttribute('webkit-playsinline', 'true');
+
+    video.addEventListener('loadedmetadata', () => {
+      const width = video.videoWidth || 1;
+      const height = video.videoHeight || 1;
+      this.finalQuadMaterial.uniforms.introAspectRatio.value = width / height;
+    });
+
+    video.addEventListener('canplay', () => {
+      this.finalQuadMaterial.uniforms.introReady.value = 1.0;
+      this.tryStartIntroPlayback();
+    });
+
+    video.addEventListener('ended', this.handleIntroEnded);
+    video.addEventListener('error', this.handleIntroEnded);
+    video.addEventListener('abort', this.handleIntroEnded);
+
+    this.introVideo = video;
+    this.introVideoTexture = new THREE.VideoTexture(video);
+    this.introVideoTexture.minFilter = THREE.LinearFilter;
+    this.introVideoTexture.magFilter = THREE.LinearFilter;
+    this.introVideoTexture.generateMipmaps = false;
+    this.finalQuadMaterial.uniforms.tIntro.value = this.introVideoTexture;
+
+    video.load();
+    this.tryStartIntroPlayback();
   }
 
   private updatePointerFromClient(clientX: number, clientY: number, forceInk: boolean): void {
@@ -465,6 +547,7 @@ export class WatercolorSketch {
   }
 
   private handleMouseMove = (e: MouseEvent): void => {
+    this.tryStartIntroPlayback();
     this.updatePointerFromClient(e.clientX, e.clientY, false);
   };
 
@@ -476,6 +559,7 @@ export class WatercolorSketch {
       event.preventDefault();
     }
 
+    this.tryStartIntroPlayback();
     this.updatePointerFromClient(touch.clientX, touch.clientY, true);
   };
 
@@ -589,6 +673,13 @@ export class WatercolorSketch {
     this.lastSimNow = now;
     this.time += dt * this.simulationSpeed;
     this.brushMaterial.uniforms.time.value = this.time;
+
+    if (this.introVideo && !this.introEnded) {
+      const duration = this.introVideo.duration;
+      if (Number.isFinite(duration) && duration > 0 && this.introVideo.currentTime >= duration - 0.02) {
+        this.handleIntroEnded();
+      }
+    }
 
     this.currentScale += (this.targetScale - this.currentScale) * this.scaleSpeed;
     if (this.currentScale < 0.001) {
@@ -840,6 +931,14 @@ export class WatercolorSketch {
     this.stampTexture?.dispose();
     this.repelMapTexture?.dispose();
     this.paperTexture?.dispose();
+    this.introVideoTexture?.dispose();
+    this.introVideoTexture = null;
+    if (this.introVideo) {
+      this.introVideo.pause();
+      this.introVideo.removeAttribute('src');
+      this.introVideo.load();
+      this.introVideo = null;
+    }
 
     this.sourceTarget.dispose();
     this.readTarget.dispose();

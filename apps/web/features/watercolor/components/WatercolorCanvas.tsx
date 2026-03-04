@@ -7,8 +7,10 @@ export interface WatercolorCanvasProps {
   stampUrl?: string;
   mapUrl?: string;
   paperUrl?: string;
+  introVideoUrl?: string;
   inkEnabled?: boolean;
   onReady?: (api: WatercolorSketchApi) => void;
+  onIntroEnded?: () => void;
   onError?: (error: unknown) => void;
 }
 
@@ -27,8 +29,10 @@ export function WatercolorCanvas({
   stampUrl,
   mapUrl,
   paperUrl,
+  introVideoUrl,
   inkEnabled,
   onReady,
+  onIntroEnded,
   onError,
 }: WatercolorCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -48,7 +52,9 @@ export function WatercolorCanvas({
         stampUrl,
         mapUrl,
         paperUrl,
+        introVideoUrl,
         inkEnabled,
+        onIntroEnded,
       });
     } catch (error) {
       onError?.(error);
@@ -66,8 +72,10 @@ export function WatercolorCanvas({
     stampUrl,
     mapUrl,
     paperUrl,
+    introVideoUrl,
     inkEnabled,
     onReady,
+    onIntroEnded,
     onError,
   ]);
 

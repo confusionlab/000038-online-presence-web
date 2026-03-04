@@ -45,7 +45,6 @@ export function WatercolorHome() {
   const headerRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
-  const introVideoRef = useRef<HTMLVideoElement | null>(null);
   const didBootInkRef = useRef(false);
   const hoverStampsRef = useRef<Map<number, Mesh>>(new Map());
 
@@ -192,51 +191,25 @@ export function WatercolorHome() {
     setSketchApi(api);
   }, []);
 
+  const handleIntroEnded = useCallback(() => {
+    setVideoFinished(true);
+  }, []);
+
   const handleSketchError = useCallback((error: unknown) => {
     if (process.env.NODE_ENV !== 'production') {
       console.warn('Watercolor canvas unavailable; continuing without WebGL effects.', error);
     }
     setSketchApi(null);
-  }, []);
-
-  const tryPlayIntroVideo = useCallback(() => {
-    const introVideo = introVideoRef.current;
-    if (!introVideo || activated) {
-      return;
-    }
-
-    const playPromise = introVideo.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // Autoplay can be blocked by browser policy; user tap still activates.
-      });
-    }
-  }, [activated]);
-
-  useEffect(() => {
-    if (activated) return;
-
-    tryPlayIntroVideo();
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        tryPlayIntroVideo();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [activated, tryPlayIntroVideo]);
-
-  const handleActivate = useCallback(() => {
-    if (activated) return;
-
     setVideoFinished(true);
     setActivated(true);
     setShowClickHint(false);
-  }, [activated]);
+  }, []);
+
+  const handleActivate = useCallback(() => {
+    if (activated || !videoFinished) return;
+    setActivated(true);
+    setShowClickHint(false);
+  }, [activated, videoFinished]);
 
   const handleMenuEnter = useCallback(
     (itemIndex: number, event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -283,19 +256,22 @@ export function WatercolorHome() {
     [router]
   );
 
-  const showDomPaperFallback = !sketchApi;
+  const showDomPaperFallback = !sketchApi && !activated;
 
   return (
     <main
-      className={`relative min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+      className={`relative isolate min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+      onClick={handleActivate}
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
           stampUrl="/watercolor/stamp.png"
           mapUrl="/watercolor/map.png"
           paperUrl="/images/ui/paper-texture-seamless.jpeg"
+          introVideoUrl="/watercolor/intro.mp4"
           inkEnabled={false}
           onReady={handleSketchReady}
+          onIntroEnded={handleIntroEnded}
           onError={handleSketchError}
         />
       </div>
@@ -307,35 +283,13 @@ export function WatercolorHome() {
         aria-hidden="true"
       />
 
-      {!activated && (
-        <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
-          <video
-            ref={introVideoRef}
-            className={`block h-auto w-[min(560px,56vw)] select-none object-contain [backface-visibility:hidden] [transform:translateZ(0)] ${
-              isCoarsePointer ? 'mix-blend-normal' : 'mix-blend-multiply'
-            } max-[768px]:w-[min(420px,80vw)]`}
-            src="/watercolor/intro.mp4"
-            muted
-            playsInline
-            autoPlay
-            preload="auto"
-            onLoadedData={tryPlayIntroVideo}
-            onCanPlay={tryPlayIntroVideo}
-            onEnded={() => setVideoFinished(true)}
-            onError={() => setVideoFinished(true)}
-            onAbort={() => setVideoFinished(true)}
-            onClick={handleActivate}
-            aria-label={videoFinished ? 'Activate homepage experience' : 'Intro video'}
-          />
-          {showClickHint && (
-            <span
-              className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
-              style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
-            >
-              {isCoarsePointer ? 'tap' : 'click'}
-            </span>
-          )}
-        </div>
+      {!activated && showClickHint && (
+        <span
+          className="pointer-events-none absolute top-1/2 left-1/2 z-[220] -translate-x-1/2 -translate-y-1/2 opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a]"
+          style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
+        >
+          {isCoarsePointer ? 'tap' : 'click'}
+        </span>
       )}
 
       <div className="pointer-events-none absolute inset-0 z-[50] flex flex-col items-center justify-end">
