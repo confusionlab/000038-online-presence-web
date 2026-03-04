@@ -267,8 +267,8 @@ export function WatercolorHome() {
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
-          stampUrl="/watercolor/stamp.png"
-          mapUrl="/watercolor/map.png"
+          stampUrl="/watercolor/stamp.jpeg"
+          mapUrl="/watercolor/map.jpeg"
           paperUrl="/images/ui/paper-texture-seamless.jpeg"
           introVideoUrl="/watercolor/intro.mp4"
           inkEnabled={false}
