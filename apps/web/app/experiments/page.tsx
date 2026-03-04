@@ -118,7 +118,7 @@ export default async function ExperimentsPage() {
               <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-0 h-[2px] ui-line-h" />
               <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-[6px] h-[2px] ui-line-h" />
               <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454)] w-[2px] ui-line-v" />
-              <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454+0.5%)] w-[2px] ui-line-v" />
+              <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454+6px)] w-[2px] ui-line-v" />
               <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+var(--table-gap)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.65030675)] w-[2px] ui-line-v" />
 
               <div className="pt-2 [font-family:'TypewriterCustom',monospace] text-[clamp(14px,1.6vw,35px)] leading-[1.15] text-[#141414]">

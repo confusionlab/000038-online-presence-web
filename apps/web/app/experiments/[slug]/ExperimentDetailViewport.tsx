@@ -1426,7 +1426,10 @@ export function ExperimentDetailViewport({
           data-exp-heading
           className="shrink-0 text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
         >
-          <Link href="/experiments#experiments-grid" className="inline-block hover:opacity-70 transition-opacity">
+          <Link
+            href="/experiments#experiments-grid"
+            className="relative inline-block after:pointer-events-none after:absolute after:left-0 after:-bottom-[0.08em] after:h-[1.5px] after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100 focus-visible:after:scale-x-100"
+          >
             Experiments
           </Link>
         </h1>

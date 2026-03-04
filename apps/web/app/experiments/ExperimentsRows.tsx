@@ -88,42 +88,52 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
         setHoveredId(null);
       }}
     >
-      {items.map((experiment) => (
-        <Link
-          key={experiment._id}
-          href={`/experiments/${experiment.slug}`}
-          className="block"
-          onMouseEnter={(event) => {
-            if (hoveredId === null) {
-              const state = motionRef.current;
-              state.targetX = event.clientX;
-              state.targetY = event.clientY + 14;
-              state.currentX = state.targetX;
-              state.currentY = state.targetY;
-              state.lastX = state.targetX;
-              state.lastY = state.targetY;
-              state.rotateZ = 0;
-              state.initialized = true;
-            }
-            setDisplayImageUrl(experiment.imageUrl);
-            setHoveredId(experiment._id);
-          }}
-          onFocus={() => {
-            setDisplayImageUrl(experiment.imageUrl);
-            setHoveredId(experiment._id);
-          }}
-          onBlur={() => {
-            setHoveredId(null);
-          }}
-        >
-          <div className="grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-[var(--table-gap)] px-[var(--table-pad-x)] py-[0.6rem]">
-            <p>{experiment.date}</p>
-            <p className="truncate">{experiment.name}</p>
-            <p className="truncate">{experiment.tag}</p>
-          </div>
-          <div className="mx-[calc(var(--table-pad-x)-25px)] h-[2px] ui-line-h" />
-        </Link>
-      ))}
+      {items.map((experiment) => {
+        const isHovered = hoveredId === experiment._id;
+
+        return (
+          <Link
+            key={experiment._id}
+            href={`/experiments/${experiment.slug}`}
+            className="block"
+            onMouseEnter={(event) => {
+              if (hoveredId === null) {
+                const state = motionRef.current;
+                state.targetX = event.clientX;
+                state.targetY = event.clientY + 14;
+                state.currentX = state.targetX;
+                state.currentY = state.targetY;
+                state.lastX = state.targetX;
+                state.lastY = state.targetY;
+                state.rotateZ = 0;
+                state.initialized = true;
+              }
+              setDisplayImageUrl(experiment.imageUrl);
+              setHoveredId(experiment._id);
+            }}
+            onFocus={() => {
+              setDisplayImageUrl(experiment.imageUrl);
+              setHoveredId(experiment._id);
+            }}
+            onBlur={() => {
+              setHoveredId(null);
+            }}
+          >
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454)] w-[7px] bg-black ${isHovered ? 'opacity-100' : 'opacity-0'}`}
+              />
+              <div className="relative z-10 grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-[var(--table-gap)] px-[var(--table-pad-x)] py-[0.6rem]">
+                <p>{experiment.date}</p>
+                <p className="truncate">{experiment.name}</p>
+                <p className="truncate">{experiment.tag}</p>
+              </div>
+            </div>
+            <div className="mx-[calc(var(--table-pad-x)-25px)] h-[2px] ui-line-h" />
+          </Link>
+        );
+      })}
 
       <div
         ref={previewRef}
