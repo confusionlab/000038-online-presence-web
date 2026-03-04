@@ -22,6 +22,10 @@ const EXPERIMENTS_QUERY = `*[
   date,
   tags,
   tag,
+  "imageUrl": select(
+    image.asset->mimeType match "image/*" => image.asset->url,
+    null
+  ),
   attempt,
   lessons,
   lesson
@@ -66,6 +70,7 @@ type RawExperiment = {
   date?: string | null;
   tags?: string[] | null;
   tag?: string | null;
+  imageUrl?: string | null;
   attempt?: string | null;
   lessons?: string | null;
   lesson?: string | null;
@@ -77,6 +82,7 @@ type ExperimentListItem = {
   name: string;
   date: string;
   tag: string;
+  imageUrl: string | null;
   attempt: string;
   lessons: string;
 };
@@ -114,12 +120,27 @@ const formatDate = (dateValue: string) => {
   return `${year.slice(-2)}.${month}.${day}`;
 };
 
+const optimizeSanityAssetImageUrl = (rawUrl?: string | null) => {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.set('auto', 'format');
+    parsed.searchParams.set('fit', 'max');
+    parsed.searchParams.set('w', '64');
+    parsed.searchParams.set('q', '10');
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+};
+
 const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailPanelItem => ({
   slug: item.slug,
   name: item.name,
   no: String(index + 1).padStart(5, '0'),
   date: formatDate(item.date),
   tag: item.tag,
+  imageUrl: item.imageUrl,
   attempt: item.attempt,
   lessons: item.lessons,
 });
@@ -151,6 +172,7 @@ export default async function ExperimentPage({
         name: nextName,
         date: nextDate,
         tag: normalizeTags(experiment.tags, experiment.tag),
+        imageUrl: optimizeSanityAssetImageUrl(experiment.imageUrl?.trim()),
         attempt: cleanText(experiment.attempt, '-'),
         lessons: cleanText(experiment.lessons ?? experiment.lesson, '-'),
       },

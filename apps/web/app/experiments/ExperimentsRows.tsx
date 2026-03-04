@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
+import { preloadImageUrls } from '@/lib/imagePreloadCache';
+
 type ExperimentListItem = {
   _id: string;
   slug: string;
@@ -34,21 +36,7 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
   });
 
   useEffect(() => {
-    const preloaders = items
-      .map((item) => item.imageUrl)
-      .filter((url): url is string => typeof url === 'string' && url.length > 0)
-      .map((url) => {
-        const img = new window.Image();
-        img.decoding = 'async';
-        img.src = url;
-        return img;
-      });
-
-    return () => {
-      for (const img of preloaders) {
-        img.src = '';
-      }
-    };
+    preloadImageUrls(items.map((item) => item.imageUrl));
   }, [items]);
 
   useEffect(() => {

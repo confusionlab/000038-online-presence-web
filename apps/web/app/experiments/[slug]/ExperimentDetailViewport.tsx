@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
 import gsap from 'gsap';
 import { usePathname, useRouter } from 'next/navigation';
@@ -9,6 +10,7 @@ import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
 import { AnimatedArrow } from '@/components/animations/AnimatedArrow';
 import { appendLineDraw, getLineDrawTargets, primeLineDraw } from '@/components/animations/lineDraw';
 import { ROUTE_MEMORY_KEYS, type ExperimentNavDirection } from '@/components/navigation/routeMemoryKeys';
+import { preloadImageUrls } from '@/lib/imagePreloadCache';
 
 type ExperimentDetailPanelItem = {
   slug: string;
@@ -16,6 +18,7 @@ type ExperimentDetailPanelItem = {
   no: string;
   date: string;
   tag: string;
+  imageUrl: string | null;
   attempt: string;
   lessons: string;
 };
@@ -33,6 +36,7 @@ type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
 type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
 type DividerLayout = 'current' | 'next' | 'prev';
 type TextField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'lessons';
+type PosterHoverKey = 'prev' | 'current' | 'next';
 type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
   nameElements: HTMLElement[];
@@ -55,6 +59,7 @@ const PANEL_COLUMN_PERCENT = 40;
 const SIDE_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const CENTER_COLUMN_PERCENT = PANEL_COLUMN_PERCENT;
 const PANEL_COLUMN_WIDTH_RATIO = PANEL_COLUMN_PERCENT / 100;
+const SIDE_HOVER_ZONE_RATIO = (1 - PANEL_COLUMN_WIDTH_RATIO) / 2;
 const DIVIDER_LEFT_OFFSET_PX = 1.25;
 const NAME_ROW_SIDE_WIDTH_RATIO_WIDE = 0.82;
 const NAME_ROW_SIDE_WIDTH_RATIO_NARROW = 0.68;
@@ -446,6 +451,17 @@ export function ExperimentDetailViewport({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const slideTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const posterPreviewRef = useRef<HTMLDivElement | null>(null);
+  const posterMotionRef = useRef({
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    lastX: 0,
+    lastY: 0,
+    rotateZ: 0,
+    initialized: false,
+  });
   const dividerRefs = useRef<Record<DividerKey, HTMLSpanElement | null>>({
     previous2Prev: null,
     prevCurrent: null,
@@ -464,7 +480,62 @@ export function ExperimentDetailViewport({
   const [hoveredNavDirection, setHoveredNavDirection] = useState<ExperimentNavDirection | null>(
     () => readPersistedHoverDirection()
   );
+  const [hoveredPosterKey, setHoveredPosterKey] = useState<PosterHoverKey | null>(null);
+  const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(null);
   const navigationLockRef = useRef(false);
+
+  const getPosterUrlForKey = (key: PosterHoverKey | null) => {
+    if (key === 'prev') return prev.imageUrl;
+    if (key === 'current') return current.imageUrl;
+    if (key === 'next') return next.imageUrl;
+    return null;
+  };
+
+  const updatePosterPreview = (key: PosterHoverKey | null, clientX?: number, clientY?: number) => {
+    const imageUrl = getPosterUrlForKey(key);
+    if (!key || !imageUrl) {
+      setHoveredPosterKey(null);
+      return;
+    }
+
+    if (typeof clientX === 'number' && typeof clientY === 'number') {
+      const state = posterMotionRef.current;
+      state.targetX = clientX;
+      state.targetY = clientY + 14;
+
+      if (hoveredPosterKey === null) {
+        state.currentX = state.targetX;
+        state.currentY = state.targetY;
+        state.lastX = state.targetX;
+        state.lastY = state.targetY;
+        state.rotateZ = 0;
+        state.initialized = true;
+      } else if (!state.initialized) {
+        state.currentX = state.targetX;
+        state.currentY = state.targetY;
+        state.lastX = state.targetX;
+        state.lastY = state.targetY;
+        state.initialized = true;
+      }
+    }
+
+    setDisplayPosterUrl(imageUrl);
+    setHoveredPosterKey(key);
+  };
+
+  const resolvePosterHoverKey = (clientX: number) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return null;
+
+    const rect = viewport.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+
+    const relativeX = (clientX - rect.left) / rect.width;
+    if (relativeX < 0 || relativeX > 1) return null;
+    if (relativeX < SIDE_HOVER_ZONE_RATIO) return 'prev';
+    if (relativeX > 1 - SIDE_HOVER_ZONE_RATIO) return 'next';
+    return 'current';
+  };
   const setPersistentHoveredNavDirection = (
     value:
       | ExperimentNavDirection
@@ -560,6 +631,16 @@ export function ExperimentDetailViewport({
     });
   }, [next.slug, next2.slug, prev.slug, previous2.slug, router]);
 
+  useEffect(() => {
+    preloadImageUrls([
+      previous2.imageUrl,
+      prev.imageUrl,
+      current.imageUrl,
+      next.imageUrl,
+      next2.imageUrl,
+    ]);
+  }, [current.imageUrl, next.imageUrl, next2.imageUrl, prev.imageUrl, previous2.imageUrl]);
+
   useEffect(
     () => () => {
       introTimelineRef.current?.kill();
@@ -578,6 +659,36 @@ export function ExperimentDetailViewport({
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
     };
+  }, []);
+
+  useEffect(() => {
+    let frameId = 0;
+
+    const animate = () => {
+      const state = posterMotionRef.current;
+      const follow = 0.17;
+      const rotationLerp = 0.2;
+      const maxRotation = 4;
+
+      state.currentX += (state.targetX - state.currentX) * follow;
+      state.currentY += (state.targetY - state.currentY) * follow;
+
+      const deltaX = state.currentX - state.lastX;
+      state.lastX = state.currentX;
+      state.lastY = state.currentY;
+
+      const targetRotateZ = Math.max(-maxRotation, Math.min(maxRotation, deltaX * 0.9));
+      state.rotateZ += (targetRotateZ - state.rotateZ) * rotationLerp;
+
+      if (posterPreviewRef.current) {
+        posterPreviewRef.current.style.transform = `translate3d(${state.currentX}px, ${state.currentY}px, 0) rotate(${state.rotateZ}deg)`;
+      }
+
+      frameId = window.requestAnimationFrame(animate);
+    };
+
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
   }, []);
 
   useEffect(() => {
@@ -1079,15 +1190,26 @@ export function ExperimentDetailViewport({
             data-line-anchor="start"
             aria-hidden="true"
           />
-          <div ref={viewportRef} className="relative min-h-0 flex-1 cursor-pointer overflow-hidden pt-[6px]">
+          <div
+            ref={viewportRef}
+            className="relative min-h-0 flex-1 cursor-pointer overflow-hidden pt-[6px]"
+            onMouseMove={(event) => {
+              lastPointerPositionRef.current = { x: event.clientX, y: event.clientY };
+              updatePosterPreview(resolvePosterHoverKey(event.clientX), event.clientX, event.clientY);
+            }}
+            onMouseLeave={() => {
+              setHoveredPosterKey(null);
+            }}
+          >
             <button
               ref={prevHoverZoneRef}
               type="button"
               className="absolute inset-y-0 left-0 z-50 cursor-pointer border-0 bg-transparent p-0"
               style={{ width: `${(100 - PANEL_COLUMN_PERCENT) / 2}%` }}
               aria-label="Go to previous experiment"
-              onMouseEnter={() => {
+              onMouseEnter={(event) => {
                 setPersistentHoveredNavDirection('prev');
+                updatePosterPreview('prev', event.clientX, event.clientY);
               }}
               onMouseLeave={() => {
                 setPersistentHoveredNavDirection((currentDirection) =>
@@ -1096,12 +1218,14 @@ export function ExperimentDetailViewport({
               }}
               onFocus={() => {
                 setPersistentHoveredNavDirection('prev');
+                updatePosterPreview('prev');
               }}
               onBlur={() => {
                 if (navigationLockRef.current) return;
                 setPersistentHoveredNavDirection((currentDirection) =>
                   currentDirection === 'prev' ? null : currentDirection
                 );
+                setHoveredPosterKey((currentKey) => (currentKey === 'prev' ? null : currentKey));
               }}
               onClick={() => handleNavigate('prev', prev.slug)}
             />
@@ -1111,8 +1235,9 @@ export function ExperimentDetailViewport({
               className="absolute inset-y-0 right-0 z-50 cursor-pointer border-0 bg-transparent p-0"
               style={{ width: `${(100 - PANEL_COLUMN_PERCENT) / 2}%` }}
               aria-label="Go to next experiment"
-              onMouseEnter={() => {
+              onMouseEnter={(event) => {
                 setPersistentHoveredNavDirection('next');
+                updatePosterPreview('next', event.clientX, event.clientY);
               }}
               onMouseLeave={() => {
                 setPersistentHoveredNavDirection((currentDirection) =>
@@ -1121,12 +1246,14 @@ export function ExperimentDetailViewport({
               }}
               onFocus={() => {
                 setPersistentHoveredNavDirection('next');
+                updatePosterPreview('next');
               }}
               onBlur={() => {
                 if (navigationLockRef.current) return;
                 setPersistentHoveredNavDirection((currentDirection) =>
                   currentDirection === 'next' ? null : currentDirection
                 );
+                setHoveredPosterKey((currentKey) => (currentKey === 'next' ? null : currentKey));
               }}
               onClick={() => handleNavigate('next', next.slug)}
             />
@@ -1267,6 +1394,27 @@ export function ExperimentDetailViewport({
           </div>
         </div>
       </section>
+      <div
+        ref={posterPreviewRef}
+        className={`pointer-events-none fixed left-0 top-0 z-[70] ${hoveredPosterKey && displayPosterUrl ? 'opacity-100' : 'opacity-0'}`}
+        style={{
+          transition: 'opacity 220ms ease',
+          transformOrigin: '16% 16%',
+          willChange: 'transform',
+        }}
+      >
+        {displayPosterUrl && (
+          <div className="relative h-[200px] w-[140px] overflow-visible rounded-[1px]">
+            <div className="pointer-events-none absolute inset-[10px] z-0 rounded-[2px] shadow-[0_10px_22px_rgba(0,0,0,0.34)]" />
+            <img
+              src={displayPosterUrl}
+              alt=""
+              aria-hidden="true"
+              className="relative z-10 h-full w-full object-cover"
+            />
+          </div>
+        )}
+      </div>
       {bodyContent ? (
         <div ref={bodyRef} className="mx-auto w-full max-w-7xl pt-[7.5rem]">
           {bodyContent}
