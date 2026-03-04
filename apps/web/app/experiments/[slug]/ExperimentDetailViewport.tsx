@@ -17,7 +17,6 @@ type ExperimentDetailPanelItem = {
   date: string;
   tag: string;
   attempt: string;
-  challenges: string;
   lessons: string;
 };
 
@@ -33,7 +32,7 @@ type ExperimentDetailViewportProps = {
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
 type DividerKey = 'previous2Prev' | 'prevCurrent' | 'currentNext' | 'nextNext2';
 type DividerLayout = 'current' | 'next' | 'prev';
-type TextField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'challenges' | 'lessons';
+type TextField = 'name' | 'tags' | 'number' | 'date' | 'attempt' | 'lessons';
 type NameTagLabels = Record<PanelKey, string>;
 type PanelTargets = {
   nameElements: HTMLElement[];
@@ -406,20 +405,10 @@ function ExperimentColumn({
           />
         </ApothecarySlot>
 
-        <ApothecarySlot direction="row" className="min-h-[116px]">
-          <ApothecaryTaggedText
-            size="compact"
-            tag={<TextContent value="CHALLENGES" field="challenges" kind="tag" />}
-            body={<TextContent value={toDisplayText(item.challenges)} field="challenges" />}
-            className="h-full w-full pt-5"
-            tagClassName="exp-tag"
-          />
-        </ApothecarySlot>
-
         <ApothecarySlot direction="row" className="min-h-[116px] flex-1">
           <ApothecaryTaggedText
             size="compact"
-            tag={<TextContent value="LESSONS" field="lessons" kind="tag" />}
+            tag={<TextContent value="DISCOVERY" field="lessons" kind="tag" />}
             body={<TextContent value={toDisplayText(item.lessons)} field="lessons" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
