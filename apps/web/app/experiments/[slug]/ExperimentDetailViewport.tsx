@@ -318,13 +318,18 @@ function ExperimentColumn({
   onClick?: () => void;
 }) {
   const shouldAnchorNameToRight = panelKey === 'prev' || panelKey === 'previous2';
+  const isCurrentPanel = panelKey === 'current';
+  const shouldShowPointerCursor = interactive || panelKey === 'prev' || panelKey === 'next';
+  const isSidePanel = panelKey !== 'current';
 
   return (
     <div
       data-exp-panel={panelKey}
       data-exp-panel-mode={panelKey === 'current' ? 'center' : 'side'}
       data-exp-name-align={shouldAnchorNameToRight ? 'right' : 'left'}
-      className={`group relative h-full w-full ${interactive ? 'cursor-pointer' : ''}`}
+      className={`group relative h-full w-full ${
+        shouldShowPointerCursor ? 'cursor-pointer' : ''
+      } ${isSidePanel ? 'pointer-events-none' : ''} ${isCurrentPanel ? 'cursor-default' : ''}`}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       onClick={() => {
@@ -1064,11 +1069,11 @@ export function ExperimentDetailViewport({
             data-line-anchor="start"
             aria-hidden="true"
           />
-          <div ref={viewportRef} className="relative min-h-0 flex-1 overflow-hidden pt-[6px]">
+          <div ref={viewportRef} className="relative min-h-0 flex-1 cursor-pointer overflow-hidden pt-[6px]">
             <button
               ref={prevHoverZoneRef}
               type="button"
-              className="absolute inset-y-0 left-0 z-30 cursor-pointer border-0 bg-transparent p-0"
+              className="absolute inset-y-0 left-0 z-50 cursor-pointer border-0 bg-transparent p-0"
               style={{ width: `${(100 - PANEL_COLUMN_PERCENT) / 2}%` }}
               aria-label="Go to previous experiment"
               onMouseEnter={() => {
@@ -1093,7 +1098,7 @@ export function ExperimentDetailViewport({
             <button
               ref={nextHoverZoneRef}
               type="button"
-              className="absolute inset-y-0 right-0 z-30 cursor-pointer border-0 bg-transparent p-0"
+              className="absolute inset-y-0 right-0 z-50 cursor-pointer border-0 bg-transparent p-0"
               style={{ width: `${(100 - PANEL_COLUMN_PERCENT) / 2}%` }}
               aria-label="Go to next experiment"
               onMouseEnter={() => {
