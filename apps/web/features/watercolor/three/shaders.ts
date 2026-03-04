@@ -255,8 +255,11 @@ void main() {
 
   float displayIntensity = inkIntensity;
   if (displayIntensity > 0.55) {
-    float t = (displayIntensity - 0.55) / 0.35;
-    displayIntensity = 0.55 + clamp(t, 0.0, 1.0) * 0.18;
+    // Fast lift out of heavy dark, then smoothly blend back into the dark tip near the top.
+    float t = (displayIntensity - 0.55) / 0.45;
+    float compressed = 0.55 + pow(clamp(t, 0.0, 1.0), 2.0) * 0.30;
+    float tipBlend = smoothstep(0.93, 1.0, displayIntensity);
+    displayIntensity = mix(compressed, displayIntensity, tipBlend);
   }
 
   float grayValue = 1.0 - displayIntensity;
