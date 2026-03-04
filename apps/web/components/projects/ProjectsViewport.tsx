@@ -523,11 +523,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
         </section>
 
         <section className="grid min-h-0 justify-center grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)] gap-x-0 min-[1300px]:grid-cols-[minmax(0,760px)_minmax(320px,400px)] max-[900px]:grid-cols-1 max-[900px]:gap-4">
-          <div className="relative flex h-full min-h-0 w-full max-w-[760px] flex-col overflow-hidden pr-[clamp(0.75rem,1.4vw,1.5rem)]">
+          <div className="relative flex min-h-0 w-full max-w-[760px] self-start flex-col overflow-visible pr-[clamp(0.75rem,1.4vw,1.5rem)]">
             {previewProject ? (
               <>
-                <div ref={previewRootRef} className="min-h-0 w-full flex-1 overflow-hidden">
-                  <ApothecarySlot direction="row" className="h-full w-full min-h-0 overflow-hidden">
+                <div ref={previewRootRef} className="w-full overflow-visible">
+                  <ApothecarySlot direction="row" className="w-full min-h-0 overflow-hidden">
                   <ApothecarySlot
                     direction="col"
                     width="flex"
@@ -553,11 +553,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </div>
                     </ApothecarySlot>
 
-                    <ApothecarySlot direction="row" className="min-h-0 flex-1 overflow-hidden">
+                    <ApothecarySlot direction="row" className="min-h-0 overflow-hidden">
                       <ApothecarySlot direction="col" className="-mr-[2px] min-h-0 overflow-hidden">
                         <div
                           data-project-preview-image
-                          className="relative h-full max-h-[560px] w-auto max-w-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
+                          className="relative h-[clamp(220px,calc(100svh-20rem),560px)] w-auto max-w-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -618,14 +618,14 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                 </div>
                 <span
                   ref={previewBottomLineRef}
-                  className="ui-line-h pointer-events-none mb-[clamp(24px,6vh,72px)] h-[2.5px] w-full shrink-0"
+                  className="ui-line-h pointer-events-none mb-[max(10vh,100px)] h-[2.5px] w-full shrink-0"
                   data-line-draw="horizontal"
                   data-line-anchor="start"
                   aria-hidden="true"
                 />
               </>
             ) : (
-              <div className="min-h-0 w-full flex-1" aria-hidden="true" />
+              <div className="min-h-0 w-full" aria-hidden="true" />
             )}
           </div>
 
