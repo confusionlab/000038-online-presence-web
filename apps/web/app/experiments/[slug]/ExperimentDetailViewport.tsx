@@ -4,6 +4,7 @@
 import gsap from 'gsap';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { ApothecarySlot } from '@/components/ApothecarySlot';
 import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
@@ -485,6 +486,7 @@ export function ExperimentDetailViewport({
   const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(null);
   const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(null);
   const navigationLockRef = useRef(false);
+  const activeNavigationDirectionRef = useRef<ExperimentNavDirection | null>(null);
 
   const resolvePosterHoverKey = useCallback((clientX: number) => {
     const viewport = viewportRef.current;
@@ -500,9 +502,29 @@ export function ExperimentDetailViewport({
     return 'current';
   }, []);
 
+  const resolvePosterImageForKey = useCallback((key: PosterHoverKey | null) => {
+    if (!key) return null;
+
+    const direction = activeNavigationDirectionRef.current;
+    if (direction === 'next') {
+      if (key === 'prev') return current.imageUrl ?? prev.imageUrl;
+      if (key === 'current') return next.imageUrl ?? current.imageUrl;
+      return next2.imageUrl ?? next.imageUrl ?? current.imageUrl;
+    }
+
+    if (direction === 'prev') {
+      if (key === 'prev') return previous2.imageUrl ?? prev.imageUrl ?? current.imageUrl;
+      if (key === 'current') return prev.imageUrl ?? current.imageUrl;
+      return current.imageUrl ?? next.imageUrl;
+    }
+
+    if (key === 'prev') return prev.imageUrl;
+    if (key === 'current') return current.imageUrl;
+    return next.imageUrl;
+  }, [current.imageUrl, next.imageUrl, next2.imageUrl, prev.imageUrl, previous2.imageUrl]);
+
   const updatePosterPreview = useCallback((key: PosterHoverKey | null, clientX?: number, clientY?: number) => {
-    const imageUrl =
-      key === 'prev' ? prev.imageUrl : key === 'current' ? current.imageUrl : key === 'next' ? next.imageUrl : null;
+    const imageUrl = resolvePosterImageForKey(key);
     if (!key || !imageUrl) {
       setHoveredPosterKey(null);
       return;
@@ -531,7 +553,7 @@ export function ExperimentDetailViewport({
 
     setDisplayPosterUrl(imageUrl);
     setHoveredPosterKey(key);
-  }, [current.imageUrl, next.imageUrl, prev.imageUrl]);
+  }, [resolvePosterImageForKey]);
   const setPersistentHoveredNavDirection = (
     value:
       | ExperimentNavDirection
@@ -579,6 +601,7 @@ export function ExperimentDetailViewport({
 
   useLayoutEffect(() => {
     navigationLockRef.current = false;
+    activeNavigationDirectionRef.current = null;
     lastPointerPositionRef.current = lastPointerPositionRef.current ?? lastKnownPointerPosition;
 
     const syncHoverState = () => {
@@ -1009,9 +1032,36 @@ export function ExperimentDetailViewport({
     };
   }, [pathname]);
 
-  const handleNavigate = (direction: ExperimentNavDirection, targetSlug: string) => {
+  const handleNavigate = (
+    direction: ExperimentNavDirection,
+    targetSlug: string,
+    pointerPosition?: { x: number; y: number }
+  ) => {
     if (navigationLockRef.current) return;
     navigationLockRef.current = true;
+    activeNavigationDirectionRef.current = direction;
+    const navPosterKey: PosterHoverKey = direction === 'next' ? 'next' : 'prev';
+    const navPosterUrl = resolvePosterImageForKey(navPosterKey);
+    flushSync(() => {
+      if (navPosterUrl) {
+        setDisplayPosterUrl(navPosterUrl);
+        setHoveredPosterKey(navPosterKey);
+      }
+    });
+    const resolvedPointerPosition = pointerPosition ?? lastPointerPositionRef.current;
+    if (resolvedPointerPosition) {
+      const state = posterMotionRef.current;
+      state.targetX = resolvedPointerPosition.x;
+      state.targetY = resolvedPointerPosition.y + 14;
+      if (hoveredPosterKeyRef.current === null || !state.initialized) {
+        state.currentX = state.targetX;
+        state.currentY = state.targetY;
+        state.lastX = state.targetX;
+        state.lastY = state.targetY;
+        state.rotateZ = 0;
+        state.initialized = true;
+      }
+    }
     setPersistentHoveredNavDirection(direction);
     const track = trackRef.current;
     const viewport = viewportRef.current;
@@ -1222,6 +1272,7 @@ export function ExperimentDetailViewport({
               updatePosterPreview(resolvePosterHoverKey(event.clientX), event.clientX, event.clientY);
             }}
             onMouseLeave={() => {
+              if (navigationLockRef.current) return;
               setHoveredPosterKey(null);
             }}
           >
@@ -1251,7 +1302,12 @@ export function ExperimentDetailViewport({
                 );
                 setHoveredPosterKey((currentKey) => (currentKey === 'prev' ? null : currentKey));
               }}
-              onClick={() => handleNavigate('prev', prev.slug)}
+              onClick={(event) => {
+                const pointerPosition = { x: event.clientX, y: event.clientY };
+                lastPointerPositionRef.current = pointerPosition;
+                lastKnownPointerPosition = pointerPosition;
+                handleNavigate('prev', prev.slug, pointerPosition);
+              }}
             />
             <button
               ref={nextHoverZoneRef}
@@ -1279,7 +1335,12 @@ export function ExperimentDetailViewport({
                 );
                 setHoveredPosterKey((currentKey) => (currentKey === 'next' ? null : currentKey));
               }}
-              onClick={() => handleNavigate('next', next.slug)}
+              onClick={(event) => {
+                const pointerPosition = { x: event.clientX, y: event.clientY };
+                lastPointerPositionRef.current = pointerPosition;
+                lastKnownPointerPosition = pointerPosition;
+                handleNavigate('next', next.slug, pointerPosition);
+              }}
             />
             <AnimatedArrow
               direction="left"
