@@ -9,12 +9,18 @@ type ProjectTitleProps = {
   title: string;
   fusionA?: string | null;
   fusionB?: string | null;
+  onIntroComplete?: () => void;
 };
 
-export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
+export function ProjectTitle({ title, fusionA, fusionB, onIntroComplete }: ProjectTitleProps) {
   const rootRef = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const fusionRef = useRef<HTMLDivElement | null>(null);
+  const onIntroCompleteRef = useRef(onIntroComplete);
+
+  useLayoutEffect(() => {
+    onIntroCompleteRef.current = onIntroComplete;
+  }, [onIntroComplete]);
 
   const fitTitle = useCallback(() => {
     const root = rootRef.current;
@@ -115,6 +121,10 @@ export function ProjectTitle({ title, fusionA, fusionB }: ProjectTitleProps) {
         },
         "arrowHeadStart"
       );
+
+      timeline.eventCallback("onComplete", () => {
+        onIntroCompleteRef.current?.();
+      });
     }, root);
 
     return () => context.revert();

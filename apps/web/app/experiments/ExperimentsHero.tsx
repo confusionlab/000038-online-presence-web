@@ -2,6 +2,8 @@
 
 import { useRive } from '@rive-app/react-canvas';
 
+import { ScrollIndicator } from '@/components/animations/ScrollIndicator';
+
 export function ExperimentsHero() {
   const { RiveComponent } = useRive({
     src: '/images/experiments/experiments-hero.riv',
@@ -16,10 +18,12 @@ export function ExperimentsHero() {
   });
 
   return (
-    <section className="flex h-screen w-screen items-center justify-center px-4">
+    <section className="relative flex h-screen w-screen items-center justify-center px-4">
       <div className="h-[min(72vh,680px)] w-[min(88vw,880px)]">
-        <RiveComponent className="h-full w-full mix-blend-multiply" />
+        <RiveComponent className="h-full w-full pointer-events-none touch-none mix-blend-multiply" />
       </div>
+
+      <ScrollIndicator delay={6} />
     </section>
   );
 }
