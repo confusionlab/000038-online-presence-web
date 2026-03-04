@@ -262,6 +262,25 @@ void main() {
     displayIntensity = mix(compressed, displayIntensity, tipBlend);
   }
 
+  // Display-only dissipation: spread darkness locally so it diffuses rather than visually
+  // retracting toward the newest (darkest) core near the cursor.
+  vec2 px = vec2(1.0 / max(resolution.x, 1.0), 1.0 / max(resolution.y, 1.0));
+  float sR = sceneInkIntensity(vUv + vec2(px.x, 0.0));
+  float sL = sceneInkIntensity(vUv - vec2(px.x, 0.0));
+  float sU = sceneInkIntensity(vUv + vec2(0.0, px.y));
+  float sD = sceneInkIntensity(vUv - vec2(0.0, px.y));
+  float sUR = sceneInkIntensity(vUv + vec2(px.x, px.y));
+  float sUL = sceneInkIntensity(vUv + vec2(-px.x, px.y));
+  float sDR = sceneInkIntensity(vUv + vec2(px.x, -px.y));
+  float sDL = sceneInkIntensity(vUv + vec2(-px.x, -px.y));
+
+  float neighborAvg = (sR + sL + sU + sD + sUR + sUL + sDR + sDL) / 8.0;
+  float neighborMax = max(max(max(sR, sL), max(sU, sD)), max(max(sUR, sUL), max(sDR, sDL)));
+  float dissipativeField = max(neighborAvg * 0.97, neighborMax * 0.90);
+  float dissipateMix =
+    smoothstep(0.10, 0.70, displayIntensity) * (1.0 - smoothstep(0.82, 0.97, displayIntensity)) * 0.55;
+  displayIntensity = mix(displayIntensity, max(displayIntensity, dissipativeField), dissipateMix);
+
   float grayValue = 1.0 - displayIntensity;
   vec3 remapped = vec3(grayValue);
 
