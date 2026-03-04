@@ -30,6 +30,8 @@ type ExperimentDetailViewportProps = {
   next: ExperimentDetailPanelItem;
   next2: ExperimentDetailPanelItem;
   bodyContent?: ReactNode;
+  prevBodyContent?: ReactNode;
+  nextBodyContent?: ReactNode;
 };
 
 type PanelKey = 'previous2' | 'prev' | 'current' | 'next' | 'next2';
@@ -638,6 +640,8 @@ export function ExperimentDetailViewport({
   next,
   next2,
   bodyContent,
+  prevBodyContent,
+  nextBodyContent,
 }: ExperimentDetailViewportProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -645,6 +649,7 @@ export function ExperimentDetailViewport({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  const incomingBodyRef = useRef<HTMLDivElement | null>(null);
   const prevHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const nextHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
@@ -675,6 +680,7 @@ export function ExperimentDetailViewport({
   const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(
     () => lastPosterPreviewSnapshot.displayPosterUrl
   );
+  const [incomingBodyContent, setIncomingBodyContent] = useState<ReactNode | null>(null);
   const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(null);
   const navigationLockRef = useRef(false);
   const activeNavigationDirectionRef = useRef<ExperimentNavDirection | null>(null);
@@ -1016,6 +1022,10 @@ export function ExperimentDetailViewport({
       shouldReduceMotion() ||
       hasCompletedTransition ||
       (fromExperimentRoute && !isReloadNavigation());
+    const shouldShowBodyImmediately =
+      shouldReduceMotion() ||
+      hasCompletedTransition ||
+      (fromExperimentRoute && !isReloadNavigation());
 
     if (skipIntro) {
       let bodyFadeRafId: number | null = null;
@@ -1040,7 +1050,7 @@ export function ExperimentDetailViewport({
         gsap.set(headingTarget, { autoAlpha: 1, y: 0 });
       }
       if (body) {
-        if (shouldReduceMotion()) {
+        if (shouldShowBodyImmediately) {
           gsap.set(body, { autoAlpha: 1 });
         } else {
           gsap.set(body, { autoAlpha: 0 });
@@ -1206,7 +1216,9 @@ export function ExperimentDetailViewport({
     activeNavigationDirectionRef.current = direction;
     const navPosterKey: PosterHoverKey = direction === 'next' ? 'next' : 'prev';
     const navPosterUrl = resolvePosterImageForKey(navPosterKey);
+    const navigationIncomingBodyContent = direction === 'next' ? nextBodyContent : prevBodyContent;
     flushSync(() => {
+      setIncomingBodyContent(navigationIncomingBodyContent ?? null);
       if (navPosterUrl) {
         setDisplayPosterUrl(navPosterUrl);
         setHoveredPosterKey(navPosterKey);
@@ -1224,6 +1236,7 @@ export function ExperimentDetailViewport({
     const track = trackRef.current;
     const viewport = viewportRef.current;
     const body = bodyRef.current;
+    const incomingBody = incomingBodyRef.current;
     if (!track || !viewport) {
       router.push(`/experiments/${targetSlug}`, { scroll: false });
       return;
@@ -1311,6 +1324,18 @@ export function ExperimentDetailViewport({
           ease: 'power2.inOut',
         },
         0
+      );
+    }
+    if (incomingBody) {
+      gsap.set(incomingBody, { autoAlpha: 0 });
+      slideTimelineRef.current.to(
+        incomingBody,
+        {
+          autoAlpha: 1,
+          duration: 0.24,
+          ease: 'power2.out',
+        },
+        0.18
       );
     }
 
@@ -1637,9 +1662,16 @@ export function ExperimentDetailViewport({
           </div>
         </div>
       </section>
-      {bodyContent ? (
-        <div ref={bodyRef} className="mx-auto w-full max-w-7xl pt-[7.5rem]">
-          {bodyContent}
+      {bodyContent || incomingBodyContent ? (
+        <div className="relative mx-auto w-full max-w-7xl pt-[7.5rem]">
+          <div ref={bodyRef}>
+            {bodyContent}
+          </div>
+          {incomingBodyContent ? (
+            <div ref={incomingBodyRef} className="pointer-events-none absolute inset-x-0 top-[7.5rem]">
+              {incomingBodyContent}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </main>

@@ -145,6 +145,27 @@ const toViewModel = (item: ExperimentListItem, index: number): ExperimentDetailP
   lessons: item.lessons,
 });
 
+const fetchExperimentBodyBySlug = async (slug: string) => {
+  const { data } = await sanityFetch({
+    query: EXPERIMENT_BODY_QUERY,
+    params: { slug },
+  });
+  return (data as ExperimentBodyData)?.body;
+};
+
+const renderExperimentBodyContent = (name: string, body: PortableTextBlock[] | undefined) => {
+  if (!Array.isArray(body) || body.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-[clamp(1rem,1.8vw,1.8rem)] px-4 pb-8">
+      <h1 className="mx-auto w-full max-w-[43rem] text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+        {name}
+      </h1>
+      <PortableText value={body} components={portableTextComponents} />
+    </section>
+  );
+};
+
 export default async function ExperimentPage({
   params,
 }: {
@@ -199,11 +220,11 @@ export default async function ExperimentPage({
   const prev = toViewModel(experiments[previousIndex]!, previousIndex);
   const next = toViewModel(experiments[nextIndex]!, nextIndex);
   const next2 = toViewModel(experiments[nextTwoIndex]!, nextTwoIndex);
-  const { data: experimentBodyData } = await sanityFetch({
-    query: EXPERIMENT_BODY_QUERY,
-    params: { slug },
-  });
-  const experimentBody = (experimentBodyData as ExperimentBodyData)?.body;
+  const [experimentBody, prevExperimentBody, nextExperimentBody] = await Promise.all([
+    fetchExperimentBodyBySlug(slug),
+    fetchExperimentBodyBySlug(prev.slug),
+    fetchExperimentBodyBySlug(next.slug),
+  ]);
 
   return (
     <>
@@ -213,16 +234,9 @@ export default async function ExperimentPage({
         current={current}
         next={next}
         next2={next2}
-        bodyContent={
-          Array.isArray(experimentBody) && experimentBody.length > 0 ? (
-            <section className="flex flex-col gap-[clamp(1rem,1.8vw,1.8rem)] px-4 pb-8">
-              <h1 className="mx-auto w-full max-w-[43rem] text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
-                {current.name}
-              </h1>
-              <PortableText value={experimentBody} components={portableTextComponents} />
-            </section>
-          ) : null
-        }
+        bodyContent={renderExperimentBodyContent(current.name, experimentBody)}
+        prevBodyContent={renderExperimentBodyContent(prev.name, prevExperimentBody)}
+        nextBodyContent={renderExperimentBodyContent(next.name, nextExperimentBody)}
       />
       <Footer />
     </>
