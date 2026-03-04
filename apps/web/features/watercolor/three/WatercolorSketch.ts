@@ -538,6 +538,7 @@ export class WatercolorSketch {
 
     this.introVideo = video;
     this.introVideoTexture = new THREE.VideoTexture(video);
+    this.introVideoTexture.colorSpace = THREE.SRGBColorSpace;
     this.introVideoTexture.minFilter = THREE.LinearFilter;
     this.introVideoTexture.magFilter = THREE.LinearFilter;
     this.introVideoTexture.generateMipmaps = false;
