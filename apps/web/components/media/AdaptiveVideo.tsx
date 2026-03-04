@@ -6,6 +6,31 @@ import Hls from "hls.js";
 
 import {muxStreamUrlForPlaybackId} from "./types";
 
+type BrowserConnectionInfo = {
+  downlink?: number;
+  saveData?: boolean;
+};
+
+function getPreferredStartupBandwidthEstimate() {
+  if (typeof navigator === "undefined") return 5_000_000;
+
+  const nav = navigator as Navigator & {
+    connection?: BrowserConnectionInfo;
+    mozConnection?: BrowserConnectionInfo;
+    webkitConnection?: BrowserConnectionInfo;
+  };
+  const connection = nav.connection ?? nav.mozConnection ?? nav.webkitConnection;
+  if (connection?.saveData) return 500_000;
+
+  const downlinkMbps = connection?.downlink;
+  if (typeof downlinkMbps !== "number" || !Number.isFinite(downlinkMbps) || downlinkMbps <= 0) {
+    return 5_000_000;
+  }
+
+  const estimate = downlinkMbps * 1_000_000 * 0.85;
+  return Math.round(Math.min(Math.max(estimate, 2_000_000), 20_000_000));
+}
+
 type AdaptiveVideoProps = {
   playbackId?: string | null;
   mp4Src?: string | null;
@@ -61,9 +86,12 @@ export function AdaptiveVideo({
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
         video.src = hlsUrl;
       } else if (Hls.isSupported()) {
+        const startupBandwidthEstimate = getPreferredStartupBandwidthEstimate();
         hls = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
+          abrEwmaDefaultEstimate: startupBandwidthEstimate,
+          abrEwmaDefaultEstimateMax: Math.max(startupBandwidthEstimate * 2, 10_000_000),
         });
         hls.loadSource(hlsUrl);
         hls.attachMedia(video);
