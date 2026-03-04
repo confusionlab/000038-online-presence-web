@@ -109,7 +109,10 @@ export default async function ExperimentsPage() {
       <main className="bg-[#f6f5ef] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat pb-16">
         <ExperimentsHero />
 
-        <section className="w-full px-[clamp(1rem,2vw,2rem)] pt-[clamp(1.5rem,2.8vw,2.5rem)]">
+        <section
+          id="experiments-grid"
+          className="w-full scroll-mt-24 px-[clamp(1rem,2vw,2rem)] pt-[clamp(1.5rem,2.8vw,2.5rem)]"
+        >
           <div className="mx-auto w-full">
             <div className="relative w-full [--table-gap:clamp(1rem,1.4vw,2rem)] [--table-pad-x:clamp(2rem,3.2vw,4rem)]">
               <div className="pointer-events-none absolute left-[calc(var(--table-pad-x)-25px)] right-[calc(var(--table-pad-x)-25px)] top-0 h-[2px] ui-line-h" />

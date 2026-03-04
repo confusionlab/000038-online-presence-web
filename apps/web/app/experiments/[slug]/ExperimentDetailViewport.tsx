@@ -1,6 +1,7 @@
 'use client';
 
 import gsap from 'gsap';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -1425,7 +1426,9 @@ export function ExperimentDetailViewport({
           data-exp-heading
           className="shrink-0 text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
         >
-          Experiments
+          <Link href="/experiments#experiments-grid" className="inline-block hover:opacity-70 transition-opacity">
+            Experiments
+          </Link>
         </h1>
 
         <div className="relative mt-[24px] flex min-h-0 flex-1 flex-col">
