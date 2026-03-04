@@ -263,6 +263,7 @@ export function WatercolorHome() {
     <main
       className={`relative isolate min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
       onClick={handleActivate}
+      onPointerDown={handleActivate}
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
