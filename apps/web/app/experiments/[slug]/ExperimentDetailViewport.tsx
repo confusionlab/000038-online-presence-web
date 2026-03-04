@@ -74,6 +74,35 @@ const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   next2: 'NEXT',
 };
 let lastKnownPointerPosition: { x: number; y: number } | null = null;
+const lastPosterPreviewSnapshot: {
+  hoveredPosterKey: PosterHoverKey | null;
+  displayPosterUrl: string | null;
+  motion: {
+    targetX: number;
+    targetY: number;
+    currentX: number;
+    currentY: number;
+    lastX: number;
+    lastY: number;
+    rotateZ: number;
+    initialized: boolean;
+  };
+  transform: string;
+} = {
+  hoveredPosterKey: null,
+  displayPosterUrl: null,
+  motion: {
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    lastX: 0,
+    lastY: 0,
+    rotateZ: 0,
+    initialized: false,
+  },
+  transform: 'translate3d(0px, 0px, 0) rotate(0deg)',
+};
 
 const getCenteredTrackX = (viewport: HTMLDivElement) => {
   const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
@@ -454,16 +483,7 @@ export function ExperimentDetailViewport({
   const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const slideTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const posterPreviewRef = useRef<HTMLDivElement | null>(null);
-  const posterMotionRef = useRef({
-    targetX: 0,
-    targetY: 0,
-    currentX: 0,
-    currentY: 0,
-    lastX: 0,
-    lastY: 0,
-    rotateZ: 0,
-    initialized: false,
-  });
+  const posterMotionRef = useRef({...lastPosterPreviewSnapshot.motion});
   const dividerRefs = useRef<Record<DividerKey, HTMLSpanElement | null>>({
     previous2Prev: null,
     prevCurrent: null,
@@ -482,8 +502,13 @@ export function ExperimentDetailViewport({
   const [hoveredNavDirection, setHoveredNavDirection] = useState<ExperimentNavDirection | null>(
     () => readPersistedHoverDirection()
   );
-  const [hoveredPosterKey, setHoveredPosterKey] = useState<PosterHoverKey | null>(null);
-  const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(null);
+  const [hoveredPosterKey, setHoveredPosterKey] = useState<PosterHoverKey | null>(
+    () => lastPosterPreviewSnapshot.hoveredPosterKey
+  );
+  const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(
+    () => lastPosterPreviewSnapshot.displayPosterUrl
+  );
+  const [initialPosterTransform] = useState<string>(() => lastPosterPreviewSnapshot.transform);
   const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(null);
   const navigationLockRef = useRef(false);
   const activeNavigationDirectionRef = useRef<ExperimentNavDirection | null>(null);
@@ -579,6 +604,14 @@ export function ExperimentDetailViewport({
   useEffect(() => {
     hoveredPosterKeyRef.current = hoveredPosterKey;
   }, [hoveredPosterKey]);
+
+  useEffect(() => {
+    lastPosterPreviewSnapshot.hoveredPosterKey = hoveredPosterKey;
+  }, [hoveredPosterKey]);
+
+  useEffect(() => {
+    lastPosterPreviewSnapshot.displayPosterUrl = displayPosterUrl;
+  }, [displayPosterUrl]);
 
   useEffect(() => {
     if (!pathname) return;
@@ -727,8 +760,12 @@ export function ExperimentDetailViewport({
       const targetRotateZ = Math.max(-maxRotation, Math.min(maxRotation, deltaX * 0.9));
       state.rotateZ += (targetRotateZ - state.rotateZ) * rotationLerp;
 
+      const transform = `translate3d(${state.currentX}px, ${state.currentY}px, 0) rotate(${state.rotateZ}deg)`;
+      lastPosterPreviewSnapshot.motion = {...state};
+      lastPosterPreviewSnapshot.transform = transform;
+
       if (posterPreviewRef.current) {
-        posterPreviewRef.current.style.transform = `translate3d(${state.currentX}px, ${state.currentY}px, 0) rotate(${state.rotateZ}deg)`;
+        posterPreviewRef.current.style.transform = transform;
       }
 
       frameId = window.requestAnimationFrame(animate);
@@ -1483,6 +1520,7 @@ export function ExperimentDetailViewport({
         ref={posterPreviewRef}
         className={`pointer-events-none fixed left-0 top-0 z-[70] ${hoveredPosterKey && displayPosterUrl ? 'opacity-100' : 'opacity-0'}`}
         style={{
+          transform: initialPosterTransform,
           transition: 'opacity 220ms ease',
           transformOrigin: '16% 16%',
           willChange: 'transform',
