@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import {
   vertexShader,
   fboShader,
+  paperOverlayShader,
   inkBrushVertexShader,
   inkBrushFragmentShader,
 } from './shaders';
@@ -22,6 +23,8 @@ export interface WatercolorSketchOptions {
   container: HTMLElement;
   stampUrl?: string;
   mapUrl?: string;
+  paperUrl?: string;
+  paperStrength?: number;
   inkEnabled?: boolean;
 }
 
@@ -81,6 +84,8 @@ export class WatercolorSketch {
   private finalScene: THREE.Scene;
   private finalQuadMaterial: THREE.MeshBasicMaterial;
   private finalQuad: THREE.Mesh;
+  private paperQuadMaterial: THREE.ShaderMaterial;
+  private paperQuad: THREE.Mesh;
 
   private pointer = new THREE.Vector2();
   private prevPointer = new THREE.Vector2();
@@ -115,6 +120,8 @@ export class WatercolorSketch {
   private inkEnabled = true;
   private mapInfluence = 0.0;
   private repelMapTexture: THREE.Texture | null = null;
+  private paperTexture: THREE.Texture | null = null;
+  private readonly paperStrength: number;
 
   constructor(options: WatercolorSketchOptions) {
     this.container = options.container;
@@ -130,6 +137,7 @@ export class WatercolorSketch {
     this.height = height;
     this.renderWidth = Math.max(1, Math.round(this.width * this.renderScale));
     this.renderHeight = Math.max(1, Math.round(this.height * this.renderScale));
+    this.paperStrength = options.paperStrength ?? 1.0;
 
     this.inkEnabled = options.inkEnabled ?? true;
 
@@ -178,9 +186,33 @@ export class WatercolorSketch {
     this.fboScene.add(this.fboQuad);
 
     this.finalScene = new THREE.Scene();
-    this.finalQuadMaterial = new THREE.MeshBasicMaterial({ map: this.readTarget.texture });
+    this.finalQuadMaterial = new THREE.MeshBasicMaterial({
+      map: this.readTarget.texture,
+      depthTest: false,
+      depthWrite: false,
+    });
     this.finalQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalQuadMaterial);
+    this.finalQuad.renderOrder = 0;
     this.finalScene.add(this.finalQuad);
+
+    this.paperQuadMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        tPaper: { value: null },
+        paperRepeat: { value: new THREE.Vector2(this.width / 680, this.height / 680) },
+        paperStrength: { value: this.paperStrength },
+      },
+      precision: 'mediump',
+      vertexShader,
+      fragmentShader: paperOverlayShader,
+      transparent: true,
+      premultipliedAlpha: true,
+      blending: THREE.MultiplyBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.paperQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.paperQuadMaterial);
+    this.paperQuad.renderOrder = 1;
+    this.finalScene.add(this.paperQuad);
 
     this.brushMaterial = new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 } },
@@ -201,6 +233,8 @@ export class WatercolorSketch {
     if (options.mapUrl) {
       this.loadRepelMap(options.mapUrl);
     }
+
+    this.loadPaperTexture(options.paperUrl ?? '/images/ui/paper-texture-seamless.jpeg');
 
     window.addEventListener('mousemove', this.handleMouseMove, { passive: true });
     window.addEventListener('resize', this.scheduleResize);
@@ -296,6 +330,8 @@ export class WatercolorSketch {
     this.repelMapTexture = this.createNeutralRepelMap();
     this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
     this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
+    this.paperTexture = this.createNeutralPaperTexture();
+    this.paperQuadMaterial.uniforms.tPaper.value = this.paperTexture;
   }
 
   private createNeutralRepelMap(): THREE.DataTexture {
@@ -310,6 +346,17 @@ export class WatercolorSketch {
     }
 
     const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  private createNeutralPaperTexture(): THREE.DataTexture {
+    const data = new Uint8Array([255, 255, 255, 255]);
+    const texture = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
+    texture.colorSpace = THREE.NoColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(this.width / 680, this.height / 680);
     texture.needsUpdate = true;
     return texture;
   }
@@ -336,6 +383,23 @@ export class WatercolorSketch {
       const mapAspectRatio = texture.image ? texture.image.width / texture.image.height : 1.0;
       this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
       this.fboMaterial.uniforms.mapTextureAspectRatio.value = mapAspectRatio;
+    });
+  }
+
+  private loadPaperTexture(url: string): void {
+    const textureLoader = new THREE.TextureLoader();
+
+    textureLoader.load(url, (texture) => {
+      this.paperTexture?.dispose();
+      this.paperTexture = texture;
+      this.paperTexture.colorSpace = THREE.NoColorSpace;
+      this.paperTexture.minFilter = THREE.LinearFilter;
+      this.paperTexture.magFilter = THREE.LinearFilter;
+      this.paperTexture.wrapS = THREE.RepeatWrapping;
+      this.paperTexture.wrapT = THREE.RepeatWrapping;
+      this.paperTexture.repeat.set(this.width / 680, this.height / 680);
+      this.paperTexture.needsUpdate = true;
+      this.paperQuadMaterial.uniforms.tPaper.value = this.paperTexture;
     });
   }
 
@@ -466,6 +530,8 @@ export class WatercolorSketch {
     this.writeTarget.setSize(this.renderWidth, this.renderHeight);
 
     this.fboMaterial.uniforms.resolution.value.set(this.renderWidth, this.renderHeight, 1, 1);
+    this.paperTexture?.repeat.set(this.width / 680, this.height / 680);
+    this.paperQuadMaterial.uniforms.paperRepeat.value.set(this.width / 680, this.height / 680);
 
     // Reset simulation buffers to white on resize to avoid stretched feedback state.
     this.renderer.setRenderTarget(this.readTarget);
@@ -738,6 +804,7 @@ export class WatercolorSketch {
 
     this.stampTexture?.dispose();
     this.repelMapTexture?.dispose();
+    this.paperTexture?.dispose();
 
     this.sourceTarget.dispose();
     this.readTarget.dispose();
@@ -778,6 +845,8 @@ export class WatercolorSketch {
 
     this.finalQuad.geometry.dispose();
     this.finalQuadMaterial.dispose();
+    this.paperQuad.geometry.dispose();
+    this.paperQuadMaterial.dispose();
 
     this.renderer.dispose();
   }

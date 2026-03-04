@@ -269,6 +269,20 @@ void main() {
 }
 `;
 
+export const paperOverlayShader = `
+uniform sampler2D tPaper;
+uniform vec2 paperRepeat;
+uniform float paperStrength;
+varying vec2 vUv;
+
+void main() {
+  vec2 paperUv = vUv * paperRepeat;
+  vec3 paperColor = texture2D(tPaper, paperUv).rgb;
+  vec3 overlayColor = mix(vec3(1.0), paperColor, paperStrength);
+  gl_FragColor = vec4(overlayColor, 1.0);
+}
+`;
+
 // Ink brush vertex shader with noise distortion
 export const inkBrushVertexShader = `
 uniform float time;

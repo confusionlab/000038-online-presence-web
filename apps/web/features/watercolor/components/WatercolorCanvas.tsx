@@ -6,6 +6,7 @@ import { WatercolorSketch, WatercolorSketchApi } from '../three/WatercolorSketch
 export interface WatercolorCanvasProps {
   stampUrl?: string;
   mapUrl?: string;
+  paperUrl?: string;
   inkEnabled?: boolean;
   onReady?: (api: WatercolorSketchApi) => void;
 }
@@ -13,6 +14,7 @@ export interface WatercolorCanvasProps {
 export function WatercolorCanvas({
   stampUrl,
   mapUrl,
+  paperUrl,
   inkEnabled,
   onReady,
 }: WatercolorCanvasProps) {
@@ -26,6 +28,7 @@ export function WatercolorCanvas({
       container: containerRef.current,
       stampUrl,
       mapUrl,
+      paperUrl,
       inkEnabled,
     });
 
@@ -39,6 +42,7 @@ export function WatercolorCanvas({
   }, [
     stampUrl,
     mapUrl,
+    paperUrl,
     inkEnabled,
     onReady,
   ]);
