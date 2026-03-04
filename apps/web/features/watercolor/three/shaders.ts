@@ -280,23 +280,27 @@ uniform float introReady;
 uniform vec4 resolution;
 varying vec2 vUv;
 
-float blendDarken(float base, float blend) {
-  return min(base, blend);
+float blendMultiply(float base, float blend) {
+  return base * blend;
 }
 
-vec3 blendDarken(vec3 base, vec3 blend) {
-  return vec3(blendDarken(base.r, blend.r), blendDarken(base.g, blend.g), blendDarken(base.b, blend.b));
+vec3 blendMultiply(vec3 base, vec3 blend) {
+  return vec3(
+    blendMultiply(base.r, blend.r),
+    blendMultiply(base.g, blend.g),
+    blendMultiply(base.b, blend.b)
+  );
 }
 
-vec3 blendDarken(vec3 base, vec3 blend, float opacity) {
-  return blendDarken(base, blend) * opacity + base * (1.0 - opacity);
+vec3 blendMultiply(vec3 base, vec3 blend, float opacity) {
+  return blendMultiply(base, blend) * opacity + base * (1.0 - opacity);
 }
 
 void main() {
   vec3 sceneColor = texture2D(tScene, vUv).rgb;
   vec2 paperUv = vUv * vec2(resolution.x / 680.0, resolution.y / 680.0);
   vec3 paperColor = texture2D(tPaper, paperUv).rgb;
-  vec3 composed = blendDarken(sceneColor, paperColor, paperStrength);
+  vec3 composed = blendMultiply(sceneColor, paperColor, paperStrength);
 
   if (introReady > 0.5 && introStrength > 0.001) {
     float introWidthPx = resolution.x <= 768.0
@@ -314,7 +318,7 @@ void main() {
     if (inside) {
       vec2 introUv = (vUv - minBounds) / max(maxBounds - minBounds, vec2(0.0001));
       vec3 introColor = texture2D(tIntro, clamp(introUv, 0.0, 1.0)).rgb;
-      composed = blendDarken(composed, introColor, introStrength);
+      composed = blendMultiply(composed, introColor, introStrength);
     }
   }
 
