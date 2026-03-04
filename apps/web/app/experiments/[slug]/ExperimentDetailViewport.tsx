@@ -681,7 +681,7 @@ export function ExperimentDetailViewport({
     () => lastPosterPreviewSnapshot.displayPosterUrl
   );
   const [incomingBodyContent, setIncomingBodyContent] = useState<ReactNode | null>(null);
-  const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(null);
+  const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(lastPosterPreviewSnapshot.hoveredPosterKey);
   const navigationLockRef = useRef(false);
   const activeNavigationDirectionRef = useRef<ExperimentNavDirection | null>(null);
 
