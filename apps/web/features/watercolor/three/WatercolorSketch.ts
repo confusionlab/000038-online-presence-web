@@ -135,7 +135,7 @@ export class WatercolorSketch {
     this.height = height;
     this.renderWidth = Math.max(1, Math.round(this.width * this.renderScale));
     this.renderHeight = Math.max(1, Math.round(this.height * this.renderScale));
-    this.paperStrength = options.paperStrength ?? (isCoarsePointer ? 0.52 : 0.4);
+    this.paperStrength = options.paperStrength ?? 1.0;
 
     this.inkEnabled = options.inkEnabled ?? true;
 
