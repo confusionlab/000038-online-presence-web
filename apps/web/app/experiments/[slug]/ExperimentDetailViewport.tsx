@@ -696,6 +696,8 @@ export function ExperimentDetailViewport({
       (fromExperimentRoute && !isReloadNavigation());
 
     if (skipIntro) {
+      let bodyFadeRafId: number | null = null;
+      let bodyFadeTween: gsap.core.Tween | null = null;
       gsap.set(lineTargets, {
         clearProps: 'clipPath,WebkitClipPath,willChange',
       });
@@ -720,15 +722,23 @@ export function ExperimentDetailViewport({
           gsap.set(body, { autoAlpha: 1 });
         } else {
           gsap.set(body, { autoAlpha: 0 });
-          gsap.to(body, {
-            autoAlpha: 1,
-            duration: 0.22,
-            ease: 'power2.out',
+          bodyFadeRafId = window.requestAnimationFrame(() => {
+            bodyFadeTween = gsap.to(body, {
+              autoAlpha: 1,
+              duration: 0.22,
+              ease: 'power2.out',
+              overwrite: 'auto',
+            });
           });
         }
       }
       root.classList.remove('exp-intro-pending');
-      return;
+      return () => {
+        if (bodyFadeRafId !== null) {
+          window.cancelAnimationFrame(bodyFadeRafId);
+        }
+        bodyFadeTween?.kill();
+      };
     }
 
     const context = gsap.context(() => {
