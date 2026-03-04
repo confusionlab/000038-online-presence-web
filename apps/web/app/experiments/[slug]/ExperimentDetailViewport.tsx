@@ -402,6 +402,7 @@ function ExperimentColumn({
             body={<TextContent value={toDisplayText(item.attempt)} field="attempt" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
+            bodyClassName="h-[4.72em] overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4]"
           />
         </ApothecarySlot>
 
@@ -412,6 +413,7 @@ function ExperimentColumn({
             body={<TextContent value={toDisplayText(item.lessons)} field="lessons" />}
             className="h-full w-full pt-5"
             tagClassName="exp-tag"
+            bodyClassName="h-[4.72em] overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4]"
           />
         </ApothecarySlot>
       </ApothecarySlot>
@@ -1034,7 +1036,7 @@ export function ExperimentDetailViewport({
     <main className="min-h-[100svh] box-border px-4 pt-8 pb-16">
       <section
         ref={rootRef}
-        className="mx-auto flex h-[calc(100svh-6rem)] w-full max-w-[1680px] min-h-0 flex-col exp-intro-pending"
+        className="mx-auto flex w-full max-w-[1680px] flex-col exp-intro-pending"
       >
         <h1
           data-exp-heading
