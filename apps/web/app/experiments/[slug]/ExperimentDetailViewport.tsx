@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @next/next/no-img-element */
 
 import gsap from 'gsap';
 import { usePathname, useRouter } from 'next/navigation';
@@ -102,6 +101,176 @@ const lastPosterPreviewSnapshot: {
     initialized: false,
   },
   transform: 'translate3d(0px, 0px, 0) rotate(0deg)',
+};
+type PosterOverlayElements = {
+  root: HTMLDivElement;
+  frame: HTMLDivElement;
+  shadow: HTMLDivElement;
+  image: HTMLImageElement;
+};
+let posterOverlayElements: PosterOverlayElements | null = null;
+let posterOverlayRafId: number | null = null;
+let globalPointerTrackingAttached = false;
+let posterOverlayOwnerCount = 0;
+let posterOverlayHideTimeoutId: number | null = null;
+
+const ensurePosterOverlayElements = () => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+  if (posterOverlayElements) return posterOverlayElements;
+
+  const root = document.createElement('div');
+  root.style.position = 'fixed';
+  root.style.left = '0';
+  root.style.top = '0';
+  root.style.zIndex = '70';
+  root.style.pointerEvents = 'none';
+  root.style.opacity = '0';
+  root.style.transition = 'opacity 220ms ease';
+  root.style.transformOrigin = '16% 16%';
+  root.style.willChange = 'transform';
+  root.style.transform = lastPosterPreviewSnapshot.transform;
+
+  const frame = document.createElement('div');
+  frame.style.position = 'relative';
+  frame.style.width = '140px';
+  frame.style.height = '200px';
+  frame.style.overflow = 'visible';
+  frame.style.borderRadius = '1px';
+
+  const shadow = document.createElement('div');
+  shadow.style.position = 'absolute';
+  shadow.style.inset = '10px';
+  shadow.style.zIndex = '0';
+  shadow.style.borderRadius = '2px';
+  shadow.style.boxShadow = '0 10px 22px rgba(0,0,0,0.34)';
+
+  const image = document.createElement('img');
+  image.alt = '';
+  image.setAttribute('aria-hidden', 'true');
+  image.style.position = 'relative';
+  image.style.zIndex = '10';
+  image.style.width = '100%';
+  image.style.height = '100%';
+  image.style.objectFit = 'cover';
+
+  frame.appendChild(shadow);
+  frame.appendChild(image);
+  root.appendChild(frame);
+  document.body.appendChild(root);
+
+  posterOverlayElements = { root, frame, shadow, image };
+  return posterOverlayElements;
+};
+
+const ensureGlobalPointerTracking = () => {
+  if (typeof window === 'undefined' || globalPointerTrackingAttached) return;
+  globalPointerTrackingAttached = true;
+
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      const nextPointerPosition = { x: event.clientX, y: event.clientY };
+      lastKnownPointerPosition = nextPointerPosition;
+
+      const hasVisiblePoster =
+        !!lastPosterPreviewSnapshot.hoveredPosterKey && !!lastPosterPreviewSnapshot.displayPosterUrl;
+      if (!hasVisiblePoster) return;
+
+      const state = lastPosterPreviewSnapshot.motion;
+      state.targetX = event.clientX;
+      state.targetY = event.clientY + 14;
+    },
+    { passive: true }
+  );
+};
+
+const ensurePosterOverlayAnimation = () => {
+  if (typeof window === 'undefined') return;
+  if (posterOverlayRafId !== null) return;
+
+  const animate = () => {
+    const elements = ensurePosterOverlayElements();
+    if (elements) {
+      const state = lastPosterPreviewSnapshot.motion;
+      const follow = 0.17;
+      const rotationLerp = 0.2;
+      const maxRotation = 4;
+
+      state.currentX += (state.targetX - state.currentX) * follow;
+      state.currentY += (state.targetY - state.currentY) * follow;
+
+      const deltaX = state.currentX - state.lastX;
+      state.lastX = state.currentX;
+      state.lastY = state.currentY;
+
+      const targetRotateZ = Math.max(-maxRotation, Math.min(maxRotation, deltaX * 0.9));
+      state.rotateZ += (targetRotateZ - state.rotateZ) * rotationLerp;
+
+      const transform = `translate3d(${state.currentX}px, ${state.currentY}px, 0) rotate(${state.rotateZ}deg)`;
+      lastPosterPreviewSnapshot.transform = transform;
+      elements.root.style.transform = transform;
+    }
+
+    posterOverlayRafId = window.requestAnimationFrame(animate);
+  };
+
+  posterOverlayRafId = window.requestAnimationFrame(animate);
+};
+
+const setPosterOverlayVisibility = (visible: boolean) => {
+  const elements = ensurePosterOverlayElements();
+  if (!elements) return;
+  elements.root.style.opacity = visible ? '1' : '0';
+};
+
+const setPosterOverlayImage = (imageUrl: string | null) => {
+  const elements = ensurePosterOverlayElements();
+  if (!elements) return;
+
+  const nextSrc = imageUrl ?? '';
+  if (elements.image.src !== nextSrc) {
+    elements.image.src = nextSrc;
+  }
+};
+
+const setPosterOverlayTarget = (x: number, y: number, snap = false) => {
+  const state = lastPosterPreviewSnapshot.motion;
+  state.targetX = x;
+  state.targetY = y + 14;
+
+  if (snap || !state.initialized) {
+    state.currentX = state.targetX;
+    state.currentY = state.targetY;
+    state.lastX = state.targetX;
+    state.lastY = state.targetY;
+    state.rotateZ = 0;
+    state.initialized = true;
+  }
+};
+
+const acquirePosterOverlayOwner = () => {
+  posterOverlayOwnerCount += 1;
+  ensureGlobalPointerTracking();
+  ensurePosterOverlayElements();
+  ensurePosterOverlayAnimation();
+  if (posterOverlayHideTimeoutId !== null && typeof window !== 'undefined') {
+    window.clearTimeout(posterOverlayHideTimeoutId);
+    posterOverlayHideTimeoutId = null;
+  }
+};
+
+const releasePosterOverlayOwner = () => {
+  posterOverlayOwnerCount = Math.max(0, posterOverlayOwnerCount - 1);
+  if (posterOverlayOwnerCount > 0 || typeof window === 'undefined') return;
+  if (posterOverlayHideTimeoutId !== null) {
+    window.clearTimeout(posterOverlayHideTimeoutId);
+  }
+  posterOverlayHideTimeoutId = window.setTimeout(() => {
+    if (posterOverlayOwnerCount === 0) {
+      lastPosterPreviewSnapshot.hoveredPosterKey = null;
+      setPosterOverlayVisibility(false);
+    }
+  }, 600);
 };
 
 const getCenteredTrackX = (viewport: HTMLDivElement) => {
@@ -482,8 +651,6 @@ export function ExperimentDetailViewport({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const introTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const slideTimelineRef = useRef<gsap.core.Timeline | null>(null);
-  const posterPreviewRef = useRef<HTMLDivElement | null>(null);
-  const posterMotionRef = useRef({...lastPosterPreviewSnapshot.motion});
   const dividerRefs = useRef<Record<DividerKey, HTMLSpanElement | null>>({
     previous2Prev: null,
     prevCurrent: null,
@@ -508,7 +675,6 @@ export function ExperimentDetailViewport({
   const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(
     () => lastPosterPreviewSnapshot.displayPosterUrl
   );
-  const [initialPosterTransform] = useState<string>(() => lastPosterPreviewSnapshot.transform);
   const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(null);
   const navigationLockRef = useRef(false);
   const activeNavigationDirectionRef = useRef<ExperimentNavDirection | null>(null);
@@ -556,24 +722,7 @@ export function ExperimentDetailViewport({
     }
 
     if (typeof clientX === 'number' && typeof clientY === 'number') {
-      const state = posterMotionRef.current;
-      state.targetX = clientX;
-      state.targetY = clientY + 14;
-
-      if (hoveredPosterKeyRef.current === null) {
-        state.currentX = state.targetX;
-        state.currentY = state.targetY;
-        state.lastX = state.targetX;
-        state.lastY = state.targetY;
-        state.rotateZ = 0;
-        state.initialized = true;
-      } else if (!state.initialized) {
-        state.currentX = state.targetX;
-        state.currentY = state.targetY;
-        state.lastX = state.targetX;
-        state.lastY = state.targetY;
-        state.initialized = true;
-      }
+      setPosterOverlayTarget(clientX, clientY, hoveredPosterKeyRef.current === null);
     }
 
     setDisplayPosterUrl(imageUrl);
@@ -606,12 +755,24 @@ export function ExperimentDetailViewport({
   }, [hoveredPosterKey]);
 
   useEffect(() => {
+    acquirePosterOverlayOwner();
+    return () => {
+      releasePosterOverlayOwner();
+    };
+  }, []);
+
+  useEffect(() => {
     lastPosterPreviewSnapshot.hoveredPosterKey = hoveredPosterKey;
   }, [hoveredPosterKey]);
 
   useEffect(() => {
     lastPosterPreviewSnapshot.displayPosterUrl = displayPosterUrl;
   }, [displayPosterUrl]);
+
+  useEffect(() => {
+    setPosterOverlayImage(displayPosterUrl);
+    setPosterOverlayVisibility(!!hoveredPosterKey && !!displayPosterUrl);
+  }, [displayPosterUrl, hoveredPosterKey]);
 
   useEffect(() => {
     if (!pathname) return;
@@ -739,40 +900,6 @@ export function ExperimentDetailViewport({
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
     };
-  }, []);
-
-  useEffect(() => {
-    let frameId = 0;
-
-    const animate = () => {
-      const state = posterMotionRef.current;
-      const follow = 0.17;
-      const rotationLerp = 0.2;
-      const maxRotation = 4;
-
-      state.currentX += (state.targetX - state.currentX) * follow;
-      state.currentY += (state.targetY - state.currentY) * follow;
-
-      const deltaX = state.currentX - state.lastX;
-      state.lastX = state.currentX;
-      state.lastY = state.currentY;
-
-      const targetRotateZ = Math.max(-maxRotation, Math.min(maxRotation, deltaX * 0.9));
-      state.rotateZ += (targetRotateZ - state.rotateZ) * rotationLerp;
-
-      const transform = `translate3d(${state.currentX}px, ${state.currentY}px, 0) rotate(${state.rotateZ}deg)`;
-      lastPosterPreviewSnapshot.motion = {...state};
-      lastPosterPreviewSnapshot.transform = transform;
-
-      if (posterPreviewRef.current) {
-        posterPreviewRef.current.style.transform = transform;
-      }
-
-      frameId = window.requestAnimationFrame(animate);
-    };
-
-    frameId = window.requestAnimationFrame(animate);
-    return () => window.cancelAnimationFrame(frameId);
   }, []);
 
   useEffect(() => {
@@ -1087,17 +1214,11 @@ export function ExperimentDetailViewport({
     });
     const resolvedPointerPosition = pointerPosition ?? lastPointerPositionRef.current;
     if (resolvedPointerPosition) {
-      const state = posterMotionRef.current;
-      state.targetX = resolvedPointerPosition.x;
-      state.targetY = resolvedPointerPosition.y + 14;
-      if (hoveredPosterKeyRef.current === null || !state.initialized) {
-        state.currentX = state.targetX;
-        state.currentY = state.targetY;
-        state.lastX = state.targetX;
-        state.lastY = state.targetY;
-        state.rotateZ = 0;
-        state.initialized = true;
-      }
+      setPosterOverlayTarget(
+        resolvedPointerPosition.x,
+        resolvedPointerPosition.y,
+        hoveredPosterKeyRef.current === null
+      );
     }
     setPersistentHoveredNavDirection(direction);
     const track = trackRef.current;
@@ -1516,28 +1637,6 @@ export function ExperimentDetailViewport({
           </div>
         </div>
       </section>
-      <div
-        ref={posterPreviewRef}
-        className={`pointer-events-none fixed left-0 top-0 z-[70] ${hoveredPosterKey && displayPosterUrl ? 'opacity-100' : 'opacity-0'}`}
-        style={{
-          transform: initialPosterTransform,
-          transition: 'opacity 220ms ease',
-          transformOrigin: '16% 16%',
-          willChange: 'transform',
-        }}
-      >
-        {displayPosterUrl && (
-          <div className="relative h-[200px] w-[140px] overflow-visible rounded-[1px]">
-            <div className="pointer-events-none absolute inset-[10px] z-0 rounded-[2px] shadow-[0_10px_22px_rgba(0,0,0,0.34)]" />
-            <img
-              src={displayPosterUrl}
-              alt=""
-              aria-hidden="true"
-              className="relative z-10 h-full w-full object-cover"
-            />
-          </div>
-        )}
-      </div>
       {bodyContent ? (
         <div ref={bodyRef} className="mx-auto w-full max-w-7xl pt-[7.5rem]">
           {bodyContent}
