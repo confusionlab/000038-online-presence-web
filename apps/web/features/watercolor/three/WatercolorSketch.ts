@@ -113,6 +113,9 @@ export class WatercolorSketch {
   private speedSmoothing = 0.3;
   private speedThresholdHigh = 0.008;
   private speedThresholdLow = 0.002;
+  private readonly pointerMoveEpsilonSq = 0.00000001;
+  private readonly pointerIdleTimeoutMs = 80;
+  private lastPointerMotionAt = 0;
   private isInking = false;
   private currentScale = 0;
   private targetScale = 0;
@@ -478,6 +481,19 @@ export class WatercolorSketch {
     this.tryStartIntroPlayback();
   }
 
+  private stopInking(resetBrushPosition = true): void {
+    this.isInking = false;
+    this.targetScale = 0;
+    this.currentScale = 0;
+    this.mouseSpeed = 0;
+    this.smoothedSpeed = 0;
+    this.brushMesh.visible = false;
+    this.brushMesh.scale.setScalar(0);
+    if (resetBrushPosition) {
+      this.brushPosInitialized = false;
+    }
+  }
+
   private updatePointerFromClient(clientX: number, clientY: number, forceInk: boolean): void {
     const rect = this.containerRect;
     if (rect.width <= 0 || rect.height <= 0) return;
@@ -486,10 +502,7 @@ export class WatercolorSketch {
     const localY = clientY - rect.top;
 
     if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
-      if (forceInk) {
-        this.isInking = false;
-        this.targetScale = 0;
-      }
+      this.stopInking();
       return;
     }
 
@@ -498,27 +511,27 @@ export class WatercolorSketch {
 
     if (!this.inkEnabled) {
       this.prevPointer.copy(this.pointer);
+      this.stopInking(false);
       return;
     }
 
     const dx = this.pointer.x - this.prevPointer.x;
     const dy = this.pointer.y - this.prevPointer.y;
-    this.mouseSpeed = Math.sqrt(dx * dx + dy * dy);
-
-    this.smoothedSpeed =
-      this.smoothedSpeed * (1 - this.speedSmoothing) + this.mouseSpeed * this.speedSmoothing;
-
+    const deltaSq = dx * dx + dy * dy;
+    const hasPointerMovement = deltaSq > this.pointerMoveEpsilonSq;
     this.prevPointer.copy(this.pointer);
 
-    if (forceInk) {
-      this.isInking = true;
-    } else if (this.isInking) {
-      if (this.smoothedSpeed < this.speedThresholdLow) {
-        this.isInking = false;
-      }
-    } else if (this.smoothedSpeed > this.speedThresholdHigh) {
-      this.isInking = true;
+    if (!hasPointerMovement) {
+      this.stopInking(false);
+      return;
     }
+
+    this.mouseSpeed = Math.sqrt(deltaSq);
+    this.smoothedSpeed =
+      this.smoothedSpeed * (1 - this.speedSmoothing) + this.mouseSpeed * this.speedSmoothing;
+    this.lastPointerMotionAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+    this.isInking = forceInk || hasPointerMovement;
 
     if (!this.projectPointerToWorld(this.pointer, this.pointerWorld)) {
       return;
@@ -547,7 +560,7 @@ export class WatercolorSketch {
         }
       }
     } else {
-      this.targetScale = 0;
+      this.stopInking(false);
     }
 
     this.brushMesh.position.copy(currentPos);
@@ -590,9 +603,7 @@ export class WatercolorSketch {
 
     const touch = event.touches[0];
     if (!touch) {
-      this.isInking = false;
-      this.targetScale = 0;
-      this.brushPosInitialized = false;
+      this.stopInking();
       return;
     }
 
@@ -682,6 +693,10 @@ export class WatercolorSketch {
     this.lastSimNow = now;
     this.time += dt * this.simulationSpeed;
     this.brushMaterial.uniforms.time.value = this.time;
+
+    if (this.isInking && this.lastPointerMotionAt > 0 && now - this.lastPointerMotionAt > this.pointerIdleTimeoutMs) {
+      this.stopInking(false);
+    }
 
     if (this.introVideo && !this.introEnded) {
       const duration = this.introVideo.duration;
@@ -956,8 +971,7 @@ export class WatercolorSketch {
 
   public disableInk(): void {
     this.inkEnabled = false;
-    this.isInking = false;
-    this.targetScale = 0;
+    this.stopInking();
   }
 
   public setMapInfluence(value: number): void {

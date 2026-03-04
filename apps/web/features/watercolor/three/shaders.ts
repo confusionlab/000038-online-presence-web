@@ -130,7 +130,7 @@ vec3 hsl2rgb(float h, float s, float l) {
 vec3 bgColor = vec3(1.,1.,1.);
 
 // Two-tone ink color palette
-vec3 inkBlack = vec3(0.01, 0.01, 0.01);
+vec3 inkBlack = vec3(0.03, 0.03, 0.03);
 vec3 inkGreen = vec3(0.08, 0.32, 0.13);
 vec3 inkMint = vec3(0.25, 0.50, 0.40);
 vec3 inkLightMint = vec3(0.55, 0.75, 0.65);
@@ -237,7 +237,7 @@ void main() {
     vec3 normalizedTint = tintColor * (grayValue / max(1.0 - tintIntensity, 0.01));
     normalizedTint = clamp(normalizedTint, vec3(0.0), vec3(1.0));
     
-    float tintAmount = 0.7;
+    float tintAmount = 0.62;
     finalColor = mix(finalColor, normalizedTint, tintAmount * newIntensity);
 
     vec2 gradStep = aspect * 0.008;
