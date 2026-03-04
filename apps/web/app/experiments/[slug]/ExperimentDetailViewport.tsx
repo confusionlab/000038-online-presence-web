@@ -10,6 +10,7 @@ import { ApothecarySlot } from '@/components/ApothecarySlot';
 import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
 import { AnimatedArrow } from '@/components/animations/AnimatedArrow';
 import { appendLineDraw, getLineDrawTargets, primeLineDraw } from '@/components/animations/lineDraw';
+import { Line } from '@/components/Line';
 import { ROUTE_MEMORY_KEYS, type ExperimentNavDirection } from '@/components/navigation/routeMemoryKeys';
 import { preloadImageUrls } from '@/lib/imagePreloadCache';
 
@@ -651,6 +652,7 @@ export function ExperimentDetailViewport({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const incomingBodyRef = useRef<HTMLDivElement | null>(null);
+  const headingUnderlineRef = useRef<HTMLSpanElement | null>(null);
   const prevHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const nextHoverZoneRef = useRef<HTMLButtonElement | null>(null);
   const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
@@ -735,6 +737,20 @@ export function ExperimentDetailViewport({
     setDisplayPosterUrl(imageUrl);
     setHoveredPosterKey(key);
   }, [resolvePosterImageForKey]);
+
+  const animateHeadingUnderline = useCallback((isActive: boolean) => {
+    const underlineTarget = headingUnderlineRef.current?.querySelector<HTMLElement>('[data-line-draw]');
+    if (!underlineTarget) return;
+
+    const clipPath = isActive ? FULL_CLIP_PATH : HIDDEN_HORIZONTAL_CLIP_PATH;
+    gsap.to(underlineTarget, {
+      clipPath,
+      WebkitClipPath: clipPath,
+      duration: isActive ? 0.28 : 0.22,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    });
+  }, []);
   const setPersistentHoveredNavDirection = (
     value:
       | ExperimentNavDirection
@@ -760,6 +776,24 @@ export function ExperimentDetailViewport({
   useEffect(() => {
     hoveredPosterKeyRef.current = hoveredPosterKey;
   }, [hoveredPosterKey]);
+
+  useLayoutEffect(() => {
+    const underlineTarget = headingUnderlineRef.current?.querySelector<HTMLElement>('[data-line-draw]');
+    if (!underlineTarget) return;
+
+    gsap.set(underlineTarget, {
+      willChange: 'clip-path',
+      clipPath: HIDDEN_HORIZONTAL_CLIP_PATH,
+      WebkitClipPath: HIDDEN_HORIZONTAL_CLIP_PATH,
+    });
+
+    return () => {
+      gsap.killTweensOf(underlineTarget);
+      gsap.set(underlineTarget, {
+        clearProps: 'clipPath,WebkitClipPath,willChange',
+      });
+    };
+  }, []);
 
   useEffect(() => {
     acquirePosterOverlayOwner();
@@ -976,6 +1010,7 @@ export function ExperimentDetailViewport({
 
     const headingTarget = root.querySelector<HTMLElement>('[data-exp-heading]');
     const lineTargets = getLineDrawTargets(root).filter((target) => {
+      if (target.closest('[data-exp-heading-underline]')) return false;
       const panel = target.closest<HTMLElement>('[data-exp-panel]');
       if (!panel) return true;
       return panel.getAttribute('data-exp-panel') === 'current';
@@ -1428,9 +1463,21 @@ export function ExperimentDetailViewport({
         >
           <Link
             href="/experiments#experiments-grid"
-            className="relative inline-block after:pointer-events-none after:absolute after:left-0 after:-bottom-[0.08em] after:h-[1.5px] after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100 focus-visible:after:scale-x-100"
+            className="relative inline-block"
+            onMouseEnter={() => animateHeadingUnderline(true)}
+            onMouseLeave={() => animateHeadingUnderline(false)}
+            onFocus={() => animateHeadingUnderline(true)}
+            onBlur={() => animateHeadingUnderline(false)}
           >
             Experiments
+            <span
+              ref={headingUnderlineRef}
+              data-exp-heading-underline
+              className="pointer-events-none absolute inset-x-0 top-[calc(100%+0.06em)]"
+              aria-hidden="true"
+            >
+              <Line />
+            </span>
           </Link>
         </h1>
 
