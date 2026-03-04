@@ -1473,7 +1473,7 @@ export function ExperimentDetailViewport({
             <span
               ref={headingUnderlineRef}
               data-exp-heading-underline
-              className="pointer-events-none absolute inset-x-0 top-[calc(100%+0.06em)]"
+              className="pointer-events-none absolute inset-x-0 top-[calc(100%-0.02em)]"
               aria-hidden="true"
             >
               <Line />
