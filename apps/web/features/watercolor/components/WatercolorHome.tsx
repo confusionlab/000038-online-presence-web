@@ -207,9 +207,10 @@ export function WatercolorHome() {
 
   const handleActivate = useCallback(() => {
     if (activated || !videoFinished) return;
+    sketchApi?.hideIntro();
     setActivated(true);
     setShowClickHint(false);
-  }, [activated, videoFinished]);
+  }, [activated, videoFinished, sketchApi]);
 
   const handleMenuEnter = useCallback(
     (itemIndex: number, event: ReactMouseEvent<HTMLButtonElement>) => {

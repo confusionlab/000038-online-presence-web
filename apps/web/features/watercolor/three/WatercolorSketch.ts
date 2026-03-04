@@ -46,6 +46,7 @@ export interface WatercolorSketchApi {
   disableInk: () => void;
   setMapInfluence: (value: number) => void;
   animateMapInfluence: (to: number, duration: number, delay?: number) => void;
+  hideIntro: () => void;
   resize: () => void;
   dispose: () => void;
 }
@@ -205,7 +206,7 @@ export class WatercolorSketch {
         introStrength: { value: 1.0 },
         introAspectRatio: { value: 1.0 },
         introReady: { value: 0.0 },
-        resolution: { value: new THREE.Vector4(this.renderWidth, this.renderHeight, 1, 1) },
+        resolution: { value: new THREE.Vector4(this.width, this.height, 1, 1) },
       },
       precision: 'mediump',
       vertexShader,
@@ -646,7 +647,7 @@ export class WatercolorSketch {
     this.writeTarget.setSize(this.renderWidth, this.renderHeight);
 
     this.fboMaterial.uniforms.resolution.value.set(this.renderWidth, this.renderHeight, 1, 1);
-    this.finalQuadMaterial.uniforms.resolution.value.set(this.renderWidth, this.renderHeight, 1, 1);
+    this.finalQuadMaterial.uniforms.resolution.value.set(this.width, this.height, 1, 1);
 
     // Reset simulation buffers to white on resize to avoid stretched feedback state.
     this.renderer.setRenderTarget(this.readTarget);
@@ -897,6 +898,13 @@ export class WatercolorSketch {
     });
   }
 
+  public hideIntro(): void {
+    this.introEnded = true;
+    this.finalQuadMaterial.uniforms.introStrength.value = 0.0;
+    this.finalQuadMaterial.uniforms.introReady.value = 0.0;
+    this.introVideo?.pause();
+  }
+
   public dispose(): void {
     if (!this.isPlaying) {
       return;
@@ -993,6 +1001,7 @@ export class WatercolorSketch {
       disableInk: this.disableInk.bind(this),
       setMapInfluence: this.setMapInfluence.bind(this),
       animateMapInfluence: this.animateMapInfluence.bind(this),
+      hideIntro: this.hideIntro.bind(this),
       resize: this.resize.bind(this),
       dispose: this.dispose.bind(this),
     };

@@ -299,32 +299,21 @@ void main() {
   vec3 composed = blendDarken(sceneColor, paperColor, paperStrength);
 
   if (introReady > 0.5 && introStrength > 0.001) {
-    float screenAspect = resolution.x / resolution.y;
-    vec2 introUv = vec2(0.0);
-    float inside = 1.0;
+    float introWidthPx = resolution.x <= 768.0
+      ? min(420.0, resolution.x * 0.8)
+      : min(560.0, resolution.x * 0.56);
+    float introHeightPx = introWidthPx / max(introAspectRatio, 0.0001);
+    float halfWidthNdc = (introWidthPx / resolution.x) * 0.5;
+    float halfHeightNdc = (introHeightPx / resolution.y) * 0.5;
 
-    if (screenAspect > introAspectRatio) {
-      float usedWidth = introAspectRatio / screenAspect;
-      float xOffset = (1.0 - usedWidth) * 0.5;
-      float x = (vUv.x - xOffset) / usedWidth;
-      if (x < 0.0 || x > 1.0) {
-        inside = 0.0;
-      } else {
-        introUv = vec2(x, vUv.y);
-      }
-    } else {
-      float usedHeight = screenAspect / introAspectRatio;
-      float yOffset = (1.0 - usedHeight) * 0.5;
-      float y = (vUv.y - yOffset) / usedHeight;
-      if (y < 0.0 || y > 1.0) {
-        inside = 0.0;
-      } else {
-        introUv = vec2(vUv.x, y);
-      }
-    }
+    vec2 center = vec2(0.5, 0.5);
+    vec2 minBounds = center - vec2(halfWidthNdc, halfHeightNdc);
+    vec2 maxBounds = center + vec2(halfWidthNdc, halfHeightNdc);
 
-    if (inside > 0.5) {
-      vec3 introColor = texture2D(tIntro, introUv).rgb;
+    bool inside = vUv.x >= minBounds.x && vUv.x <= maxBounds.x && vUv.y >= minBounds.y && vUv.y <= maxBounds.y;
+    if (inside) {
+      vec2 introUv = (vUv - minBounds) / max(maxBounds - minBounds, vec2(0.0001));
+      vec3 introColor = texture2D(tIntro, clamp(introUv, 0.0, 1.0)).rgb;
       composed = blendDarken(composed, introColor, introStrength);
     }
   }
