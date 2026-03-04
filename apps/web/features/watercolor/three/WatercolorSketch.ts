@@ -217,6 +217,7 @@ export class WatercolorSketch {
         introStrength: { value: 1.0 },
         introAspectRatio: { value: 1.0 },
         introReady: { value: 0.0 },
+        time: { value: 0.0 },
         resolution: { value: new THREE.Vector4(this.width, this.height, 1, 1) },
       },
       precision: 'mediump',
@@ -750,6 +751,7 @@ export class WatercolorSketch {
     this.renderer.render(this.fboScene, this.fboCamera);
 
     this.finalQuadMaterial.uniforms.tScene.value = this.writeTarget.texture;
+    this.finalQuadMaterial.uniforms.time.value = this.time;
 
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.finalScene, this.fboCamera);
