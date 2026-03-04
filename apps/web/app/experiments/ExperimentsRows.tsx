@@ -1,7 +1,7 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -19,8 +19,19 @@ type ExperimentsRowsProps = {
 };
 
 export function ExperimentsRows({ items }: ExperimentsRowsProps) {
-  const [cursor, setCursor] = useState({ x: 0, y: 0 });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [displayImageUrl, setDisplayImageUrl] = useState<string | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const motionRef = useRef({
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    lastX: 0,
+    lastY: 0,
+    rotateZ: 0,
+    initialized: false,
+  });
 
   useEffect(() => {
     const preloaders = items
@@ -40,15 +51,50 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
     };
   }, [items]);
 
-  const hoveredImageUrl = useMemo(() => {
-    if (!hoveredId) return null;
-    return items.find((item) => item._id === hoveredId)?.imageUrl ?? null;
-  }, [hoveredId, items]);
+  useEffect(() => {
+    let frameId = 0;
+
+    const animate = () => {
+      const state = motionRef.current;
+      const follow = 0.17;
+      const rotationLerp = 0.2;
+      const maxRotation = 4;
+
+      state.currentX += (state.targetX - state.currentX) * follow;
+      state.currentY += (state.targetY - state.currentY) * follow;
+
+      const deltaX = state.currentX - state.lastX;
+      state.lastX = state.currentX;
+      state.lastY = state.currentY;
+
+      const targetRotateZ = Math.max(-maxRotation, Math.min(maxRotation, deltaX * 0.9));
+      state.rotateZ += (targetRotateZ - state.rotateZ) * rotationLerp;
+
+      if (previewRef.current) {
+        previewRef.current.style.transform = `translate3d(${state.currentX}px, ${state.currentY}px, 0) rotate(${state.rotateZ}deg)`;
+      }
+
+      frameId = window.requestAnimationFrame(animate);
+    };
+
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
 
   return (
     <div
       onMouseMove={(event) => {
-        setCursor({ x: event.clientX, y: event.clientY });
+        const state = motionRef.current;
+        state.targetX = event.clientX;
+        state.targetY = event.clientY + 14;
+
+        if (!state.initialized) {
+          state.currentX = state.targetX;
+          state.currentY = state.targetY;
+          state.lastX = state.targetX;
+          state.lastY = state.targetY;
+          state.initialized = true;
+        }
       }}
       onMouseLeave={() => {
         setHoveredId(null);
@@ -59,10 +105,23 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
           key={experiment._id}
           href={`/experiments/${experiment.slug}`}
           className="block"
-          onMouseEnter={() => {
+          onMouseEnter={(event) => {
+            if (hoveredId === null) {
+              const state = motionRef.current;
+              state.targetX = event.clientX;
+              state.targetY = event.clientY + 14;
+              state.currentX = state.targetX;
+              state.currentY = state.targetY;
+              state.lastX = state.targetX;
+              state.lastY = state.targetY;
+              state.rotateZ = 0;
+              state.initialized = true;
+            }
+            setDisplayImageUrl(experiment.imageUrl);
             setHoveredId(experiment._id);
           }}
           onFocus={() => {
+            setDisplayImageUrl(experiment.imageUrl);
             setHoveredId(experiment._id);
           }}
           onBlur={() => {
@@ -79,17 +138,19 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
       ))}
 
       <div
-        className={`pointer-events-none fixed left-0 top-0 z-50 ${hoveredImageUrl ? 'opacity-100' : 'opacity-0'}`}
+        ref={previewRef}
+        className={`pointer-events-none fixed left-0 top-0 z-50 ${hoveredId && displayImageUrl ? 'opacity-100' : 'opacity-0'}`}
         style={{
-          transform: `translate3d(${cursor.x}px, ${cursor.y + 14}px, 0)`,
-          transition: 'opacity 150ms ease',
+          transition: 'opacity 220ms ease',
+          transformOrigin: '16% 16%',
+          willChange: 'transform',
         }}
       >
-        {hoveredImageUrl && (
+        {displayImageUrl && (
           <div className="relative h-[200px] w-[140px] overflow-visible rounded-[1px]">
             <div className="pointer-events-none absolute inset-[10px] z-0 rounded-[2px] shadow-[0_10px_22px_rgba(0,0,0,0.34)]" />
             <img
-              src={hoveredImageUrl}
+              src={displayImageUrl}
               alt=""
               aria-hidden="true"
               className="relative z-10 h-full w-full object-cover"
