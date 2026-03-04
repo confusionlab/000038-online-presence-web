@@ -285,12 +285,14 @@ export function WatercolorHome() {
       />
 
       {!activated && showClickHint && (
-        <span
-          className="pointer-events-none absolute top-1/2 left-1/2 z-[220] -translate-x-1/2 -translate-y-1/2 opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a]"
-          style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
-        >
-          {isCoarsePointer ? 'tap' : 'click'}
-        </span>
+        <div className="pointer-events-none absolute top-1/2 left-1/2 z-[220] aspect-[327/326] w-[min(560px,56vw)] -translate-x-1/2 -translate-y-1/2 max-[768px]:w-[min(420px,80vw)]">
+          <span
+            className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
+            style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
+          >
+            {isCoarsePointer ? 'tap' : 'click'}
+          </span>
+        </div>
       )}
 
       <div className="pointer-events-none absolute inset-0 z-[50] flex flex-col items-center justify-end">
