@@ -16,20 +16,10 @@ interface MenuItem {
 
 const MENU_ITEMS: MenuItem[] = [
   { index: '(01)', label: 'Manifesto', href: '/manifesto' },
-  { index: '(02)', label: 'Projects', href: '/projects' },
-  { index: '(03)', label: 'Experiments', href: '/experiments' },
+  { index: '(02)', label: 'Experiments', href: '/experiments' },
+  { index: '(03)', label: 'Projects', href: '/projects' },
   { index: '(04)', label: 'Collaborate', href: '/collaborate' },
 ];
-
-function subscribeMediaQueryChange(query: MediaQueryList, handler: () => void): () => void {
-  if (typeof query.addEventListener === 'function') {
-    query.addEventListener('change', handler);
-    return () => query.removeEventListener('change', handler);
-  }
-
-  query.addListener(handler);
-  return () => query.removeListener(handler);
-}
 
 export function WatercolorHome() {
   const router = useRouter();
@@ -62,36 +52,12 @@ export function WatercolorHome() {
 
     updatePointerMode();
 
-    const unsubscribeCoarse = subscribeMediaQueryChange(coarsePointerQuery, updatePointerMode);
-    const unsubscribeHoverNone = subscribeMediaQueryChange(hoverNoneQuery, updatePointerMode);
+    coarsePointerQuery.addEventListener('change', updatePointerMode);
+    hoverNoneQuery.addEventListener('change', updatePointerMode);
 
     return () => {
-      unsubscribeCoarse();
-      unsubscribeHoverNone();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-
-    const bodyStyle = document.body.style;
-    const htmlStyle = document.documentElement.style;
-
-    const previousBodyOverflow = bodyStyle.overflow;
-    const previousBodyTouchAction = bodyStyle.touchAction;
-    const previousBodyOverscrollBehavior = bodyStyle.overscrollBehavior;
-    const previousHtmlOverscrollBehavior = htmlStyle.overscrollBehavior;
-
-    bodyStyle.overflow = 'hidden';
-    bodyStyle.touchAction = 'none';
-    bodyStyle.overscrollBehavior = 'none';
-    htmlStyle.overscrollBehavior = 'none';
-
-    return () => {
-      bodyStyle.overflow = previousBodyOverflow;
-      bodyStyle.touchAction = previousBodyTouchAction;
-      bodyStyle.overscrollBehavior = previousBodyOverscrollBehavior;
-      htmlStyle.overscrollBehavior = previousHtmlOverscrollBehavior;
+      coarsePointerQuery.removeEventListener('change', updatePointerMode);
+      hoverNoneQuery.removeEventListener('change', updatePointerMode);
     };
   }, []);
 
@@ -155,7 +121,7 @@ export function WatercolorHome() {
     if (!activated || !sketchApi || didBootInkRef.current) return;
 
     didBootInkRef.current = true;
-    sketchApi.placeStampAtIntroBounds(0);
+    sketchApi.placeStampAtScreen(window.innerWidth / 2, window.innerHeight / 2, 1.5, 0);
     sketchApi.enableInk();
     sketchApi.animateMapInfluence(1.0, 2.0, 0.4);
   }, [activated, sketchApi]);
@@ -173,30 +139,12 @@ export function WatercolorHome() {
     };
   }, [sketchApi]);
 
-  const handleSketchReady = useCallback((api: WatercolorSketchApi) => {
-    setSketchApi(api);
-  }, []);
-
-  const handleIntroEnded = useCallback(() => {
-    setVideoFinished(true);
-  }, []);
-
-  const handleSketchError = useCallback((error: unknown) => {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn('Watercolor canvas unavailable; continuing without WebGL effects.', error);
-    }
-    setSketchApi(null);
-    setVideoFinished(true);
-    setActivated(true);
-    setShowClickHint(false);
-  }, []);
-
   const handleActivate = useCallback(() => {
-    if (activated || !videoFinished) return;
-    sketchApi?.hideIntro();
+    if (!videoFinished || activated) return;
+
     setActivated(true);
     setShowClickHint(false);
-  }, [activated, videoFinished, sketchApi]);
+  }, [videoFinished, activated]);
 
   const handleMenuEnter = useCallback(
     (itemIndex: number, event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -243,42 +191,46 @@ export function WatercolorHome() {
     [router]
   );
 
-  const showDomPaperFallback = !sketchApi && !activated;
-
   return (
     <main
-      className={`relative isolate min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
-      onClick={handleActivate}
-      onPointerDown={handleActivate}
+      className={`relative min-h-dvh w-screen overflow-hidden bg-white ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
     >
       <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
-          stampUrl="/watercolor/stamp.jpeg"
-          mapUrl="/watercolor/map.jpeg"
-          paperUrl="/images/ui/paper-texture-seamless.jpeg"
-          introVideoUrl="/watercolor/intro.mp4"
+          stampUrl="/watercolor/stamp.png"
+          mapUrl="/watercolor/map.png"
           inkEnabled={false}
-          onReady={handleSketchReady}
-          onIntroEnded={handleIntroEnded}
-          onError={handleSketchError}
+          onReady={setSketchApi}
         />
       </div>
 
       <div
-        className={`pointer-events-none absolute inset-0 z-[30] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat transition-opacity duration-300 ${
-          showDomPaperFallback ? 'opacity-40 mix-blend-multiply' : 'opacity-0'
+        className={`pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat ${
+          isCoarsePointer ? 'opacity-100 mix-blend-normal' : 'opacity-100 mix-blend-multiply'
         }`}
         aria-hidden="true"
       />
 
-      {!activated && showClickHint && (
-        <div className="pointer-events-none absolute top-1/2 left-1/2 z-[220] aspect-[327/326] w-[min(560px,56vw)] -translate-x-1/2 -translate-y-1/2 max-[768px]:w-[min(420px,80vw)]">
-          <span
-            className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
-            style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
-          >
-            {isCoarsePointer ? 'tap' : 'click'}
-          </span>
+      {!activated && (
+        <div className="pointer-events-auto absolute top-1/2 left-1/2 z-[200] -translate-x-1/2 -translate-y-1/2">
+          <video
+            className="block h-auto w-[min(560px,56vw)] select-none object-contain mix-blend-multiply max-[768px]:w-[min(420px,80vw)]"
+            src="/watercolor/intro.webm"
+            muted
+            playsInline
+            autoPlay
+            onEnded={() => setVideoFinished(true)}
+            onClick={handleActivate}
+            aria-label={videoFinished ? 'Activate homepage experience' : 'Intro video'}
+          />
+          {showClickHint && (
+            <span
+              className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
+              style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
+            >
+              {isCoarsePointer ? 'tap' : 'click'}
+            </span>
+          )}
         </div>
       )}
 
