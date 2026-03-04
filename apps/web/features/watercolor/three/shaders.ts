@@ -234,11 +234,11 @@ vec3 inkLightMint = vec3(0.55, 0.75, 0.65);
 vec3 inkWhite = vec3(1.0, 1.0, 1.0);
 
 vec3 getInkColor(float intensity) {
-  if (intensity > 0.92) {
-    float t = (intensity - 0.92) / 0.08;
+  if (intensity > 0.98) {
+    float t = (intensity - 0.98) / 0.02;
     return mix(inkGreen, inkBlack, t);
   } else if (intensity > 0.85) {
-    float t = (intensity - 0.85) / 0.07;
+    float t = (intensity - 0.85) / 0.13;
     return mix(inkMint, inkGreen, t);
   } else if (intensity > 0.3) {
     float t = (intensity - 0.3) / 0.55;
@@ -250,17 +250,25 @@ vec3 getInkColor(float intensity) {
 }
 
 void main() {
-  float inkIntensity = sceneInkIntensity(vUv);
-  float grayValue = 1.0 - inkIntensity;
+  float inkIntensityRaw = sceneInkIntensity(vUv);
+  float inkIntensity = inkIntensityRaw;
+
+  float displayIntensity = inkIntensity;
+  if (displayIntensity > 0.55) {
+    float t = (displayIntensity - 0.55) / 0.35;
+    displayIntensity = 0.55 + clamp(t, 0.0, 1.0) * 0.18;
+  }
+
+  float grayValue = 1.0 - displayIntensity;
   vec3 remapped = vec3(grayValue);
 
-  vec3 tintColor = getInkColor(inkIntensity);
+  vec3 tintColor = getInkColor(displayIntensity);
   float tintIntensity = 1.0 - (tintColor.r + tintColor.g + tintColor.b) / 3.0;
   vec3 normalizedTint = tintColor * (grayValue / max(1.0 - tintIntensity, 0.01));
   normalizedTint = clamp(normalizedTint, vec3(0.0), vec3(1.0));
 
   float tintAmount = 0.62;
-  remapped = mix(remapped, normalizedTint, tintAmount * inkIntensity);
+  remapped = mix(remapped, normalizedTint, tintAmount * displayIntensity);
 
   vec2 aspect = vec2(resolution.y / resolution.x, 1.0);
   vec2 gradStep = aspect * 0.008;
