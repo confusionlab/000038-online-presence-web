@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import {
   vertexShader,
   fboShader,
+  finalCompositeShader,
   inkBrushVertexShader,
   inkBrushFragmentShader,
 } from './shaders';
@@ -22,6 +23,8 @@ export interface WatercolorSketchOptions {
   container: HTMLElement;
   stampUrl?: string;
   mapUrl?: string;
+  paperUrl?: string;
+  paperStrength?: number;
   inkEnabled?: boolean;
 }
 
@@ -79,7 +82,7 @@ export class WatercolorSketch {
   private fboQuad: THREE.Mesh;
 
   private finalScene: THREE.Scene;
-  private finalQuadMaterial: THREE.MeshBasicMaterial;
+  private finalQuadMaterial: THREE.ShaderMaterial;
   private finalQuad: THREE.Mesh;
 
   private pointer = new THREE.Vector2();
@@ -115,6 +118,8 @@ export class WatercolorSketch {
   private inkEnabled = true;
   private mapInfluence = 0.0;
   private repelMapTexture: THREE.Texture | null = null;
+  private paperTexture: THREE.Texture | null = null;
+  private readonly paperStrength: number;
 
   constructor(options: WatercolorSketchOptions) {
     this.container = options.container;
@@ -130,6 +135,7 @@ export class WatercolorSketch {
     this.height = height;
     this.renderWidth = Math.max(1, Math.round(this.width * this.renderScale));
     this.renderHeight = Math.max(1, Math.round(this.height * this.renderScale));
+    this.paperStrength = options.paperStrength ?? (isCoarsePointer ? 0.52 : 0.4);
 
     this.inkEnabled = options.inkEnabled ?? true;
 
@@ -182,7 +188,17 @@ export class WatercolorSketch {
     this.fboScene.add(this.fboQuad);
 
     this.finalScene = new THREE.Scene();
-    this.finalQuadMaterial = new THREE.MeshBasicMaterial({ map: this.readTarget.texture });
+    this.finalQuadMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        tScene: { value: this.readTarget.texture },
+        tPaper: { value: null },
+        paperStrength: { value: this.paperStrength },
+        resolution: { value: new THREE.Vector4(this.renderWidth, this.renderHeight, 1, 1) },
+      },
+      precision: 'mediump',
+      vertexShader,
+      fragmentShader: finalCompositeShader,
+    });
     this.finalQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalQuadMaterial);
     this.finalScene.add(this.finalQuad);
 
@@ -205,6 +221,8 @@ export class WatercolorSketch {
     if (options.mapUrl) {
       this.loadRepelMap(options.mapUrl);
     }
+
+    this.loadPaperTexture(options.paperUrl ?? '/images/ui/paper-texture-seamless.jpeg');
 
     window.addEventListener('mousemove', this.handleMouseMove, { passive: true });
     this.renderer.domElement.addEventListener('touchstart', this.handleTouchStart, { passive: false });
@@ -304,6 +322,8 @@ export class WatercolorSketch {
     this.repelMapTexture = this.createNeutralRepelMap();
     this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
     this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
+    this.paperTexture = this.createNeutralPaperTexture();
+    this.finalQuadMaterial.uniforms.tPaper.value = this.paperTexture;
   }
 
   private createNeutralRepelMap(): THREE.DataTexture {
@@ -318,6 +338,13 @@ export class WatercolorSketch {
     }
 
     const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  private createNeutralPaperTexture(): THREE.DataTexture {
+    const data = new Uint8Array([255, 255, 255, 255]);
+    const texture = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
     texture.needsUpdate = true;
     return texture;
   }
@@ -344,6 +371,19 @@ export class WatercolorSketch {
       const mapAspectRatio = texture.image ? texture.image.width / texture.image.height : 1.0;
       this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
       this.fboMaterial.uniforms.mapTextureAspectRatio.value = mapAspectRatio;
+    });
+  }
+
+  private loadPaperTexture(url: string): void {
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.load(url, (texture) => {
+      this.paperTexture?.dispose();
+      this.paperTexture = texture;
+      this.paperTexture.minFilter = THREE.LinearFilter;
+      this.paperTexture.magFilter = THREE.LinearFilter;
+      this.paperTexture.wrapS = THREE.RepeatWrapping;
+      this.paperTexture.wrapT = THREE.RepeatWrapping;
+      this.finalQuadMaterial.uniforms.tPaper.value = this.paperTexture;
     });
   }
 
@@ -522,6 +562,7 @@ export class WatercolorSketch {
     this.writeTarget.setSize(this.renderWidth, this.renderHeight);
 
     this.fboMaterial.uniforms.resolution.value.set(this.renderWidth, this.renderHeight, 1, 1);
+    this.finalQuadMaterial.uniforms.resolution.value.set(this.renderWidth, this.renderHeight, 1, 1);
 
     // Reset simulation buffers to white on resize to avoid stretched feedback state.
     this.renderer.setRenderTarget(this.readTarget);
@@ -593,7 +634,7 @@ export class WatercolorSketch {
     this.renderer.setRenderTarget(this.writeTarget);
     this.renderer.render(this.fboScene, this.fboCamera);
 
-    this.finalQuadMaterial.map = this.writeTarget.texture;
+    this.finalQuadMaterial.uniforms.tScene.value = this.writeTarget.texture;
 
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.finalScene, this.fboCamera);
@@ -798,6 +839,7 @@ export class WatercolorSketch {
 
     this.stampTexture?.dispose();
     this.repelMapTexture?.dispose();
+    this.paperTexture?.dispose();
 
     this.sourceTarget.dispose();
     this.readTarget.dispose();

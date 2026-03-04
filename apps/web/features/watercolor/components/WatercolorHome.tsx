@@ -283,6 +283,8 @@ export function WatercolorHome() {
     [router]
   );
 
+  const showDomPaperFallback = !sketchApi;
+
   return (
     <main
       className={`relative min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
@@ -291,6 +293,7 @@ export function WatercolorHome() {
         <WatercolorCanvas
           stampUrl="/watercolor/stamp.png"
           mapUrl="/watercolor/map.png"
+          paperUrl="/images/ui/paper-texture-seamless.jpeg"
           inkEnabled={false}
           onReady={handleSketchReady}
           onError={handleSketchError}
@@ -298,12 +301,8 @@ export function WatercolorHome() {
       </div>
 
       <div
-        className={`pointer-events-none absolute inset-0 z-[1000] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat ${
-          isCoarsePointer
-            ? activated
-              ? 'opacity-[0.28] mix-blend-normal'
-              : 'opacity-[0.12] mix-blend-normal'
-            : 'opacity-100 mix-blend-multiply'
+        className={`pointer-events-none absolute inset-0 z-[30] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat transition-opacity duration-300 ${
+          showDomPaperFallback ? 'opacity-40 mix-blend-multiply' : 'opacity-0'
         }`}
         aria-hidden="true"
       />
@@ -320,7 +319,6 @@ export function WatercolorHome() {
             playsInline
             autoPlay
             preload="auto"
-            poster="/watercolor/confusion-lab-text-logo.png"
             onLoadedData={tryPlayIntroVideo}
             onCanPlay={tryPlayIntroVideo}
             onEnded={() => setVideoFinished(true)}

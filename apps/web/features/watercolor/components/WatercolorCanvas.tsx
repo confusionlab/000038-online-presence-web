@@ -6,6 +6,7 @@ import { WatercolorSketch, WatercolorSketchApi } from '../three/WatercolorSketch
 export interface WatercolorCanvasProps {
   stampUrl?: string;
   mapUrl?: string;
+  paperUrl?: string;
   inkEnabled?: boolean;
   onReady?: (api: WatercolorSketchApi) => void;
   onError?: (error: unknown) => void;
@@ -25,6 +26,7 @@ function hasWebglSupport(): boolean {
 export function WatercolorCanvas({
   stampUrl,
   mapUrl,
+  paperUrl,
   inkEnabled,
   onReady,
   onError,
@@ -45,6 +47,7 @@ export function WatercolorCanvas({
         container: containerRef.current,
         stampUrl,
         mapUrl,
+        paperUrl,
         inkEnabled,
       });
     } catch (error) {
@@ -62,6 +65,7 @@ export function WatercolorCanvas({
   }, [
     stampUrl,
     mapUrl,
+    paperUrl,
     inkEnabled,
     onReady,
     onError,

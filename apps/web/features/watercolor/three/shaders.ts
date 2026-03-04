@@ -269,6 +269,34 @@ void main() {
 }
 `;
 
+export const finalCompositeShader = `
+uniform sampler2D tScene;
+uniform sampler2D tPaper;
+uniform float paperStrength;
+uniform vec4 resolution;
+varying vec2 vUv;
+
+float blendDarken(float base, float blend) {
+  return min(base, blend);
+}
+
+vec3 blendDarken(vec3 base, vec3 blend) {
+  return vec3(blendDarken(base.r, blend.r), blendDarken(base.g, blend.g), blendDarken(base.b, blend.b));
+}
+
+vec3 blendDarken(vec3 base, vec3 blend, float opacity) {
+  return blendDarken(base, blend) * opacity + base * (1.0 - opacity);
+}
+
+void main() {
+  vec3 sceneColor = texture2D(tScene, vUv).rgb;
+  vec2 paperUv = vUv * vec2(resolution.x / 680.0, resolution.y / 680.0);
+  vec3 paperColor = texture2D(tPaper, paperUv).rgb;
+  vec3 composed = blendDarken(sceneColor, paperColor, paperStrength);
+  gl_FragColor = vec4(composed, 1.0);
+}
+`;
+
 // Ink brush vertex shader with noise distortion
 export const inkBrushVertexShader = `
 uniform float time;
