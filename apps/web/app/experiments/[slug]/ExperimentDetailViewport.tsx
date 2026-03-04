@@ -3,7 +3,7 @@
 
 import gsap from 'gsap';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { ApothecarySlot } from '@/components/ApothecarySlot';
 import { ApothecaryTaggedText } from '@/components/ApothecaryTaggedText';
@@ -72,6 +72,7 @@ const DEFAULT_NAME_TAG_LABELS: NameTagLabels = {
   next: 'NEXT',
   next2: 'NEXT',
 };
+let lastKnownPointerPosition: { x: number; y: number } | null = null;
 
 const getCenteredTrackX = (viewport: HTMLDivElement) => {
   const panelWidth = viewport.clientWidth * PANEL_COLUMN_WIDTH_RATIO;
@@ -482,17 +483,26 @@ export function ExperimentDetailViewport({
   );
   const [hoveredPosterKey, setHoveredPosterKey] = useState<PosterHoverKey | null>(null);
   const [displayPosterUrl, setDisplayPosterUrl] = useState<string | null>(null);
+  const hoveredPosterKeyRef = useRef<PosterHoverKey | null>(null);
   const navigationLockRef = useRef(false);
 
-  const getPosterUrlForKey = (key: PosterHoverKey | null) => {
-    if (key === 'prev') return prev.imageUrl;
-    if (key === 'current') return current.imageUrl;
-    if (key === 'next') return next.imageUrl;
-    return null;
-  };
+  const resolvePosterHoverKey = useCallback((clientX: number) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return null;
 
-  const updatePosterPreview = (key: PosterHoverKey | null, clientX?: number, clientY?: number) => {
-    const imageUrl = getPosterUrlForKey(key);
+    const rect = viewport.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+
+    const relativeX = (clientX - rect.left) / rect.width;
+    if (relativeX < 0 || relativeX > 1) return null;
+    if (relativeX < SIDE_HOVER_ZONE_RATIO) return 'prev';
+    if (relativeX > 1 - SIDE_HOVER_ZONE_RATIO) return 'next';
+    return 'current';
+  }, []);
+
+  const updatePosterPreview = useCallback((key: PosterHoverKey | null, clientX?: number, clientY?: number) => {
+    const imageUrl =
+      key === 'prev' ? prev.imageUrl : key === 'current' ? current.imageUrl : key === 'next' ? next.imageUrl : null;
     if (!key || !imageUrl) {
       setHoveredPosterKey(null);
       return;
@@ -503,7 +513,7 @@ export function ExperimentDetailViewport({
       state.targetX = clientX;
       state.targetY = clientY + 14;
 
-      if (hoveredPosterKey === null) {
+      if (hoveredPosterKeyRef.current === null) {
         state.currentX = state.targetX;
         state.currentY = state.targetY;
         state.lastX = state.targetX;
@@ -521,21 +531,7 @@ export function ExperimentDetailViewport({
 
     setDisplayPosterUrl(imageUrl);
     setHoveredPosterKey(key);
-  };
-
-  const resolvePosterHoverKey = (clientX: number) => {
-    const viewport = viewportRef.current;
-    if (!viewport) return null;
-
-    const rect = viewport.getBoundingClientRect();
-    if (rect.width <= 0) return null;
-
-    const relativeX = (clientX - rect.left) / rect.width;
-    if (relativeX < 0 || relativeX > 1) return null;
-    if (relativeX < SIDE_HOVER_ZONE_RATIO) return 'prev';
-    if (relativeX > 1 - SIDE_HOVER_ZONE_RATIO) return 'next';
-    return 'current';
-  };
+  }, [current.imageUrl, next.imageUrl, prev.imageUrl]);
   const setPersistentHoveredNavDirection = (
     value:
       | ExperimentNavDirection
@@ -559,6 +555,10 @@ export function ExperimentDetailViewport({
   };
 
   useEffect(() => {
+    hoveredPosterKeyRef.current = hoveredPosterKey;
+  }, [hoveredPosterKey]);
+
+  useEffect(() => {
     if (!pathname) return;
 
     const storage = window.sessionStorage;
@@ -575,53 +575,75 @@ export function ExperimentDetailViewport({
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [pathname]);
+  }, [pathname, resolvePosterHoverKey, updatePosterPreview]);
 
   useLayoutEffect(() => {
     navigationLockRef.current = false;
+    lastPointerPositionRef.current = lastPointerPositionRef.current ?? lastKnownPointerPosition;
 
     const syncHoverState = () => {
       const prevZone = prevHoverZoneRef.current;
       const nextZone = nextHoverZoneRef.current;
+      const viewport = viewportRef.current;
 
       if (nextZone?.matches(':hover')) {
         setPersistentHoveredNavDirection('next');
-        return;
-      }
-
-      if (prevZone?.matches(':hover')) {
+      } else if (prevZone?.matches(':hover')) {
         setPersistentHoveredNavDirection('prev');
-        return;
-      }
+      } else {
+        const pointerPosition = lastPointerPositionRef.current;
+        if (pointerPosition) {
+          const pointedElement = document.elementFromPoint(
+            pointerPosition.x,
+            pointerPosition.y
+          ) as HTMLElement | null;
 
-      const pointerPosition = lastPointerPositionRef.current;
-      if (pointerPosition) {
-        const pointedElement = document.elementFromPoint(
-          pointerPosition.x,
-          pointerPosition.y
-        ) as HTMLElement | null;
-
-        if (pointedElement) {
-          if (nextZone?.contains(pointedElement)) {
-            setPersistentHoveredNavDirection('next');
-            return;
+          if (pointedElement) {
+            if (nextZone?.contains(pointedElement)) {
+              setPersistentHoveredNavDirection('next');
+            } else if (prevZone?.contains(pointedElement)) {
+              setPersistentHoveredNavDirection('prev');
+            } else {
+              setPersistentHoveredNavDirection(null);
+            }
+          } else {
+            setPersistentHoveredNavDirection(null);
           }
-
-          if (prevZone?.contains(pointedElement)) {
-            setPersistentHoveredNavDirection('prev');
-            return;
-          }
+        } else {
+          setPersistentHoveredNavDirection(null);
         }
       }
 
-      setPersistentHoveredNavDirection(null);
+      const pointerPosition = lastPointerPositionRef.current;
+      if (!pointerPosition || !viewport) {
+        setHoveredPosterKey(null);
+        return;
+      }
+
+      const rect = viewport.getBoundingClientRect();
+      const isInsideViewport =
+        pointerPosition.x >= rect.left &&
+        pointerPosition.x <= rect.right &&
+        pointerPosition.y >= rect.top &&
+        pointerPosition.y <= rect.bottom;
+
+      if (!isInsideViewport) {
+        setHoveredPosterKey(null);
+        return;
+      }
+
+      updatePosterPreview(
+        resolvePosterHoverKey(pointerPosition.x),
+        pointerPosition.x,
+        pointerPosition.y
+      );
     };
 
     const rafId = window.requestAnimationFrame(syncHoverState);
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [pathname]);
+  }, [pathname, resolvePosterHoverKey, updatePosterPreview]);
 
   useEffect(() => {
     const relatedSlugs = new Set([previous2.slug, prev.slug, next.slug, next2.slug]);
@@ -651,7 +673,9 @@ export function ExperimentDetailViewport({
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
-      lastPointerPositionRef.current = { x: event.clientX, y: event.clientY };
+      const nextPosition = { x: event.clientX, y: event.clientY };
+      lastPointerPositionRef.current = nextPosition;
+      lastKnownPointerPosition = nextPosition;
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
