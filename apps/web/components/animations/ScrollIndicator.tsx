@@ -18,38 +18,50 @@ export function ScrollIndicator({ className = '', label = 'scroll', delay = 0 }:
   const rightLineRef = useRef<HTMLSpanElement | null>(null);
   const textRef = useRef<HTMLSpanElement | null>(null);
   const drawTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const hideTweenRef = useRef<gsap.core.Tween | null>(null);
+  const hasStartedDismissRef = useRef(false);
   const [isDismissed, setIsDismissed] = useState(false);
-  const [isHiding, setIsHiding] = useState(false);
 
   useLayoutEffect(() => {
-    if (isDismissed || isHiding) return;
+    if (isDismissed) return;
+    const root = scopeRef.current;
+    if (!root) return;
 
-    const dismiss = () => {
-      setIsHiding(true);
-    };
+    if (window.scrollY > 0) {
+      setIsDismissed(true);
+      return;
+    }
 
     const handleScroll = () => {
-      dismiss();
+      if (hasStartedDismissRef.current) return;
+      hasStartedDismissRef.current = true;
+
+      drawTimelineRef.current?.kill();
+      drawTimelineRef.current = null;
+      hideTweenRef.current?.kill();
+      hideTweenRef.current = gsap.to(root, {
+        autoAlpha: 0,
+        y: 6,
+        duration: 0.3,
+        ease: 'power2.out',
+        overwrite: 'auto',
+        onComplete: () => {
+          setIsDismissed(true);
+        },
+      });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    let dismissOnMountRafId: number | null = null;
-    if (window.scrollY > 0) {
-      dismissOnMountRafId = window.requestAnimationFrame(() => {
-        dismiss();
-      });
-    }
 
     return () => {
-      if (dismissOnMountRafId !== null) {
-        window.cancelAnimationFrame(dismissOnMountRafId);
-      }
       window.removeEventListener('scroll', handleScroll);
+      hideTweenRef.current?.kill();
+      hideTweenRef.current = null;
     };
-  }, [isDismissed, isHiding]);
+  }, [isDismissed]);
 
   useLayoutEffect(() => {
-    if (isDismissed || isHiding) return;
+    if (isDismissed) return;
 
     const root = scopeRef.current;
     const leftLine = leftLineRef.current;
@@ -112,31 +124,7 @@ export function ScrollIndicator({ className = '', label = 'scroll', delay = 0 }:
       drawTimelineRef.current = null;
       context.revert();
     };
-  }, [delay, isDismissed, isHiding, label]);
-
-  useLayoutEffect(() => {
-    if (!isHiding) return;
-
-    const root = scopeRef.current;
-    if (!root) return;
-
-    drawTimelineRef.current?.kill();
-    drawTimelineRef.current = null;
-
-    const fadeOutTween = gsap.to(root, {
-      autoAlpha: 0,
-      y: 3,
-      duration: 0.2,
-      ease: 'power1.out',
-      onComplete: () => {
-        setIsDismissed(true);
-      },
-    });
-
-    return () => {
-      fadeOutTween.kill();
-    };
-  }, [isHiding]);
+  }, [delay, isDismissed, label]);
 
   if (isDismissed) return null;
 

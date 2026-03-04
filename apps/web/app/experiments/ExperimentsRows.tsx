@@ -47,15 +47,25 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
       const follow = 0.17;
       const rotationLerp = 0.2;
       const maxRotation = 4;
+      const maxVerticalRotation = 3.75;
 
       state.currentX += (state.targetX - state.currentX) * follow;
       state.currentY += (state.targetY - state.currentY) * follow;
 
       const deltaX = state.currentX - state.lastX;
+      const deltaY = state.currentY - state.lastY;
       state.lastX = state.currentX;
       state.lastY = state.currentY;
 
-      const targetRotateZ = Math.max(-maxRotation, Math.min(maxRotation, deltaX * 0.9));
+      const horizontalRotation = deltaX * 1.8;
+      const verticalRotation = Math.max(
+        -maxVerticalRotation,
+        Math.min(maxVerticalRotation, -deltaY * 1.35)
+      );
+      const targetRotateZ = Math.max(
+        -maxRotation,
+        Math.min(maxRotation, horizontalRotation + verticalRotation)
+      );
       state.rotateZ += (targetRotateZ - state.rotateZ) * rotationLerp;
 
       if (previewRef.current) {
