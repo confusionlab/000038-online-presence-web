@@ -224,38 +224,40 @@ export function SiteNavbar() {
 
           <div className="relative z-[100] flex w-[336px] flex-col pt-8 pr-16">
             <div ref={headerRef} className="opacity-0">
-              <div className="relative aspect-[468/120] w-full overflow-visible">
-                <Image
-                  src="/images/navbar/text-logo-fallback.png"
-                  alt="ConFusion Lab"
-                  fill
-                  sizes="336px"
-                  className={`origin-center scale-[1.08] object-cover ${showVideoLogo ? 'hidden' : 'block'}`}
-                  priority
-                />
-                <video
-                  ref={videoRef}
-                  src={LOGO_VIDEO_URL}
-                  loop={false}
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className={`h-full w-full origin-center scale-[1.08] object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
-                  onLoadedData={(event) => {
-                    event.currentTarget.pause();
-                    event.currentTarget.currentTime = 0.001;
-                  }}
-                  onEnded={(event) => {
-                    event.currentTarget.pause();
-                    if (!Number.isNaN(event.currentTarget.duration)) {
-                      event.currentTarget.currentTime = Math.max(
-                        0,
-                        event.currentTarget.duration - 0.001
-                      );
-                    }
-                  }}
-                />
-              </div>
+              <Link href="/" aria-label="Go to homepage" className="block">
+                <div className="relative aspect-[468/120] w-full overflow-visible">
+                  <Image
+                    src="/images/navbar/text-logo-fallback.png"
+                    alt="ConFusion Lab"
+                    fill
+                    sizes="336px"
+                    className={`origin-center scale-[1.08] object-cover ${showVideoLogo ? 'hidden' : 'block'}`}
+                    priority
+                  />
+                  <video
+                    ref={videoRef}
+                    src={LOGO_VIDEO_URL}
+                    loop={false}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className={`h-full w-full origin-center scale-[1.08] object-cover ${showVideoLogo ? 'block' : 'hidden'}`}
+                    onLoadedData={(event) => {
+                      event.currentTarget.pause();
+                      event.currentTarget.currentTime = 0.001;
+                    }}
+                    onEnded={(event) => {
+                      event.currentTarget.pause();
+                      if (!Number.isNaN(event.currentTarget.duration)) {
+                        event.currentTarget.currentTime = Math.max(
+                          0,
+                          event.currentTarget.duration - 0.001
+                        );
+                      }
+                    }}
+                  />
+                </div>
+              </Link>
             </div>
 
             <nav className="flex flex-col gap-0" aria-label="Primary">
