@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef} from "react";
 import type {ReactEventHandler} from "react";
 import Hls from "hls.js";
 
@@ -67,21 +67,39 @@ export function AdaptiveVideo({
   onLoadedMetadata,
 }: AdaptiveVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [failedMp4Key, setFailedMp4Key] = useState<string | null>(null);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     let hls: Hls | null = null;
-    const currentMp4Key = playbackId && mp4Src ? `${playbackId}:${mp4Src}` : null;
-    const shouldUseMp4 = Boolean(
-      playbackId && preferMp4 && mp4Src && currentMp4Key && failedMp4Key !== currentMp4Key,
-    );
+    let triedMp4 = false;
+    let triedHls = false;
 
-    if (shouldUseMp4 && mp4Src) {
+    const destroyHls = () => {
+      hls?.destroy();
+      hls = null;
+    };
+
+    const playWhenReady = () => {
+      if (autoPlay) {
+        // Source changes and asynchronous HLS setup can interrupt autoplay.
+        // Browsers may still require a user gesture for unmuted playback.
+        void video.play().catch(() => {});
+      }
+    };
+
+    const loadMp4 = () => {
+      if (!mp4Src || triedMp4) return false;
+      triedMp4 = true;
+      destroyHls();
       video.src = mp4Src;
-    } else if (playbackId) {
+      return true;
+    };
+
+    const loadHls = () => {
+      if (!playbackId || triedHls) return false;
+      triedHls = true;
       const hlsUrl = muxStreamUrlForPlaybackId(playbackId);
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
         video.src = hlsUrl;
@@ -93,30 +111,45 @@ export function AdaptiveVideo({
           abrEwmaDefaultEstimate: startupBandwidthEstimate,
           abrEwmaDefaultEstimateMax: Math.max(startupBandwidthEstimate * 2, 10_000_000),
         });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          // hls.js errors do not necessarily emit an HTML video error event.
+          if (data.fatal) {
+            destroyHls();
+            loadMp4();
+          }
+        });
         hls.loadSource(hlsUrl);
         hls.attachMedia(video);
-      } else {
+      } else if (!loadMp4()) {
         video.src = hlsUrl;
       }
+      return true;
+    };
+
+    const onError = () => {
+      if (!playbackId) return;
+      // Try each format only once per source, so two failures cannot loop.
+      if (!triedHls) loadHls();
+      else loadMp4();
+    };
+
+    video.addEventListener("error", onError);
+    video.addEventListener("canplay", playWhenReady);
+
+    if (playbackId) {
+      if (!preferMp4 || !loadMp4()) loadHls();
+    } else if (src) {
+      video.load();
     }
 
     return () => {
-      if (hls) {
-        hls.destroy();
-      }
-      if (video) {
-        video.removeAttribute("src");
-        video.load();
-      }
+      video.removeEventListener("error", onError);
+      video.removeEventListener("canplay", playWhenReady);
+      destroyHls();
+      video.removeAttribute("src");
+      video.load();
     };
-  }, [failedMp4Key, playbackId, preferMp4, mp4Src, src]);
-
-  const onError: ReactEventHandler<HTMLVideoElement> = () => {
-    const currentMp4Key = playbackId && mp4Src ? `${playbackId}:${mp4Src}` : null;
-    if (playbackId && preferMp4 && mp4Src && currentMp4Key && failedMp4Key !== currentMp4Key) {
-      setFailedMp4Key(currentMp4Key);
-    }
-  };
+  }, [autoPlay, playbackId, preferMp4, mp4Src, src]);
 
   return (
     <video
@@ -131,7 +164,6 @@ export function AdaptiveVideo({
       aria-label={ariaLabel}
       controls={controls}
       onLoadedMetadata={onLoadedMetadata}
-      onError={onError}
     >
       {!playbackId && src ? <source src={src} type={mimeType ?? "video/webm"} /> : null}
     </video>

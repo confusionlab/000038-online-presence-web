@@ -11,6 +11,7 @@ import {
   GRID_COLUMNS_CLASS,
   resolveLegacyVideoUrl,
   resolveMuxPlaybackId,
+  resolveMuxStaticMp4Url,
   resolveVideoPosterUrl,
 } from "./types";
 import {MediaItemCard} from "./MediaItemCard";
@@ -784,6 +785,7 @@ function LightboxMedia({
       <div className="relative inline-block" style={{width: videoBoxWidth, height: videoBoxHeight}}>
         <AdaptiveVideo
           playbackId={playbackId}
+          mp4Src={resolveMuxStaticMp4Url(item)}
           src={videoUrl}
           mimeType={mimeType}
           className="block h-full w-full object-contain"
