@@ -89,7 +89,7 @@ export function MediaItemCard({
           src={videoUrl}
           mimeType={mimeType}
           className={useIntrinsicHeight
-            ? "block h-auto max-h-[80vh] w-full"
+            ? "block h-auto max-h-[80vh] w-full object-contain"
             : preserveAspectRatio
             ? "block h-[40vh] max-h-[80vh] w-auto object-contain object-top"
             : containInFill
@@ -133,7 +133,7 @@ export function MediaItemCard({
         height={imageHeight}
         sizes={imageSizes}
         className={useIntrinsicHeight
-          ? "block h-auto max-h-[80vh] w-full"
+          ? "block h-auto max-h-[80vh] w-full object-contain"
           : preserveAspectRatio
           ? "block h-[40vh] max-h-[80vh] w-auto object-contain object-top"
           : containInFill
