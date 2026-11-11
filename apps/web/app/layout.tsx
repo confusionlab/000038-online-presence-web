@@ -40,7 +40,7 @@ export default async function RootLayout({
         {/* Temporary mobile placeholder; remove this and the desktop wrapper when ready. */}
         <main className="grid min-h-dvh place-items-center px-6 py-12 text-center text-xl leading-relaxed [font-family:'TypewriterCustom','Courier_New',monospace] md:hidden">
           <div className="space-y-4">
-            <h1>Mobile. Coming soon.</h1>
+            <h1>Mobile coming soon</h1>
             <p>Please open on desktop.</p>
           </div>
         </main>
