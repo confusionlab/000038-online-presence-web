@@ -561,6 +561,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         >
                           {previewProject.imageUrl ? (
                             <Image
+                              key={`${previewProject._id}:${previewProject.imageUrl}`}
                               src={previewProject.imageUrl}
                               alt={previewProject.title}
                               fill
