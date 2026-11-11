@@ -37,10 +37,19 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <RouteMemory />
-        <SiteNavbar />
-        {children}
-        {isVisualEditingDev && isDraftModeEnabled ? <VisualEditing /> : null}
+        {/* Temporary mobile placeholder; remove this and the desktop wrapper when ready. */}
+        <main className="grid min-h-dvh place-items-center px-6 py-12 text-center text-xl leading-relaxed [font-family:'TypewriterCustom','Courier_New',monospace] md:hidden">
+          <div className="space-y-4">
+            <h1>Mobile. Coming soon.</h1>
+            <p>Please open on desktop.</p>
+          </div>
+        </main>
+        <div className="hidden md:contents">
+          <RouteMemory />
+          <SiteNavbar />
+          {children}
+          {isVisualEditingDev && isDraftModeEnabled ? <VisualEditing /> : null}
+        </div>
       </body>
     </html>
   );
