@@ -63,6 +63,18 @@ export type MediaVideo = {
 
 export type MediaItem = MediaImage | MediaVideo;
 
+export type FilmVideo = {
+  _type: "filmVideo";
+  title?: string;
+  caption?: string;
+  posterTime?: number;
+  poster?: SanityImageSource;
+  video?: MuxVideoField;
+};
+
+// Fields the Mux helpers below rely on; shared by `mediaVideo` and `filmVideo`.
+type MuxBackedVideo = Pick<MediaVideo, "video" | "poster" | "posterTime" | "demoPosterSrc">;
+
 export type MultimediaComponent = {
   _type: "multimediaComponent";
   layout?: "carousel" | "grid" | "gridFrame" | "stickyScroll";
@@ -110,7 +122,7 @@ export const fileUrlForRef = (assetRef?: string) => {
   return `https://cdn.sanity.io/files/${projectId}/${dataset}/${id}.${extension}`;
 };
 
-export const resolveMuxPlaybackId = (item: MediaVideo) => {
+export const resolveMuxPlaybackId = (item: MuxBackedVideo) => {
   const playbackId = item.video?.asset?.playbackId;
   return typeof playbackId === "string" && playbackId.length > 0 ? playbackId : null;
 };
@@ -130,7 +142,7 @@ export const muxPosterUrlForPlaybackId = (
   `https://image.mux.com/${encodeURIComponent(playbackId)}/thumbnail.webp?time=${time}&width=${width}&fit_mode=preserve`;
 
 export const resolveVideoPosterUrl = (
-  item: MediaVideo,
+  item: MuxBackedVideo,
   {width = 1800}: {width?: number} = {},
 ) => {
   if (item.demoPosterSrc) return item.demoPosterSrc;
@@ -145,7 +157,7 @@ export const resolveVideoPosterUrl = (
   return muxPosterUrlForPlaybackId(playbackId, {time: item.posterTime ?? item.video?.asset?.thumbTime ?? 0, width});
 };
 
-export const resolveMuxStaticMp4Url = (item: MediaVideo) => {
+export const resolveMuxStaticMp4Url = (item: MuxBackedVideo) => {
   const playbackId = resolveMuxPlaybackId(item);
   if (!playbackId) return null;
 
@@ -177,13 +189,13 @@ export const resolveMuxStaticMp4Url = (item: MediaVideo) => {
   return muxStaticMp4UrlForPlaybackId(playbackId, first.name);
 };
 
-export const resolveVideoDurationSeconds = (item: MediaVideo) => {
+export const resolveVideoDurationSeconds = (item: MuxBackedVideo) => {
   const duration = item.video?.asset?.data?.duration;
   if (!Number.isFinite(duration) || (duration ?? 0) <= 0) return null;
   return Number(duration);
 };
 
-export const getMediaVideoAspectRatio = (item: MediaVideo) => {
+export const getMediaVideoAspectRatio = (item: MuxBackedVideo) => {
   const ratio = item.video?.asset?.data?.aspect_ratio;
   if (typeof ratio !== "string") return null;
 

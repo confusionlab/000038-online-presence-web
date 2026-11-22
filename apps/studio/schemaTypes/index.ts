@@ -1,4 +1,5 @@
 import {experimentType} from './experimentType'
+import {filmVideoType} from './filmVideoType'
 import {mediaImageType, mediaVideoType} from './mediaTypes'
 import {multimediaComponentType} from './multimediaComponentType'
 import {projectType} from './projectType'
@@ -15,4 +16,5 @@ export const schemaTypes = [
   multimediaComponentType,
   sectionTextType,
   videoEmbedType,
+  filmVideoType,
 ]

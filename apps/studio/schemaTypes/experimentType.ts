@@ -88,6 +88,7 @@ export const experimentType = defineType({
       of: [
         {type: 'block'},
         {type: 'sectionText', title: 'Section Text'},
+        {type: 'filmVideo', title: 'Film'},
         {type: 'videoEmbed', title: 'Video Embed'},
         {type: 'multimediaComponent', title: 'Multimedia'},
       ],

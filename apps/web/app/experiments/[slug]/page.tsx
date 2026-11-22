@@ -37,6 +37,23 @@ const EXPERIMENT_BODY_QUERY = `*[
 ][0]{
   body[]{
     ...,
+    _type == "filmVideo" => {
+      ...,
+      video{
+        ...,
+        asset->{
+          _id,
+          status,
+          playbackId,
+          thumbTime,
+          data{
+            duration,
+            aspect_ratio,
+            static_renditions
+          }
+        }
+      }
+    },
     _type == "multimediaComponent" => {
       ...,
       items[]{

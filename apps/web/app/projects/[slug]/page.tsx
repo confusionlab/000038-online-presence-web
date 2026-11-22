@@ -18,6 +18,23 @@ const PROJECT_QUERY = `*[_type == "project" && slug.current == $slug][0]{
   guidingQuestions,
   body[]{
     ...,
+    _type == "filmVideo" => {
+      ...,
+      video{
+        ...,
+        asset->{
+          _id,
+          status,
+          playbackId,
+          thumbTime,
+          data{
+            duration,
+            aspect_ratio,
+            static_renditions
+          }
+        }
+      }
+    },
     _type == "multimediaComponent" => {
       ...,
       items[]{

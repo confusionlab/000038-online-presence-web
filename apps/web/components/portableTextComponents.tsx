@@ -3,7 +3,8 @@ import {type PortableTextComponents} from "next-sanity";
 import {GridBlock} from "@/components/GridBlock";
 import {HorizontalLineSectionInfo} from "@/components/HorizontalLineSectionInfo";
 import {SectionInfo} from "@/components/SectionInfo";
-import {type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/components/media/types";
+import {type FilmVideo, type MultimediaComponent, type MediaItem, GRID_COLUMNS_CLASS} from "@/components/media/types";
+import {FilmVideoSection} from "@/components/media/FilmVideoSection";
 import {MediaCollection} from "@/components/media/MediaCollection";
 import {StickyScrollMultimedia} from "@/components/media/StickyScrollMultimedia";
 
@@ -262,6 +263,7 @@ export const portableTextComponents: PortableTextComponents = {
   },
   types: {
     videoEmbed: ({value}: {value: VideoEmbedBlock}) => <VideoEmbedSection value={value} />,
+    filmVideo: ({value}: {value: FilmVideo}) => <FilmVideoSection value={value} />,
     sectionText: ({value}: {value: SectionTextBlock}) => {
       const headingLines = Array.isArray(value?.headingLines)
         ? value.headingLines.filter((line): line is string => typeof line === "string" && line.trim().length > 0).slice(0, 3)

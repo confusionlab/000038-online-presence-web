@@ -50,6 +50,16 @@ Studio runs at `http://localhost:3333` by default.
 Videos are uploaded/transcoded by Mux and served adaptively in the frontend.
 On first use of the Studio uploader, the Mux plugin may prompt for Mux API credentials and store them in `secrets.mux`.
 
+### Films (full-length video)
+
+`filmVideo` ("Film" in the body insert menu) is a Mux-backed video with no duration cap, rendered with player controls. Use it for short films instead of external YouTube/Vimeo embeds.
+
+Upload a local file to Mux and swap it into a document body (replaces the first `videoEmbed` block, or prepends if none):
+
+```bash
+pnpm --filter studio upload:film -- --slug <slug> --file "/path/to/film.mov" [--doc-type experiment] [--dry-run]
+```
+
 ## Automated Folder Ingest (Sync Mode)
 
 Sync media from local folders:
