@@ -101,9 +101,10 @@ export function AdaptiveVideo({
       if (!playbackId || triedHls) return false;
       triedHls = true;
       const hlsUrl = muxStreamUrlForPlaybackId(playbackId);
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = hlsUrl;
-      } else if (Hls.isSupported()) {
+      // Prefer hls.js wherever MSE is available: some Chromium builds report
+      // native HLS support ("maybe") but then fail to play the stream.
+      // Native HLS remains the path for browsers without MSE (older iOS).
+      if (Hls.isSupported()) {
         const startupBandwidthEstimate = getPreferredStartupBandwidthEstimate();
         hls = new Hls({
           enableWorker: true,
@@ -120,6 +121,8 @@ export function AdaptiveVideo({
         });
         hls.loadSource(hlsUrl);
         hls.attachMedia(video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = hlsUrl;
       } else if (!loadMp4()) {
         video.src = hlsUrl;
       }
