@@ -1,4 +1,5 @@
 import type {SanityImageSource} from "@sanity/image-url";
+import {stegaClean} from "next-sanity";
 
 import {client} from "@/sanity/client";
 import {buildSanityImageUrl, urlForImage} from "@/sanity/image";
@@ -161,7 +162,9 @@ export const resolveMuxStaticMp4Url = (item: MuxBackedVideo) => {
   const playbackId = resolveMuxPlaybackId(item);
   if (!playbackId) return null;
 
-  const files = item.video?.asset?.data?.static_renditions?.files;
+  // Draft mode (Presentation Tool) stega-encodes these strings, which breaks
+  // the ".mp4" name/ext matching below and the generated URL.
+  const files = stegaClean(item.video?.asset?.data?.static_renditions?.files);
   if (!Array.isArray(files) || files.length === 0) return null;
 
   const mp4Files = files.filter((file) => {
@@ -196,7 +199,7 @@ export const resolveVideoDurationSeconds = (item: MuxBackedVideo) => {
 };
 
 export const getMediaVideoAspectRatio = (item: MuxBackedVideo) => {
-  const ratio = item.video?.asset?.data?.aspect_ratio;
+  const ratio = stegaClean(item.video?.asset?.data?.aspect_ratio);
   if (typeof ratio !== "string") return null;
 
   const [rawWidth, rawHeight] = ratio.split(":");
