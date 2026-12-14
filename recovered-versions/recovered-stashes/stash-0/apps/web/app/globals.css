@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'SpaceMonoCustom';
+  src: url('/fonts/space-mono-regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'ConfusionSansCustom';
+  src: url('/fonts/confusion-sans.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'EBGaramondItalicCustom';
+  src: url('/fonts/EBGaramond-Italic-VariableFont_wght.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'EBGaramondCustom';
+  src: url('/fonts/EBGaramond-VariableFont_wght.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'TypewriterCustom';
+  src: url('/fonts/typewriter.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  size-adjust: 85%;
+}
+
+:root {
+  --background: #F5F5EE;
+  --foreground: #171717;
+  color-scheme: light;
+  --font-confusion-sans: 'ConfusionSansCustom', sans-serif;
+  --font-space-mono: 'SpaceMonoCustom', monospace;
+  --ui-line-h-image: url('/images/ui/line-h.png');
+  --ui-line-v-image: url('/images/ui/line-v.png');
+  --ui-line-image: var(--ui-line-h-image);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@layer utilities {
+  .ui-line-h {
+    background-image: var(--ui-line-h-image);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-position: center;
+    filter: brightness(0);
+  }
+
+  .ui-line-v {
+    background-image: var(--ui-line-v-image);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-position: center;
+    filter: brightness(0);
+  }
+}
+
+body {
+  background-color: var(--background);
+  background-image: url('/images/ui/paper-texture-seamless.jpeg');
+  background-repeat: repeat;
+  background-size: 680px 680px;
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.projects-intro-pending [data-project-item] {
+  opacity: 0;
+  visibility: hidden;
+  transition: none !important;
+}
+
+.exp-intro-pending [data-exp-heading],
+.exp-intro-pending [data-exp-text] {
+  opacity: 0;
+  visibility: hidden;
+  transition: none !important;
+}
+
+.exp-intro-pending [data-line-draw='horizontal'] {
+  clip-path: inset(0% 100% 0% 0%);
+  -webkit-clip-path: inset(0% 100% 0% 0%);
+}
+
+.exp-intro-pending [data-line-draw='vertical'] {
+  clip-path: inset(0% 0% 100% 0%);
+  -webkit-clip-path: inset(0% 0% 100% 0%);
+}
+
+[data-exp-panel-mode='side'] [data-line-draw='horizontal'] {
+  clip-path: inset(0% 100% 0% 0%);
+  -webkit-clip-path: inset(0% 100% 0% 0%);
+}
+
+[data-exp-panel-mode='side'] [data-line-draw='vertical'] {
+  clip-path: inset(0% 0% 100% 0%);
+  -webkit-clip-path: inset(0% 0% 100% 0%);
+}
+
+@keyframes fadeInHint {
+  to {
+    opacity: 1;
+  }
+}

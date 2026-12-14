@@ -1,0 +1,1087 @@
+<!DOCTYPE html><!--  Last Published: Mon Feb 09 2026 01:01:08 GMT+0000 (Coordinated Universal Time)  -->
+<html data-wf-page="68e87f80b6b5fad9bf5fd407" data-wf-site="68b8fb0fbec1a20988590f5e" lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>test</title>
+  <meta content="test" property="og:title">
+  <meta content="test" property="twitter:title">
+  <meta content="width=device-width, initial-scale=1" name="viewport">
+  <link href="css/normalize.css" rel="stylesheet" type="text/css">
+  <link href="css/webflow.css" rel="stylesheet" type="text/css">
+  <link href="css/confusionlab.webflow.css" rel="stylesheet" type="text/css">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin="anonymous">
+  <script src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js" type="text/javascript"></script>
+  <script type="text/javascript">WebFont.load({  google: {    families: ["Open Sans:300,300italic,400,400italic,600,600italic,700,700italic,800,800italic","EB Garamond:300,400,500,600,700","Space Mono:300,400,500,600,700"]  }});</script>
+  <script src="https://use.typekit.net/mkq7jna.js" type="text/javascript"></script>
+  <script type="text/javascript">try{Typekit.load();}catch(e){}</script>
+  <script type="text/javascript">!function(o,c){var n=c.documentElement,t=" w-mod-";n.className+=t+"js",("ontouchstart"in o||o.DocumentTouch&&c instanceof DocumentTouch)&&(n.className+=t+"touch")}(window,document);</script>
+  <link href="images/favicon.png" rel="shortcut icon" type="image/x-icon">
+  <link href="images/webclip.png" rel="apple-touch-icon">
+  <style>
+@media (max-width: 479px) {
+  [data-hide-mobile] { display: none !important; }
+}
+</style>
+  <link rel="icon" href="https://cdn.prod.website-files.com/.../Final_Version01-32.png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="https://cdn.prod.website-files.com/.../Final_Version01-32-darkmode.png" media="(prefers-color-scheme: dark)">
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/ScrollTrigger.min.js"></script>
+  <!--  Rive initialization  -->
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@rive-app/canvas@latest/rive.js"></script>
+  <style>.global-styles {display: none}</style>
+</head>
+<body class="body-gap">
+  <div class="navbar">
+    <div class="code-embed-invisible w-embed w-script">
+      <script>
+document.addEventListener('DOMContentLoaded', () => {
+ document.querySelectorAll('.navbar-toggle').forEach(trigger => {
+  trigger.addEventListener('click', function(){ 
+    document.querySelectorAll('.navbar-hover').forEach(target => target.classList.remove('disabled'));
+    document.querySelectorAll('.navbar-toggle').forEach(target => target.classList.add('disabled'));
+    });
+ });
+});
+document.addEventListener('DOMContentLoaded', () => {  
+ document.querySelectorAll('.navbar-hover').forEach(trigger => {
+  trigger.addEventListener('mouseleave', function(){ 
+    document.querySelectorAll('.navbar-hover').forEach(target => target.classList.add('disabled')); 
+    document.querySelectorAll('.navbar-toggle').forEach(target => target.classList.remove('disabled'));
+  });
+ }); 
+});
+</script>
+    </div>
+    <div class="navbar-toggle"><img src="images/Final_Version01-tiny.png" loading="lazy" alt="" class="image-4"></div>
+    <div class="navbar-hover disabled">
+      <div class="navbar-menu-div">
+        <div class="code-embed-invisible w-embed">
+          <style>
+.navbar-link-container:hover .navbar-link-text.arrow{
+	width: 13px;
+  opacity: 100 !important;
+}
+.navbar-link-container:hover .navbar-link-text.number{
+  margin-right: 13px;
+}
+.navbar-links-list:has(.navbar-link-container:hover) .navbar-link-container:not(:hover) {
+  opacity: 0.4 !important;
+}
+</style>
+        </div>
+        <div navbar-item="" class="navbar-header">
+          <div class="animated-logo-code w-embed w-script">
+            <div id="animated-logo" style="position:relative;"></div>
+            <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('animated-logo');
+  const videoUrl = 'https://pub-1e9619a93bf74fd897bf85626ca71380.r2.dev/Text%20Logo%20Fast.webm';
+  const fallbackImg = 'https://pub-1e9619a93bf74fd897bf85626ca71380.r2.dev/Text%20Logo%20Fast%20Fallback.png';
+  // Fallback image stays in DOM; we just toggle visibility
+  const img = document.createElement('img');
+  img.src = fallbackImg;
+  Object.assign(img.style, {
+    width: '100%', height: '100%', objectFit: 'cover', display: 'block'
+  });
+  container.appendChild(img);
+  // Safari? Always use fallback (even if it claims WebM support)
+  const ua = navigator.userAgent;
+  const isSafari = /Safari/i.test(ua) && !/(Chrome|Chromium|CriOS|Edg|EdgiOS|OPR|OPiOS|FxiOS)/i.test(ua);
+  if (isSafari) return;
+  // Non-Safari: use WebM if supported
+  const testVideo = document.createElement('video');
+  if (testVideo.canPlayType('video/webm; codecs="vp9"')) {
+    const video = document.createElement('video');
+    video.src = videoUrl;
+    video.loop = false;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    Object.assign(video.style, {
+      width: '100%', height: '100%', objectFit: 'cover', display: 'none' // start hidden
+    });
+    container.appendChild(video);
+    let isPlaying = false;
+    video.addEventListener('loadeddata', () => {
+      video.pause();
+      video.currentTime = 0.001;
+    });
+    video.addEventListener('ended', () => {
+      isPlaying = false;
+      video.pause();
+      if (!isNaN(video.duration)) video.currentTime = Math.max(0, video.duration - 0.001);
+    });
+    const startPlayback = () => {
+      img.style.display = 'none';
+      video.style.display = 'block';
+      if (video.currentTime > 0.002) video.currentTime = 0.001;
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      isPlaying = true;
+    };
+    const resetToFirstFrame = () => {
+      video.pause();
+      video.style.display = 'none';
+      img.style.display = 'block';
+      video.addEventListener('seeked', () => { video.pause(); isPlaying = false; }, { once: true });
+      video.currentTime = 0.001;
+    };
+    document.querySelectorAll('.navbar-toggle').forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        if (!isPlaying) startPlayback();
+        else resetToFirstFrame();
+      });
+    });
+  }
+});
+</script>
+          </div>
+        </div>
+        <div class="navbar-links-list">
+          <a navbar-item="" href="index.html" class="navbar-link-container w-inline-block">
+            <div class="navbar-link-text-container">
+              <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+              <div class="navbar-link-text">Manifesto</div>
+            </div>
+            <div class="navbar-link-text number">01</div>
+          </a>
+          <a navbar-item="" href="projects.html" class="navbar-link-container w-inline-block">
+            <div class="navbar-link-text-container">
+              <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+              <div class="navbar-link-text">Projects</div>
+            </div>
+            <div class="navbar-link-text number">02</div>
+          </a>
+          <a navbar-item="" href="experiments.html" aria-current="page" class="navbar-link-container w-inline-block w--current">
+            <div class="navbar-link-text-container">
+              <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+              <div class="navbar-link-text">Experiments</div>
+            </div>
+            <div class="navbar-link-text number">03</div>
+          </a>
+          <a navbar-item="" href="collaborate.html" class="navbar-link-container w-inline-block">
+            <div class="navbar-link-text-container">
+              <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+              <div class="navbar-link-text">Collaborate</div>
+            </div>
+            <div class="navbar-link-text number">04</div>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="navbar-bg"></div>
+    <div class="navbar-menu-div">
+      <div class="code-embed-invisible w-embed">
+        <style>
+.navbar-link-container:hover .navbar-link-text.arrow{
+	width: 13px;
+  opacity: 100 !important;
+}
+.navbar-link-container:hover .navbar-link-text.number{
+  margin-right: 13px;
+}
+.navbar-links-list:has(.navbar-link-container:hover) .navbar-link-container:not(:hover) {
+  opacity: 0.4 !important;
+}
+</style>
+      </div>
+      <div navbar-item="" class="navbar-header">
+        <div class="animated-logo-code w-embed w-script">
+          <div id="animated-logo" style="position:relative;"></div>
+          <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('animated-logo');
+  const videoUrl = 'https://pub-1e9619a93bf74fd897bf85626ca71380.r2.dev/Text%20Logo%20Fast.webm';
+  const fallbackImg = 'https://pub-1e9619a93bf74fd897bf85626ca71380.r2.dev/Text%20Logo%20Fast%20Fallback.png';
+  // Fallback image stays in DOM; we just toggle visibility
+  const img = document.createElement('img');
+  img.src = fallbackImg;
+  Object.assign(img.style, {
+    width: '100%', height: '100%', objectFit: 'cover', display: 'block'
+  });
+  container.appendChild(img);
+  // Safari? Always use fallback (even if it claims WebM support)
+  const ua = navigator.userAgent;
+  const isSafari = /Safari/i.test(ua) && !/(Chrome|Chromium|CriOS|Edg|EdgiOS|OPR|OPiOS|FxiOS)/i.test(ua);
+  if (isSafari) return;
+  // Non-Safari: use WebM if supported
+  const testVideo = document.createElement('video');
+  if (testVideo.canPlayType('video/webm; codecs="vp9"')) {
+    const video = document.createElement('video');
+    video.src = videoUrl;
+    video.loop = false;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    Object.assign(video.style, {
+      width: '100%', height: '100%', objectFit: 'cover', display: 'none' // start hidden
+    });
+    container.appendChild(video);
+    let isPlaying = false;
+    video.addEventListener('loadeddata', () => {
+      video.pause();
+      video.currentTime = 0.001;
+    });
+    video.addEventListener('ended', () => {
+      isPlaying = false;
+      video.pause();
+      if (!isNaN(video.duration)) video.currentTime = Math.max(0, video.duration - 0.001);
+    });
+    const startPlayback = () => {
+      img.style.display = 'none';
+      video.style.display = 'block';
+      if (video.currentTime > 0.002) video.currentTime = 0.001;
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      isPlaying = true;
+    };
+    const resetToFirstFrame = () => {
+      video.pause();
+      video.style.display = 'none';
+      img.style.display = 'block';
+      video.addEventListener('seeked', () => { video.pause(); isPlaying = false; }, { once: true });
+      video.currentTime = 0.001;
+    };
+    document.querySelectorAll('.navbar-toggle').forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        if (!isPlaying) startPlayback();
+        else resetToFirstFrame();
+      });
+    });
+  }
+});
+</script>
+        </div>
+      </div>
+      <div class="navbar-links-list">
+        <a navbar-item="" href="index.html" class="navbar-link-container w-inline-block">
+          <div class="navbar-link-text-container">
+            <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+            <div class="navbar-link-text">Manifesto</div>
+          </div>
+          <div class="navbar-link-text number">01</div>
+        </a>
+        <a navbar-item="" href="projects.html" class="navbar-link-container w-inline-block">
+          <div class="navbar-link-text-container">
+            <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+            <div class="navbar-link-text">Projects</div>
+          </div>
+          <div class="navbar-link-text number">02</div>
+        </a>
+        <a navbar-item="" href="experiments.html" aria-current="page" class="navbar-link-container w-inline-block w--current">
+          <div class="navbar-link-text-container">
+            <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+            <div class="navbar-link-text">Experiments</div>
+          </div>
+          <div class="navbar-link-text number">03</div>
+        </a>
+        <a navbar-item="" href="collaborate.html" class="navbar-link-container w-inline-block">
+          <div class="navbar-link-text-container">
+            <div arrow="arrow" class="navbar-link-text arrow">&gt;</div>
+            <div class="navbar-link-text">Collaborate</div>
+          </div>
+          <div class="navbar-link-text number">04</div>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="experiments-landing-div"><canvas id="rive-canvas" class="experiment-landing-rive"></canvas></div>
+  <section>
+    <div class="w-layout-blockcontainer w-container">
+      <div class="row">
+        <div class="line-vertical"></div>
+        <div class="col fill">
+          <div class="grid-corner-container">
+            <div class="row">
+              <div class="line-vertical"></div>
+              <div class="col">
+                <div class="grid-corner-content-div">
+                  <div class="center">
+                    <div class="grid-corner-text">Recent Highlights</div>
+                  </div>
+                  <div class="line-vertical thin"></div>
+                  <div class="col">
+                    <div class="row">
+                      <div class="apothecary-text">CFL</div>
+                      <div class="line-vertical thin"></div>
+                      <div class="apothecary-text">Oct 23</div>
+                    </div>
+                    <div class="line-horizontal thin"></div>
+                    <div class="apothecary-text">Experiments</div>
+                  </div>
+                </div>
+                <div class="line-horizontal"></div>
+              </div>
+            </div>
+          </div>
+          <div class="line-horizontal"></div>
+          <div class="grid">
+            <div class="slot"><img src="images/Final_Version01-mini-1080.png" loading="lazy" sizes="(max-width: 1080px) 100vw, 1080px" srcset="images/Final_Version01-mini-1080-p-500.png 500w, images/Final_Version01-mini-1080-p-800.png 800w, images/Final_Version01-mini-1080.png 1080w" alt="" class="image-3"></div>
+          </div>
+          <div class="line-horizontal"></div>
+        </div>
+        <div class="line-vertical"></div>
+      </div>
+    </div>
+  </section>
+  <div class="w-layout-hflex flex-block-3">
+    <div class="w-embed w-script"><!--  Head (or Site-wide CSS)  -->
+      <style>
+  .experiment-image-target {
+    position: fixed;
+    width: 320px;
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0s ease-in, opacity 0.7s ease-out;
+    transform: translate(calc(-100% - 16px), 32px);
+    will-change: transform;
+  }
+  .experiment-image-target.is-visible {
+    opacity: 1;
+  }
+  /* Hover visual feedback */
+  .experiment-link-text-div:hover {
+    background: black;
+    transition: background 0s ease-in, background 0.7s ease-out;
+  }
+  .experiment-link-text-div:hover .experiment-link-text {
+    color: white;
+    border-color: white;
+    transition: color 0s ease-in, color 0.7s ease-out, border-color 0s ease-in, border-color 0.7s ease-out;
+  }
+</style>
+      <!--  Footer (before </body>)  -->
+      <script>
+(function () {
+  const TARGET_CLASS = 'experiment-image-target';
+  const LINK_CLASS = 'experiment-link-text-div';
+  const SOURCE_CLASS = 'experiment-link-image-source';
+  // create the floating target once
+  const target = document.createElement('div');
+  target.className = TARGET_CLASS;
+  document.body.appendChild(target);
+  let rafId = null;
+  let mx = 0, my = 0;
+  // smooth cursor follow
+  window.addEventListener('mousemove', (e) => {
+    mx = e.clientX;
+    my = e.clientY;
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      target.style.left = mx + 'px';
+      target.style.top = my + 'px';
+      rafId = null;
+    });
+  }, { passive: true });
+  // hover detection on .experiment-link-text-div
+  document.addEventListener('mouseenter', (e) => {
+    const link = e.target.closest('.' + LINK_CLASS);
+    if (!link) return;
+    const imgEl = link.querySelector('.' + SOURCE_CLASS);
+    if (!imgEl || !imgEl.src) {
+      target.classList.remove('is-visible');
+      return;
+    }
+    target.style.backgroundImage = `url(${imgEl.src})`;
+    target.classList.add('is-visible');
+  }, true);
+  document.addEventListener('mouseleave', (e) => {
+    if (e.target.closest && e.target.closest('.' + LINK_CLASS)) {
+      target.classList.remove('is-visible');
+    }
+  }, true);
+})();
+</script>
+    </div>
+    <div class="w-embed w-script">
+      <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const items = [...document.querySelectorAll('.w-dyn-item')];
+  let lastMonth = '';
+  items.forEach(item => {
+    const dividerText = item.querySelector('.experiment-divider-text');
+    const dividerWrapper = item.querySelector('.experiment-divider');
+    if (!dividerText || !dividerWrapper) return;
+    const month = dividerText.textContent.trim();
+    if (month === lastMonth) {
+      dividerWrapper.style.display = 'none';
+    } else {
+    	dividerWrapper.style.display = 'block';
+      lastMonth = month;
+    }
+  });
+});
+</script>
+    </div>
+    <div class="experiment-link-list-div w-dyn-list">
+      <div role="list" class="w-dyn-items">
+        <div role="listitem" class="experiment-link-div w-dyn-item">
+          <div class="experiment-divider">
+            <div class="line-horizontal"></div>
+            <div class="experiment-divider-text w-dyn-bind-empty"></div>
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text"></div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text"></div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+        </div>
+      </div>
+      <div class="w-dyn-empty">
+        <div>No items found.</div>
+      </div>
+    </div>
+    <div class="div-block-17">
+      <div class="w-layout-hflex flex-block"></div>
+    </div>
+    <div class="div-block-17">
+      <div class="line-horizontal"></div>
+      <div class="w-layout-hflex flex-block">
+        <div class="div-block-18">
+          <div class="experiment-divider-text">07 July</div>
+        </div>
+        <div class="w-layout-vflex experiment-link-list-div">
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="div-block-17">
+      <div class="line-horizontal"></div>
+      <div class="w-layout-hflex flex-block">
+        <div class="div-block-18">
+          <div class="experiment-divider-text">06 June</div>
+        </div>
+        <div class="w-layout-vflex experiment-link-list-div">
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+          <div class="experiment-link-text-div">
+            <div class="experiment-link-text">Rive and Pixi ConFusion Lab Test</div>
+            <div class="experiment-dotted-underline"></div>
+            <div class="experiment-link-text">12</div>
+            <div class="w-embed">
+              <style>
+.experiment-link-text-div:hover {
+  background-color: black;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-link-text {
+  color: white;
+  transition-duration: 0s; /* instant in */
+}
+.experiment-link-text-div:hover .experiment-dotted-underline {
+  border-color: white;
+  transition-duration: 0s; /* instant in */
+}
+</style>
+            </div><img src="https://d3e54v103j8qbb.cloudfront.net/plugins/Basic/assets/placeholder.60f9b1840c.svg" loading="lazy" alt="" class="experiment-link-image-source">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="stair-headings">
+      <div class="simple-top-line-heading-div">
+        <div class="line-horizontal thin"></div>
+        <div class="heading-with-mouse-div">
+          <h2 class="mouse-text">(01)</h2>
+          <h2 class="heading-lg serif">ConFusion Sans</h2>
+        </div>
+      </div>
+      <div class="simple-top-line-heading-div _50">
+        <div class="line-horizontal thin"></div>
+        <div class="heading-with-mouse-div">
+          <h2 class="mouse-text">(02)</h2>
+          <h2 class="heading-lg serif">ConFusion Sans</h2>
+        </div>
+      </div>
+      <div class="simple-top-line-heading-div _60">
+        <div class="line-horizontal thin"></div>
+        <div class="heading-with-mouse-div">
+          <h2 class="mouse-text">(03)</h2>
+          <h2 class="heading-lg serif">ConFusion Sans</h2>
+        </div>
+      </div>
+      <div class="simple-top-line-heading-div _70">
+        <div class="line-horizontal thin"></div>
+        <div class="heading-with-mouse-div">
+          <h2 class="mouse-text">(04)</h2>
+          <h2 class="heading-lg serif">ConFusion Sans</h2>
+        </div>
+      </div>
+      <div class="simple-top-line-heading-div _80">
+        <div class="line-horizontal thin"></div>
+        <div class="heading-with-mouse-div">
+          <h2 class="mouse-text">(05)</h2>
+          <h2 class="heading-lg serif">ConFusion Sans</h2>
+        </div>
+      </div>
+    </div>
+    <div class="w-layout-hflex footer-div">
+      <div class="caption-block-div">
+        <div class="caption-spread-div">
+          <div class="caption">(02)</div>
+          <div class="caption">rationale</div>
+          <div class="caption">sentin</div>
+        </div>
+        <p class="caption justify">Some think confusion means being lost. That’s just ignorance. True confusion begins after mastery, When every known formula is exhausted, And you’re forced to plunge into the unknown.Some think confusion means being lost. That’s just ignorance. True confusion begins after mastery, When every known formula is exhausted, And you’re forced to plunge into the unknown.</p>
+      </div>
+      <p class="caption justify">ConFusion Lab™</p>
+    </div>
+  </div>
+  <script src="https://d3e54v103j8qbb.cloudfront.net/js/jquery-3.5.1.min.dc5e7f18c8.js?site=68b8fb0fbec1a20988590f5e" type="text/javascript" integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=" crossorigin="anonymous"></script>
+  <script src="js/webflow.js" type="text/javascript"></script>
+  <script src="https://cdn.prod.website-files.com/gsap/3.14.2/gsap.min.js" type="text/javascript"></script>
+  <script src="https://cdn.prod.website-files.com/gsap/3.14.2/SplitText.min.js" type="text/javascript"></script>
+  <script src="https://cdn.prod.website-files.com/gsap/3.14.2/ScrollTrigger.min.js" type="text/javascript"></script>
+  <script src="https://cdn.prod.website-files.com/gsap/3.14.2/Flip.min.js" type="text/javascript"></script>
+  <script type="text/javascript">gsap.registerPlugin(SplitText,ScrollTrigger,Flip);</script><!--  Control Rive with GSAP  -->
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const riveInstances = [];
+    function createRiveInstance(config) {
+      const { canvasId, artboard, stateMachine, triggerId } = config;
+      const canvas = document.getElementById(canvasId);
+      const riveInstance = new rive.Rive({
+        src: "https://pub-1e9619a93bf74fd897bf85626ca71380.r2.dev/experiment-section.riv",
+        canvas: canvas,
+        autoplay: true,
+        layout: new rive.Layout({
+            fit: rive.Fit.Layout,
+        }),
+        artboard: artboard,
+        stateMachines: [stateMachine],
+        onLoad: () => {
+          riveInstance.resizeDrawingSurfaceToCanvas();
+          setupScrollTrigger(riveInstance, stateMachine, triggerId);
+        }
+      });
+      riveInstances.push(riveInstance);
+    }
+    function useStateMachineInput(riveInstance, stateMachineName, inputName, initialValue) {
+      const input = riveInstance.stateMachineInputs(stateMachineName).find(input => input.name === inputName);
+      if (input) {
+        input.value = initialValue;
+      }
+      return input;
+    }
+    function setupScrollTrigger(riveInstance, stateMachineName, triggerId) {
+      const progressInput = useStateMachineInput(riveInstance, stateMachineName, 'scroll', 0);
+      gsap.registerPlugin(ScrollTrigger);
+      const animationTimeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: `#${triggerId}`,
+          start: 'top top',
+          end: '+=150%',
+          markers: false,
+          scrub: 0.5, // Adjust scrub value as needed
+        }
+      });
+      animationTimeline.to(progressInput, {
+        value: 100,
+        onUpdate: () => {
+          riveInstance.play();
+        },
+        onStart: () => {
+          riveInstance.play();
+        },
+        onComplete: () => {
+          riveInstance.pause();
+        }
+      });
+    }
+    function initializeAnimations(configs) {
+      configs.forEach(config => {
+        createRiveInstance(config);
+      });
+    }
+    const animationConfigs = [
+      { canvasId: "rive-canvas", artboard: "main", stateMachine: "State Machine 1", triggerId: "rive-canvas" },
+   ];
+    initializeAnimations(animationConfigs);
+  });
+</script>
+  <!-- END Control Rive with GSAP  -->
+  <!--  Some other stuff to tun this page -->
+  <script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
+  <script>
+  $(document).ready(function () {
+    $(".swiper_slider").each(function () {
+      var swiper1 = new Swiper($(this).find(".swiper-container")[0], {
+        slidesPerView: "auto",
+        speed: 600,
+        allowTouchMove: true,
+        loop: true,
+        spaceBetween: 32,
+        loopedSlides: 8,
+        navigation: {
+          nextEl: $(this).find(".swiper-next")[0],
+          prevEl: $(this).find(".swiper-prev")[0]
+        },
+        // Add other configurations as needed
+      });
+    });
+    // Add additional sliders as needed
+  });
+</script>
+</body>
+</html>
