@@ -134,10 +134,6 @@ export function StickyScrollMultimedia({
     ? activeItem.demoSrc ?? (activeItem.asset ? buildMediaImageUrl(activeItem, {width: 2200, height: 1400}) : null)
     : null;
   const stickyTextureStyle: CSSProperties = {
-    backgroundImage: "url('/images/ui/paper-texture-seamless.jpeg')",
-    backgroundRepeat: "repeat",
-    backgroundSize: "680px 680px",
-    backgroundAttachment: "fixed",
     WebkitMaskImage: "linear-gradient(to bottom, transparent 0, black 10vh, black calc(100% - 10vh), transparent 100%)",
     maskImage: "linear-gradient(to bottom, transparent 0, black 10vh, black calc(100% - 10vh), transparent 100%)",
     WebkitMaskRepeat: "no-repeat",
@@ -156,18 +152,18 @@ export function StickyScrollMultimedia({
       <div className="sticky top-0 relative z-0 flex min-h-screen items-center">
         <div
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 -z-20 h-[120vh] w-screen -translate-x-1/2 -translate-y-1/2"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-20 h-[120vh] w-screen bg-paper bg-fixed -translate-x-1/2 -translate-y-1/2"
           style={stickyTextureStyle}
         />
         <div className="relative z-10 grid w-full items-end gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
           <div className="min-w-0">
             {title && (
-              <h3 className="mb-3 text-[clamp(26px,4vw,68px)] leading-[0.9] tracking-[-0.02em] text-[#2f3334] [font-family:var(--font-confusion-sans)]">
+              <h3 className="mb-3 text-[clamp(26px,4vw,68px)] leading-[0.9] tracking-[-0.02em] text-heading [font-family:var(--font-confusion-sans)]">
                 {title}
               </h3>
             )}
 
-            <div className="relative aspect-[7/5] w-full overflow-hidden bg-neutral-100">
+            <div className="relative aspect-[7/5] w-full overflow-hidden bg-surface">
               {activeItem._type === "mediaVideo" && (playbackId || videoUrl) ? (
                 <AdaptiveVideo
                   key={`video-${safeActiveIndex}`}
@@ -208,7 +204,7 @@ export function StickyScrollMultimedia({
                 return (
                   <li
                     key={`${label}-${index}`}
-                    className={`w-full text-[clamp(18px,1.2vw,22px)] leading-none tracking-[0.01em] [font-family:'TypewriterCustom','Courier_New',monospace] ${isActive ? "text-[#111]" : "text-[#8a8a8a]"}`}
+                    className={`w-full text-[clamp(18px,1.2vw,22px)] leading-none tracking-[0.01em] [font-family:'TypewriterCustom','Courier_New',monospace] ${isActive ? "text-heading" : "text-muted"}`}
                   >
                     <div className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center">
                       <span className="block w-full">{String(index + 1).padStart(2, "0")}</span>

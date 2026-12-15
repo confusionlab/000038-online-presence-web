@@ -15,7 +15,7 @@ export function HorizontalLineSectionInfo({
 
   return (
     <section
-      className={`[--rail-left:clamp(18px,2.8vw,34px)] [--rail-width:2.5px] relative w-full pt-[clamp(32px,4.8vw,72px)] pr-[clamp(12px,1.6vw,24px)] pb-[clamp(30px,4.2vw,64px)] pl-[calc(var(--rail-left)+var(--rail-width))] mb-[clamp(60px,8.4vw,128px)] text-[#0f0f0f]${className ? ` ${className}` : ''}`}
+      className={`[--rail-left:clamp(18px,2.8vw,34px)] [--rail-width:2.5px] relative w-full pt-[clamp(32px,4.8vw,72px)] pr-[clamp(12px,1.6vw,24px)] pb-[clamp(30px,4.2vw,64px)] pl-[calc(var(--rail-left)+var(--rail-width))] mb-[clamp(60px,8.4vw,128px)] text-foreground${className ? ` ${className}` : ''}`}
     >
       <span
         className="absolute left-[var(--rail-left)] top-[clamp(10px,1.4vw,18px)] bottom-[clamp(10px,1.2vw,18px)] w-[var(--rail-width)] overflow-visible"

@@ -8,7 +8,7 @@ import { ExperimentsRows } from './ExperimentsRows';
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: '700',
 });
 
 const EXPERIMENTS_QUERY = `*[
@@ -106,7 +106,7 @@ export default async function ExperimentsPage() {
 
   return (
     <>
-      <main className="bg-[#f6f5ef] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat pb-16">
+      <main className="pb-16">
         <ExperimentsHero />
 
         <section
@@ -121,7 +121,7 @@ export default async function ExperimentsPage() {
               <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454+6px)] w-[2px] ui-line-v" />
               <div className="pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+var(--table-gap)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.65030675)] w-[2px] ui-line-v" />
 
-              <div className="pt-2 [font-family:'TypewriterCustom',monospace] text-[clamp(14px,1.6vw,35px)] leading-[1.15] text-[#141414]">
+              <div className="pt-2 [font-family:'TypewriterCustom',monospace] text-[clamp(14px,1.6vw,35px)] leading-[1.15] text-foreground">
                 <div
                   className={`grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-[var(--table-gap)] px-[var(--table-pad-x)] py-3 text-[clamp(13.5px,1.08vw,26.1px)] font-bold uppercase tracking-[0.04em] ${inter.className}`}
                 >

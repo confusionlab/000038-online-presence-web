@@ -39,7 +39,7 @@ export function FilmVideoSection({value}: {value: FilmVideo}) {
           />
         </div>
         {caption && (
-          <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+          <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-foreground/85 [font-family:'EBGaramondCustom','EB_Garamond',serif]">
             {caption}
           </p>
         )}

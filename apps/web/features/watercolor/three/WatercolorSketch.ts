@@ -376,9 +376,10 @@ export class WatercolorSketch {
     this.repelMapTexture = this.createNeutralRepelMap();
     this.fboMaterial.uniforms.tRepelMap.value = this.repelMapTexture;
     this.fboMaterial.uniforms.tPrev.value = this.readTarget.texture;
-    this.paperTexture = this.createNeutralPaperTexture();
+    // Match the page's #d7d7d7 paper fallback until the texture loads.
+    this.paperTexture = this.createSolidTexture(215);
     this.paperQuadMaterial.uniforms.tPaper.value = this.paperTexture;
-    this.introMaterial.map = this.createNeutralPaperTexture();
+    this.introMaterial.map = this.createSolidTexture(255);
     this.introMaterial.needsUpdate = true;
   }
 
@@ -398,8 +399,8 @@ export class WatercolorSketch {
     return texture;
   }
 
-  private createNeutralPaperTexture(): THREE.DataTexture {
-    const data = new Uint8Array([255, 255, 255, 255]);
+  private createSolidTexture(gray: number): THREE.DataTexture {
+    const data = new Uint8Array([gray, gray, gray, 255]);
     const texture = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
     texture.colorSpace = THREE.NoColorSpace;
     texture.wrapS = THREE.RepeatWrapping;

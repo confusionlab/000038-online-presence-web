@@ -111,23 +111,23 @@ export function ProjectItem({
       >
         <p
           ref={leftTextRef}
-          className="m-0 justify-self-end whitespace-nowrap text-[17px] leading-[0.92] tracking-[-0.015em] text-[#202425] [font-family:var(--font-confusion-sans)] min-[1400px]:text-[20px]"
+          className="m-0 justify-self-end whitespace-nowrap text-[17px] leading-[0.92] tracking-[-0.015em] text-foreground [font-family:var(--font-confusion-sans)] min-[1400px]:text-[20px]"
         >
           {leftText}
         </p>
         <span ref={crossRef} className="relative h-5 min-w-[20px] w-[20px] overflow-visible">
           <span
             ref={line1Ref}
-            className="absolute inset-y-0 left-0 right-0 m-auto block h-[1.5px] w-[20px] bg-black"
+            className="absolute inset-y-0 left-0 right-0 m-auto block h-[1.5px] w-[20px] bg-foreground"
           />
           <span
             ref={line2Ref}
-            className="absolute inset-0 m-auto block h-[1.5px] w-[20px] bg-black"
+            className="absolute inset-0 m-auto block h-[1.5px] w-[20px] bg-foreground"
           />
         </span>
         <p
           ref={rightTextRef}
-          className="m-0 justify-self-start whitespace-nowrap text-right text-[17px] leading-[0.92] tracking-[-0.015em] text-[#202425] [font-family:var(--font-confusion-sans)] min-[1400px]:text-[20px]"
+          className="m-0 justify-self-start whitespace-nowrap text-right text-[17px] leading-[0.92] tracking-[-0.015em] text-foreground [font-family:var(--font-confusion-sans)] min-[1400px]:text-[20px]"
         >
           {rightText}
         </p>

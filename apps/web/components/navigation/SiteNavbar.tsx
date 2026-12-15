@@ -196,7 +196,7 @@ export function SiteNavbar() {
             width={40}
             height={40}
             sizes="40px"
-            className="pointer-events-none h-10 w-10"
+            className="pointer-events-none h-10 w-10 dark:hue-rotate-180 dark:invert"
             priority
           />
         </button>
@@ -212,7 +212,7 @@ export function SiteNavbar() {
         >
           <div
             ref={bgRef}
-            className="pointer-events-none absolute -bottom-[276px] -left-[347px] inset-0 z-[-1] opacity-0"
+            className="pointer-events-none absolute -bottom-[276px] -left-[347px] inset-0 z-[-1] opacity-0 dark:contrast-115 dark:invert"
             style={{
               backgroundImage: "url('/images/navbar/paper-mask.png')",
               backgroundPosition: '0 0',
@@ -225,7 +225,7 @@ export function SiteNavbar() {
           <div className="relative z-[100] flex w-[336px] flex-col pt-8 pr-16">
             <div ref={headerRef} className="opacity-0">
               <Link href="/" aria-label="Go to homepage" className="block">
-                <div className="relative aspect-[468/120] w-full overflow-visible">
+                <div className="relative aspect-[468/120] w-full overflow-visible dark:brightness-75 dark:hue-rotate-180 dark:invert">
                   <Image
                     src="/images/navbar/text-logo-fallback.png"
                     alt="ConFusion Lab"
@@ -282,7 +282,7 @@ export function SiteNavbar() {
                     onMouseLeave={() => setHoveredIndex(null)}
                     style={{ fontFamily: 'var(--font-space-mono)' }}
                   >
-                    <div className="flex min-w-0 items-center text-black">
+                    <div className="flex min-w-0 items-center text-heading">
                       <span
                         className={`overflow-hidden transition-all duration-200 ${
                           isHovered ? 'mr-[6px] w-[13px] opacity-100' : 'w-0 opacity-0'
@@ -298,7 +298,7 @@ export function SiteNavbar() {
                         {item.label}
                       </span>
                     </div>
-                    <div className="flex min-w-[2ch] justify-end text-black">
+                    <div className="flex min-w-[2ch] justify-end text-heading">
                       <span
                         ref={(element) => {
                           numberRefs.current[index] = element;

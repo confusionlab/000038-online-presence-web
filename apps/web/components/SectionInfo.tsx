@@ -10,7 +10,7 @@ type SectionInfoProps = {
 
 export function SectionInfo({heading, tag, body, className}: SectionInfoProps) {
   return (
-    <section className={`flex w-[400px] min-w-[400px] max-w-[400px] flex-col text-[#2f3334]${className ? ` ${className}` : ''}`}>
+    <section className={`flex w-[400px] min-w-[400px] max-w-[400px] flex-col text-foreground${className ? ` ${className}` : ''}`}>
       <Line rectangle className="mb-4" />
 
       <div className="px-4 pb-4">

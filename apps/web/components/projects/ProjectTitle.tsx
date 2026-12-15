@@ -173,7 +173,7 @@ export function ProjectTitle({ title, fusionA, fusionB, onIntroComplete }: Proje
     >
       <h1
         ref={titleRef}
-        className="m-0 max-w-[clamp(260px,55vw,760px)] -translate-y-[5px] whitespace-nowrap text-center text-[clamp(34px,5.2vw,86px)] leading-[0.92] tracking-[-0.014em] text-[#34393a] italic font-normal [font-family:'EBGaramondItalicCustom','EB_Garamond',serif] min-[721px]:text-left max-[720px]:max-w-full"
+        className="m-0 max-w-[clamp(260px,55vw,760px)] -translate-y-[5px] whitespace-nowrap text-center text-[clamp(34px,5.2vw,86px)] leading-[0.92] tracking-[-0.014em] text-[#34393a] dark:text-heading italic font-normal [font-family:'EBGaramondItalicCustom','EB_Garamond',serif] min-[721px]:text-left max-[720px]:max-w-full"
       >
         {Array.from(titleText).map((character, index) => (
           <span key={`title-${character}-${index}`} data-fusion-text="title-char" className="inline-block">
@@ -240,7 +240,7 @@ export function ProjectTitle({ title, fusionA, fusionB, onIntroComplete }: Proje
                 style={hiddenLineStyle("horizontal", "end")}
                 aria-hidden="true"
               />
-              <p className="m-0 whitespace-nowrap text-[clamp(16.5px,2.025vw,36px)] leading-[1] tracking-[0.09em] text-[#111] [font-family:'TypewriterCustom','Courier_New',monospace] max-[720px]:text-[clamp(15px,5.7vw,25.5px)]">
+              <p className="m-0 whitespace-nowrap text-[clamp(16.5px,2.025vw,36px)] leading-[1] tracking-[0.09em] text-heading [font-family:'TypewriterCustom','Courier_New',monospace] max-[720px]:text-[clamp(15px,5.7vw,25.5px)]">
                 {Array.from(fusionAText).map((character, index) => (
                   <span key={`fusion-a-${character}-${index}`} data-fusion-text="a-char" className="inline-block">
                     {character === " " ? "\u00A0" : character}
@@ -258,7 +258,7 @@ export function ProjectTitle({ title, fusionA, fusionB, onIntroComplete }: Proje
                 style={hiddenLineStyle("horizontal", "end")}
                 aria-hidden="true"
               />
-              <p className="m-0 whitespace-nowrap text-[clamp(16.5px,2.025vw,36px)] leading-[1] tracking-[0.09em] text-[#111] [font-family:'TypewriterCustom','Courier_New',monospace] max-[720px]:text-[clamp(15px,5.7vw,25.5px)]">
+              <p className="m-0 whitespace-nowrap text-[clamp(16.5px,2.025vw,36px)] leading-[1] tracking-[0.09em] text-heading [font-family:'TypewriterCustom','Courier_New',monospace] max-[720px]:text-[clamp(15px,5.7vw,25.5px)]">
                 {Array.from(fusionBText).map((character, index) => (
                   <span key={`fusion-b-${character}-${index}`} data-fusion-text="b-char" className="inline-block">
                     {character === " " ? "\u00A0" : character}
