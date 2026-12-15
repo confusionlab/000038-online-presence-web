@@ -473,7 +473,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
             <div className="w-full max-w-[760px]">
               <h1
                 aria-label={projectsTitle}
-                className="m-0 text-[clamp(30px,5.2vw,72px)] leading-[0.92] text-[#34393a] dark:text-heading italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
+                className="m-0 text-[clamp(30px,5.2vw,72px)] leading-[0.92] text-[#34393a] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
               >
                 {Array.from(projectsTitle).map((character, index) => (
                   <span key={`${character}-${index}`} data-projects-title-char className="inline-block">
@@ -492,13 +492,13 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
               <Line drawGroup="projects-intro" />
               <span
                 data-projects-axb
-                className="absolute left-6 top-0 text-[14px] leading-none tracking-[0.04em] text-foreground [font-family:var(--font-confusion-sans)]"
+                className="absolute left-6 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]"
               >
                 A
               </span>
               <span
                 data-projects-axb
-                className="absolute right-6 top-0 text-[14px] leading-none tracking-[0.04em] text-foreground [font-family:var(--font-confusion-sans)]"
+                className="absolute right-6 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]"
               >
                 B
               </span>
@@ -514,8 +514,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  <path d="M1.07422 14.6777L14.0137 1.73828" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M1.07422 1.73828L14.0137 14.6777" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M1.07422 14.6777L14.0137 1.73828" stroke="#000000" strokeWidth="1.5" />
+                  <path d="M1.07422 1.73828L14.0137 14.6777" stroke="#000000" strokeWidth="1.5" />
                 </svg>
               </span>
             </div>
@@ -541,7 +541,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         ref={previewTitleContainerRef}
                         className="flex h-full w-full items-center justify-center overflow-visible"
                       >
-                        <h2 className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-heading [font-family:var(--font-confusion-sans)]">
+                        <h2 className="m-0 whitespace-nowrap text-center text-[clamp(30px,4.1vw,64px)] leading-[0.94] tracking-[-0.015em] text-[#111] [font-family:var(--font-confusion-sans)]">
                           <span
                             ref={previewTitleRef}
                             data-project-preview-text
@@ -557,7 +557,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       <ApothecarySlot direction="col" className="-mr-[2px] min-h-0 overflow-hidden">
                         <div
                           data-project-preview-image
-                          className="relative h-[clamp(220px,calc(100svh-20rem),560px)] w-auto max-w-full aspect-[3/4] overflow-hidden bg-placeholder"
+                          className="relative h-[clamp(220px,calc(100svh-20rem),560px)] w-auto max-w-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -569,7 +569,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                               className="object-contain"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-muted [font-family:var(--font-confusion-sans)]">
+                            <div className="flex h-full w-full items-center justify-center text-[13px] uppercase tracking-[0.08em] text-[#5a5d5e] [font-family:var(--font-confusion-sans)]">
                               No Image
                             </div>
                           )}

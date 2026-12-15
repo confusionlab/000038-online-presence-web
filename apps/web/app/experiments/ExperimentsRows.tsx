@@ -132,7 +132,7 @@ export function ExperimentsRows({ items }: ExperimentsRowsProps) {
             <div className="relative">
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454)] w-[7px] bg-foreground ${isHovered ? 'opacity-100' : 'opacity-0'}`}
+                className={`pointer-events-none absolute inset-y-0 left-[calc(var(--table-pad-x)+(100%-2*var(--table-pad-x)-2*var(--table-gap))*0.09202454)] w-[7px] bg-black ${isHovered ? 'opacity-100' : 'opacity-0'}`}
               />
               <div className="relative z-10 grid grid-cols-[0.75fr_4.55fr_2.85fr] gap-[var(--table-gap)] px-[var(--table-pad-x)] py-[0.6rem]">
                 <p>{experiment.date}</p>

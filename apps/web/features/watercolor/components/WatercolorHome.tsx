@@ -243,16 +243,15 @@ export function WatercolorHome() {
     [router]
   );
 
-  const hasHoverInk = Boolean(sketchApi) && !isCoarsePointer;
+  const showDomPaperFallback = !sketchApi && !activated;
 
   return (
     <main
-      className={`group/home relative isolate min-h-dvh w-screen overflow-hidden touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
+      className={`relative isolate min-h-dvh w-screen overflow-hidden bg-white touch-none overscroll-none ${!isCoarsePointer ? 'cursor-none [&_*]:cursor-none' : ''}`}
       onClick={handleActivate}
       onPointerDown={handleActivate}
     >
-      {/* Recolor the finished paper and ink together, outside the simulation feedback loop. */}
-      <div className="absolute inset-0 z-[1] dark:contrast-115 dark:hue-rotate-180 dark:invert dark:opacity-90">
+      <div className="absolute inset-0 z-[1]">
         <WatercolorCanvas
           stampUrl="/watercolor/stamp.jpeg"
           mapUrl="/watercolor/map.jpeg"
@@ -265,10 +264,17 @@ export function WatercolorHome() {
         />
       </div>
 
+      <div
+        className={`pointer-events-none absolute inset-0 z-[30] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-[size:680px_680px] bg-repeat transition-opacity duration-300 ${
+          showDomPaperFallback ? 'opacity-40 mix-blend-multiply' : 'opacity-0'
+        }`}
+        aria-hidden="true"
+      />
+
       {!activated && showClickHint && (
         <div className="pointer-events-none absolute top-1/2 left-1/2 z-[220] aspect-[327/326] w-[min(560px,56vw)] -translate-x-1/2 -translate-y-1/2 max-[768px]:w-[min(420px,80vw)]">
           <span
-            className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-foreground max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
+            className="absolute right-[28%] bottom-[8%] opacity-0 [animation:fadeInHint_0.8s_ease_forwards] font-['SpaceMonoCustom'] text-[10px] text-[#2a2a2a] max-[768px]:right-[14%] max-[768px]:bottom-[14%]"
             style={{ fontFamily: 'SpaceMonoCustom, monospace' }}
           >
             {isCoarsePointer ? 'tap' : 'click'}
@@ -285,14 +291,14 @@ export function WatercolorHome() {
             <Image
               src="/watercolor/confusion-lab-text-logo.png"
               alt="ConFusion Lab"
-              className="block h-auto w-[min(468px,54vw)] select-none pb-[15px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.15)] dark:brightness-75 dark:hue-rotate-180 dark:invert max-[1100px]:w-[min(440px,62vw)] max-[768px]:w-[min(360px,80vw)] max-[768px]:pb-2 max-[768px]:drop-shadow-none"
+              className="block h-auto w-[min(468px,54vw)] select-none pb-[15px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-[1100px]:w-[min(440px,62vw)] max-[768px]:w-[min(360px,80vw)] max-[768px]:pb-2 max-[768px]:drop-shadow-none"
               width={468}
               height={120}
               sizes="(max-width: 768px) 80vw, (max-width: 1100px) 62vw, 54vw"
               priority
             />
             <div
-              className="ui-line-h h-[3.6px] w-full opacity-70"
+              className="h-[3.6px] w-full bg-[image:var(--ui-line-image)] bg-[length:100%_3.6px] bg-left bg-no-repeat opacity-70"
               aria-hidden="true"
             />
           </div>
@@ -308,9 +314,7 @@ export function WatercolorHome() {
               >
                 <button
                   type="button"
-                  className={`pointer-events-auto flex w-full items-start justify-end border-0 bg-transparent px-0 py-[13px] text-[#2a2a2a] transition-colors duration-[400ms] disabled:pointer-events-none dark:text-heading max-[768px]:justify-start ${
-                    hasHoverInk ? 'hover:text-[#e2eae5] dark:hover:text-[#132018]' : ''
-                  }`}
+                  className="group pointer-events-auto flex w-full items-start justify-end border-0 bg-transparent px-0 py-[13px] text-inherit disabled:pointer-events-none max-[768px]:justify-start"
                   onMouseEnter={(event) => handleMenuEnter(itemIndex, event)}
                   onMouseLeave={() => handleMenuLeave(itemIndex)}
                   onClick={() => handleMenuClick(item.href)}
@@ -319,13 +323,13 @@ export function WatercolorHome() {
                 >
                   <span className="inline-flex items-start gap-3" data-menu-content="true">
                     <span
-                      className="mt-[6.3px] font-[var(--font-space-mono)] text-[8.19px] tracking-[0.02em] opacity-85"
+                      className="mt-[6.3px] font-[var(--font-space-mono)] text-[8.19px] tracking-[0.02em] text-[#2a2a2a] opacity-85 transition-colors duration-[400ms] group-hover:text-[#e2eae5]"
                       style={{ fontFamily: 'var(--font-space-mono)' }}
                     >
                       {item.index}
                     </span>
                     <span
-                      className="font-[var(--font-confusion-sans)] text-[clamp(27.72px,3.15vw,35.28px)] leading-none -tracking-[0.02em] font-medium max-[768px]:text-[clamp(28px,8.5vw,44px)]"
+                      className="font-[var(--font-confusion-sans)] text-[clamp(27.72px,3.15vw,35.28px)] leading-none -tracking-[0.02em] font-medium text-[#2a2a2a] transition-colors duration-[400ms] group-hover:text-[#e2eae5] max-[768px]:text-[clamp(28px,8.5vw,44px)]"
                       style={{ fontFamily: 'var(--font-confusion-sans)' }}
                     >
                       {item.label}
@@ -333,7 +337,7 @@ export function WatercolorHome() {
                   </span>
                 </button>
                 <div
-                  className="ui-line-h h-[3.6px] w-full opacity-70"
+                  className="h-[3.6px] w-full bg-[image:var(--ui-line-image)] bg-[length:100%_3.6px] bg-left bg-no-repeat opacity-70"
                   aria-hidden="true"
                 />
               </div>
@@ -345,7 +349,7 @@ export function WatercolorHome() {
       {!isCoarsePointer && (
         <div
           ref={cursorRef}
-          className="pointer-events-none invisible fixed -top-3 -left-3 z-[9999] h-3 w-3 rounded-full bg-[#1c2b1f] group-hover/home:visible dark:bg-white dark:mix-blend-difference"
+          className="pointer-events-none fixed top-0 left-0 z-[9999] h-3 w-3 rounded-full bg-[#1c2b1f]"
           aria-hidden="true"
         />
       )}

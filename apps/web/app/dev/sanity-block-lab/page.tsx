@@ -262,7 +262,7 @@ export default async function SanityBlockLabPage() {
         <h2 className="text-2xl [font-family:var(--font-confusion-sans)]">Apothecary Component Lab</h2>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <ApothecarySlot direction="row" height={168} className="bg-surface">
+          <ApothecarySlot direction="row" height={168} className="bg-[#f6f4ef]">
             <ApothecarySlot direction="col" width="36%" className="items-center justify-center">
               <span className="text-sm uppercase tracking-[0.08em] [font-family:Inter,var(--font-geist-sans),sans-serif]">
                 col slot
@@ -275,7 +275,7 @@ export default async function SanityBlockLabPage() {
             </ApothecarySlot>
           </ApothecarySlot>
 
-          <ApothecarySlot direction="col" height={168} className="bg-surface justify-center">
+          <ApothecarySlot direction="col" height={168} className="bg-[#f6f4ef] justify-center">
             <ApothecaryTaggedText
               tag="Sample Tag"
               body={"This is ApothecaryTaggedText\nwith typewriter body."}
@@ -288,7 +288,7 @@ export default async function SanityBlockLabPage() {
         <ApothecarySlot
           direction="col"
           lineVisibility={{left: false, right: false}}
-          className="w-full overflow-hidden bg-surface shadow-[0_4px_20px_rgba(0,0,0,0.08)]"
+          className="w-full overflow-hidden bg-[#f2f0ea] shadow-[0_4px_20px_rgba(0,0,0,0.08)]"
         >
           <ApothecarySlot direction="row" height={118}>
             <ApothecarySlot direction="col" width="24%" className="justify-center">
@@ -319,7 +319,7 @@ export default async function SanityBlockLabPage() {
             <ApothecarySlot direction="col" width="flex">
               <ApothecarySlot direction="row" height={452}>
                 <ApothecarySlot direction="col" width="52%" className="p-2">
-                  <div className="relative h-full w-full overflow-hidden bg-placeholder">
+                  <div className="relative h-full w-full overflow-hidden bg-[#d8d1bf]">
                     <Image
                       src="/watercolor/map.png"
                       alt="Blurry watercolor artwork in apothecary slot"

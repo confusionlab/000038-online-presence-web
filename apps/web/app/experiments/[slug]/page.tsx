@@ -175,7 +175,7 @@ const renderExperimentBodyContent = (name: string, body: PortableTextBlock[] | u
 
   return (
     <section className="flex flex-col gap-[clamp(1rem,1.8vw,1.8rem)] px-4 pb-8">
-      <h1 className="mx-auto w-full max-w-[43rem] text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-heading [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+      <h1 className="mx-auto w-full max-w-[43rem] text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
         {name}
       </h1>
       <PortableText value={body} components={portableTextComponents} />

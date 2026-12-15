@@ -38,7 +38,7 @@ export function Line({
       >
         {rectangle && (
           <span
-            className={`absolute top-0 w-[50px] h-2 bg-current ${
+            className={`absolute top-0 w-[50px] h-2 bg-[#2f3334] ${
               rectanglePosition === 'left' ? 'left-0' : 'right-0'
             }`}
           />

@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 @font-face {
   font-family: 'SpaceMonoCustom';
   src: url('/fonts/space-mono-regular.ttf') format('truetype');
@@ -39,71 +37,47 @@
 }
 
 :root {
-  color-scheme: dark;
-  --background: #171a19;
-  --foreground: #e2e6df;
-  --heading: #f2f3ec;
-  --muted: #a7aea8;
-  --surface: #252927;
-  --placeholder: #333934;
-  --paper-tint: #eef1f0;
-  --line-filter: brightness(0) invert(86%);
+  --background: #F5F5EE;
+  --foreground: #171717;
+  color-scheme: light;
   --font-confusion-sans: 'ConfusionSansCustom', sans-serif;
   --font-space-mono: 'SpaceMonoCustom', monospace;
   --ui-line-h-image: url('/images/ui/line-h.png');
   --ui-line-v-image: url('/images/ui/line-v.png');
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --background: #f5f5ee;
-  --foreground: #171717;
-  --heading: #111;
-  --muted: #5a5d5e;
-  --surface: #f6f4ef;
-  --placeholder: #d8d1bf;
-  --paper-tint: #000;
-  --line-filter: brightness(0);
+  --ui-line-image: var(--ui-line-h-image);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-heading: var(--heading);
-  --color-muted: var(--muted);
-  --color-surface: var(--surface);
-  --color-placeholder: var(--placeholder);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@utility bg-paper {
-  /* Subtract the paper's gray tones from the tint to retain the grain in dark mode. */
-  background-color: #d7d7d7;
-  background-image: linear-gradient(var(--paper-tint) 0 0), url('/images/ui/paper-texture-seamless.jpeg');
-  background-blend-mode: difference, normal;
-  background-size: 680px 680px;
 }
 
 @layer utilities {
   .ui-line-h {
     background-image: var(--ui-line-h-image);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-position: center;
+    filter: brightness(0);
   }
 
   .ui-line-v {
     background-image: var(--ui-line-v-image);
-  }
-
-  .ui-line-h,
-  .ui-line-v {
     background-repeat: no-repeat;
     background-size: 100% 100%;
     background-position: center;
-    filter: var(--line-filter);
+    filter: brightness(0);
   }
 }
 
 body {
+  background-color: var(--background);
+  background-image: url('/images/ui/paper-texture-seamless.jpeg');
+  background-repeat: repeat;
+  background-size: 680px 680px;
+  color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
 

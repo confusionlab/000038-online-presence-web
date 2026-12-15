@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { cookies, draftMode } from "next/headers";
+import { draftMode } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { VisualEditing } from "next-sanity/visual-editing";
 import { SiteNavbar } from "@/components/navigation/SiteNavbar";
-import { ThemeToggle } from "@/components/navigation/ThemeToggle";
 import { RouteMemory } from "@/components/navigation/RouteMemory";
 import { isVisualEditingDev } from "@/sanity/live";
 import "./globals.css";
@@ -36,15 +35,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [{ isEnabled: isDraftModeEnabled }, cookieStore] = await Promise.all([draftMode(), cookies()]);
-  const theme = cookieStore.get("theme")?.value === "light" ? "light" : "dark";
+  const { isEnabled: isDraftModeEnabled } = await draftMode();
 
   return (
-    <html lang="en" data-theme={theme} className="bg-background">
+    <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-paper text-foreground antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ThemeToggle initialTheme={theme} />
         {/* Temporary mobile placeholder; remove this and the desktop wrapper when ready. */}
         <main className="grid min-h-dvh place-items-center px-6 py-12 text-center text-xl leading-relaxed [font-family:'TypewriterCustom','Courier_New',monospace] md:hidden">
           <div className="space-y-4">

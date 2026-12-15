@@ -69,10 +69,10 @@ export function GridBlock({
     <section className="not-prose relative left-1/2 my-[clamp(4.5rem,7.2vw,7.875rem)] w-screen -translate-x-1/2 px-4">
       <div className="relative isolate mx-auto aspect-[16/9] w-full max-w-[70vw] max-h-[70vh] overflow-hidden">
         {overlayStyle === "grid" ? (
-          <div className="pointer-events-none absolute inset-0 z-20 bg-[url('/images/ui/grid.webp')] bg-repeat bg-[length:700px_700px] dark:invert dark:hue-rotate-180" />
+          <div className="pointer-events-none absolute inset-0 z-20 bg-[url('/images/ui/grid.webp')] bg-repeat bg-[length:700px_700px]" />
         ) : null}
         {overlayStyle === "dotted" ? (
-          <div className="pointer-events-none absolute inset-0 z-20 bg-[url('/images/ui/dotted.webp')] bg-repeat bg-[length:700px_700px] dark:invert dark:hue-rotate-180" />
+          <div className="pointer-events-none absolute inset-0 z-20 bg-[url('/images/ui/dotted.webp')] bg-repeat bg-[length:700px_700px]" />
         ) : null}
 
         <Line className="pointer-events-none absolute inset-x-0 top-0 z-30" />
@@ -80,17 +80,17 @@ export function GridBlock({
         <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0 z-30" />
         <Line direction="vertical" className="pointer-events-none absolute inset-y-0 right-0 z-30" />
 
-        <div className="absolute right-0 top-0 z-40 inline-flex h-[clamp(3.4rem,5.5vw,4.75rem)] w-fit max-w-[92%] bg-paper">
+        <div className="absolute right-0 top-0 z-40 inline-flex h-[clamp(3.4rem,5.5vw,4.75rem)] w-fit max-w-[92%] bg-[url('/images/ui/paper-texture-seamless.jpeg')] bg-repeat bg-[length:680px_680px]">
           <div className="relative flex grow items-center justify-center px-8 py-1">
             <Line className="pointer-events-none absolute inset-x-0 top-0" />
             <Line className="pointer-events-none absolute inset-x-0 bottom-0" />
             <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0" />
-            <h3 className="m-0 text-center text-[35px] leading-[0.9] tracking-[-0.012em] text-heading [font-family:var(--font-confusion-sans)]">
+            <h3 className="m-0 text-center text-[35px] leading-[0.9] tracking-[-0.012em] text-[#2d3031] [font-family:var(--font-confusion-sans)]">
               {resolvedHeading}
             </h3>
           </div>
 
-          <div className="relative w-fit shrink-0 text-foreground [font-family:'TypewriterCustom',monospace]">
+          <div className="relative w-fit shrink-0 text-[#17191a] [font-family:'TypewriterCustom',monospace]">
             <Line className="pointer-events-none absolute inset-x-0 top-0 z-20" />
             <Line className="pointer-events-none absolute inset-x-0 bottom-0 z-20" />
             <Line direction="vertical" className="pointer-events-none absolute inset-y-0 left-0 z-20" />

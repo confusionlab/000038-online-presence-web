@@ -209,7 +209,7 @@ async function VideoEmbedSection({value}: {value: VideoEmbedBlock}) {
           />
         </div>
         {caption && (
-          <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-foreground/85 [font-family:'EBGaramondCustom','EB_Garamond',serif]">
+          <p className="mx-auto mt-3 w-full max-w-[43rem] text-left text-[clamp(1rem,0.3vw+0.9rem,1.1rem)] leading-[1.35] text-[#3a3a39] [font-family:'EBGaramondCustom','EB_Garamond',serif]">
             {caption}
           </p>
         )}
@@ -221,42 +221,42 @@ async function VideoEmbedSection({value}: {value: VideoEmbedBlock}) {
 export const portableTextComponents: PortableTextComponents = {
   block: {
     normal: ({children}) => (
-      <p className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.12rem,0.4vw+1rem,1.5rem)] leading-[1.46] tracking-[0.004em] text-foreground [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <p className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.12rem,0.4vw+1rem,1.5rem)] leading-[1.46] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </p>
     ),
     h1: ({children}) => (
-      <h1 className={`${BODY_TEXT_WIDTH_CLASS} pt-32 text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-heading [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h1 className={`${BODY_TEXT_WIDTH_CLASS} pt-32 text-balance text-left text-[clamp(2.2rem,1.8vw+1.6rem,3.6rem)] leading-[1.05] tracking-[-0.01em] text-[#141413] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h1>
     ),
     h2: ({children}) => (
-      <h2 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.9rem,1.2vw+1.45rem,2.9rem)] leading-[1.1] tracking-[-0.008em] text-heading [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h2 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.9rem,1.2vw+1.45rem,2.9rem)] leading-[1.1] tracking-[-0.008em] text-[#161615] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h2>
     ),
     h3: ({children}) => (
-      <h3 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.62rem,0.9vw+1.25rem,2.35rem)] leading-[1.14] tracking-[-0.006em] text-heading [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h3 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.62rem,0.9vw+1.25rem,2.35rem)] leading-[1.14] tracking-[-0.006em] text-[#181817] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h3>
     ),
     h4: ({children}) => (
-      <h4 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.4rem,0.65vw+1.12rem,1.95rem)] leading-[1.18] tracking-[-0.004em] text-heading [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h4 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.4rem,0.65vw+1.12rem,1.95rem)] leading-[1.18] tracking-[-0.004em] text-[#1a1a19] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h4>
     ),
     h5: ({children}) => (
-      <h5 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.24rem,0.42vw+1.06rem,1.58rem)] leading-[1.25] tracking-[0.001em] text-heading [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h5 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.24rem,0.42vw+1.06rem,1.58rem)] leading-[1.25] tracking-[0.001em] text-[#1a1a19] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h5>
     ),
     h6: ({children}) => (
-      <h6 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.16rem,0.32vw+1.02rem,1.42rem)] leading-[1.3] tracking-[0.004em] text-foreground [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
+      <h6 className={`${BODY_TEXT_WIDTH_CLASS} text-left text-[clamp(1.16rem,0.32vw+1.02rem,1.42rem)] leading-[1.3] tracking-[0.004em] text-[#1b1b1a] [font-family:'EBGaramondCustom','EB_Garamond',serif]`}>
         {children}
       </h6>
     ),
     blockquote: ({children}) => (
-      <blockquote className={`${BODY_TEXT_WIDTH_CLASS} relative text-left text-[clamp(1.18rem,0.5vw+1.02rem,1.42rem)] italic leading-[1.44] tracking-[0.003em] text-foreground [font-family:'EBGaramondCustom','EB_Garamond',serif] before:absolute before:bottom-[0.08em] before:left-[-0.9rem] before:top-[0.08em] before:w-[2.5px] before:bg-foreground/55`}>
+      <blockquote className={`${BODY_TEXT_WIDTH_CLASS} relative text-left text-[clamp(1.18rem,0.5vw+1.02rem,1.42rem)] italic leading-[1.44] tracking-[0.003em] text-[#232322] [font-family:'EBGaramondCustom','EB_Garamond',serif] before:absolute before:bottom-[0.08em] before:left-[-0.9rem] before:top-[0.08em] before:w-[2.5px] before:bg-[#2f3334]/55`}>
         {children}
       </blockquote>
     ),

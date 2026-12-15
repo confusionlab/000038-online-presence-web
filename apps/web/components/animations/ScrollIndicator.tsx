@@ -28,7 +28,7 @@ export function ScrollIndicator({ className = '', label = 'scroll', delay = 0 }:
     if (!root) return;
 
     if (window.scrollY > 0) {
-      hasStartedDismissRef.current = true;
+      setIsDismissed(true);
       return;
     }
 
@@ -61,7 +61,7 @@ export function ScrollIndicator({ className = '', label = 'scroll', delay = 0 }:
   }, [isDismissed]);
 
   useLayoutEffect(() => {
-    if (isDismissed || hasStartedDismissRef.current) return;
+    if (isDismissed) return;
 
     const root = scopeRef.current;
     const leftLine = leftLineRef.current;
@@ -156,7 +156,7 @@ export function ScrollIndicator({ className = '', label = 'scroll', delay = 0 }:
 
       <span
         ref={textRef}
-        className="mt-1 [font-family:var(--font-space-mono)] text-[12px] lowercase tracking-[0.22em] text-foreground"
+        className="mt-1 [font-family:var(--font-space-mono)] text-[12px] lowercase tracking-[0.22em] text-[#141414]"
         style={{ opacity: 0, visibility: 'hidden', transform: 'translateY(-4px)' }}
       >
         {label}

@@ -76,10 +76,10 @@ export function ProjectsList({
         <header className="flex h-[160px] shrink-0 items-end pb-4 min-[1200px]:h-[190px] min-[1200px]:pb-6 min-[1700px]:h-[210px]">
           <div className="relative w-full pt-6">
             <Line />
-            <span className="absolute left-0 top-0 text-[14px] leading-none tracking-[0.04em] text-foreground [font-family:var(--font-confusion-sans)]">
+            <span className="absolute left-0 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]">
               A
             </span>
-            <span className="absolute right-0 top-0 text-[14px] leading-none tracking-[0.04em] text-foreground [font-family:var(--font-confusion-sans)]">
+            <span className="absolute right-0 top-0 text-[14px] leading-none tracking-[0.04em] text-[#202425] [font-family:var(--font-confusion-sans)]">
               B
             </span>
             <span className="absolute left-1/2 top-0 -translate-x-1/2" aria-hidden="true">
@@ -90,8 +90,8 @@ export function ProjectsList({
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <path d="M1.07422 14.6777L14.0137 1.73828" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M1.07422 1.73828L14.0137 14.6777" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M1.07422 14.6777L14.0137 1.73828" stroke="#000000" strokeWidth="1.5" />
+                <path d="M1.07422 1.73828L14.0137 14.6777" stroke="#000000" strokeWidth="1.5" />
               </svg>
             </span>
           </div>

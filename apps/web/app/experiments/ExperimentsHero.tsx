@@ -20,7 +20,7 @@ export function ExperimentsHero() {
   return (
     <section className="relative flex h-screen w-screen items-center justify-center px-4">
       <div className="h-[min(72vh,680px)] w-[min(88vw,880px)]">
-        <RiveComponent className="h-full w-full pointer-events-none touch-none mix-blend-multiply dark:invert dark:mix-blend-screen" />
+        <RiveComponent className="h-full w-full pointer-events-none touch-none mix-blend-multiply" />
       </div>
 
       <ScrollIndicator delay={6} />

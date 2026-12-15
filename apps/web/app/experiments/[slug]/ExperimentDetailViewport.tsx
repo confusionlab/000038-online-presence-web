@@ -1469,7 +1469,7 @@ export function ExperimentDetailViewport({
       >
         <h1
           data-exp-heading
-          className="shrink-0 text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-heading italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
+          className="shrink-0 text-center text-[clamp(48px,2.7vw,51px)] leading-[0.95] text-[#101010] italic [font-family:'EBGaramondItalicCustom','EB_Garamond',serif]"
         >
           <Link
             href="/experiments#experiments-grid"
