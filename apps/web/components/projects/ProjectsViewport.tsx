@@ -192,6 +192,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
     }
 
     const nextText = textForCount(bestCount);
+    // The last measurement may overflow even when React state is unchanged.
+    tagsNode.textContent = nextText;
     setPreviewTagsText((current) => (current === nextText ? current : nextText));
   }, [parsedPreviewTags]);
 
@@ -553,11 +555,11 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </div>
                     </ApothecarySlot>
 
-                    <ApothecarySlot direction="row" className="min-h-0 overflow-hidden">
-                      <ApothecarySlot direction="col" className="-mr-[2px] min-h-0 overflow-hidden">
+                    <ApothecarySlot direction="row" className="h-[clamp(220px,calc(100svh-20rem),560px)] overflow-hidden">
+                      <ApothecarySlot direction="col" className="-mr-[2px] max-w-[55%] overflow-hidden">
                         <div
                           data-project-preview-image
-                          className="relative h-[clamp(220px,calc(100svh-20rem),560px)] w-auto max-w-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
+                          className="relative h-full w-auto max-w-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -586,8 +588,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                               </span>
                             }
                             size="compact"
-                            className="pt-5"
-                            bodyClassName="text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem]"
+                            className="pt-5 [@media(max-height:760px)]:py-2"
+                            bodyClassName="text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem] [@media(max-height:760px)]:text-base!"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" height="flex" className="min-h-0 overflow-hidden">
@@ -595,8 +597,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                             tag={<span data-project-preview-text>Abstract</span>}
                             body={<span data-project-preview-text>{previewProject.abstract}</span>}
                             size="compact"
-                            className="flex h-full min-h-0 flex-col pt-5"
-                            bodyClassName="min-h-0 flex-1 overflow-hidden text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem]"
+                            className="flex h-full min-h-0 flex-col pt-5 [@media(max-height:760px)]:py-2"
+                            bodyClassName="min-h-0 flex-1 overflow-hidden text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem] [@media(max-height:760px)]:text-base!"
                           />
                         </ApothecarySlot>
                         <ApothecarySlot direction="row" className="shrink-0 overflow-hidden">
@@ -608,8 +610,8 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                               </span>
                             }
                             size="compact"
-                            className="pt-5"
-                            bodyClassName="relative h-[4.72em] overflow-hidden text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem]"
+                            className="pt-5 [@media(max-height:760px)]:py-2"
+                            bodyClassName="relative h-[4.72em] [@media(max-height:760px)]:h-[2.36em] overflow-hidden text-[1.3rem] min-[1280px]:text-[1.375rem] min-[1600px]:text-[1.5rem] [@media(max-height:760px)]:text-base!"
                           />
                         </ApothecarySlot>
                       </ApothecarySlot>
