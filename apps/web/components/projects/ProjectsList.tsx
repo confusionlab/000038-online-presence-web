@@ -16,6 +16,7 @@ export type ProjectsListItem = {
   publishedAt: string | null;
   guidingQuestions: string;
   abstract: string;
+  imageAspectRatio: number;
   imageUrl: string | null;
 };
 

@@ -17,6 +17,7 @@ const PROJECTS_QUERY = `*[
   kind,
   tags,
   "abstract": coalesce(abstract, notes),
+  "imageAspectRatio": image.asset->metadata.dimensions.aspectRatio,
   image
 }`;
 
@@ -31,6 +32,7 @@ type RawProject = {
   kind?: string | null;
   tags?: string | string[] | null;
   abstract?: string | null;
+  imageAspectRatio?: number | null;
   image?: {
     asset?: {
       _ref?: string;
@@ -97,6 +99,7 @@ export default async function ProjectsPage() {
         publishedAt: typeof project.publishedAt === "string" ? project.publishedAt : null,
         guidingQuestions: normalizeText(project.guidingQuestions, "No guiding questions yet."),
         abstract: normalizeText(project.abstract, "No abstract yet."),
+        imageAspectRatio: project.imageAspectRatio ?? 3 / 4,
         imageUrl: buildSanityImageUrl(project.image, {width: 1200, ignoreImageParams: true}),
       },
     ];

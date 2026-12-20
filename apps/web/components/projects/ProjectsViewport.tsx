@@ -555,11 +555,16 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                       </div>
                     </ApothecarySlot>
 
-                    <ApothecarySlot direction="row" className="h-[clamp(220px,calc(100svh-20rem),560px)] overflow-hidden">
-                      <ApothecarySlot direction="col" className="-mr-[2px] max-w-[55%] overflow-hidden">
+                    <ApothecarySlot direction="row" className="overflow-hidden">
+                      <ApothecarySlot
+                        direction="col"
+                        className="-mr-[2px] max-w-[55%] shrink-0 overflow-hidden"
+                        style={{ width: `calc(clamp(220px, 100svh - 20rem, 560px) * ${previewProject.imageAspectRatio})` }}
+                      >
                         <div
                           data-project-preview-image
-                          className="relative h-full w-auto max-w-full aspect-[3/4] overflow-hidden bg-[#d8d1bf]"
+                          className="relative w-full overflow-hidden bg-[#d8d1bf]"
+                          style={{ aspectRatio: previewProject.imageAspectRatio }}
                         >
                           {previewProject.imageUrl ? (
                             <Image
@@ -578,7 +583,7 @@ export function ProjectsViewport({ projects }: ProjectsViewportProps) {
                         </div>
                       </ApothecarySlot>
 
-                      <ApothecarySlot direction="col" width="flex" className="min-w-0 h-full overflow-hidden">
+                      <ApothecarySlot direction="col" width="flex" className="min-w-0 overflow-hidden [contain:size]">
                         <ApothecarySlot direction="row" className="shrink-0 overflow-hidden">
                           <ApothecaryTaggedText
                             tag={<span data-project-preview-text className="whitespace-nowrap">Date</span>}
